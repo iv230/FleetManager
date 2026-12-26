@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "pnpm --filter @fleet-manager/contracts build && pnpm --parallel --filter @fleet-manager/backend --filter @fleet-manager/frontend run dev",
     "build": "pnpm -r run build",
-    "test": "pnpm --filter @fleet-manager/contracts build && pnpm -r run test",
-    "lint": "biome lint apps packages",
+    "test": "node --test scripts/*.test.mts && pnpm --filter @fleet-manager/contracts build && pnpm -r run test",
+    "lint": "biome lint apps packages scripts && node scripts/lint-class-spacing.mts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

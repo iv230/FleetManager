@@ -53,8 +53,8 @@ en anglais dans les deux versions de l’interface.
 | --- | --- |
 | `pnpm format:check` | Vérifie le formatage du code et des configurations avec Prettier. |
 | `pnpm format` | Applique le formatage. |
-| `pnpm lint` | Analyse le TypeScript avec Biome. |
-| `pnpm test` | Teste les schémas, le serveur HTTP local et l’interface Angular. |
+| `pnpm lint` | Analyse le TypeScript avec Biome et vérifie l’espacement des membres de classe. |
+| `pnpm test` | Teste la règle d’espacement, les schémas, le serveur HTTP local et l’interface Angular. |
 | `pnpm build` | Compile les contrats, le backend et les versions anglaise et française du frontend. |
 | `pnpm --filter @fleet-manager/frontend extract-i18n` | Régénère le catalogue source dans `apps/frontend/src/locale`. |
 

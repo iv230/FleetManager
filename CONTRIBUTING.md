@@ -28,6 +28,13 @@ pour le travail délégué à un agent IA.
 
 ## 3. Interface Angular
 
+-   Réserver le composant racine à la mise en page et à l’assemblage
+    des composants. Isoler la barre d’outils et chaque écran.
+-   Confier tous les appels HTTP et la validation des réponses à des
+    services Angular injectables, même pour les démonstrations.
+-   Dans un template multiligne, terminer la balise ouvrante avant le
+    retour à la ligne, indenter le contenu et placer la balise fermante
+    sur sa propre ligne. Exécuter `pnpm format` avant la revue.
 -   Utiliser Angular Material pour les composants d'interface.
 -   Maintenir une cohérence visuelle globale.
 -   Utiliser le theming Material et ses tokens pour les couleurs et les
@@ -59,6 +66,10 @@ pour le travail délégué à un agent IA.
 
 ## 5. TypeScript
 
+-   Séparer deux membres de classe par une ligne vide dès que l’un
+    d’eux occupe plusieurs lignes. Regrouper les déclarations courtes
+    consécutives. La commande `pnpm lint` vérifie la séparation autour
+    des membres multilignes avec le compilateur TypeScript.
 -   Éviter `any`. Si une exception est indispensable, la justifier et la
     circonscrire.
 -   Préférer `unknown` aux données non typées, puis valider.

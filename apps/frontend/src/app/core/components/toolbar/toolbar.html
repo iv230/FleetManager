@@ -1,0 +1,10 @@
+<mat-toolbar>
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="var(--mat-sys-primary)" />
+    <path d="M5 10h22l-3 4H8zm5 6h12l-3 4h-6zm5 6h3l-2 3z" fill="var(--mat-sys-on-primary)" />
+  </svg>
+  <span i18n="@@appName">Fleet Manager</span>
+  <mat-slide-toggle [checked]="darkMode()" (change)="darkMode.set($event.checked)" i18n="@@darkMode">
+    Dark mode
+  </mat-slide-toggle>
+</mat-toolbar>

@@ -112,6 +112,14 @@ uniquement lorsqu'ils sont réellement nécessaires.
 
 ## Interface, thèmes et traductions
 
+-   Le composant racine Angular assemble uniquement la structure de
+    l’application. Extraire la barre d’outils et les écrans dans des
+    composants dédiés.
+-   Faire passer tous les appels HTTP du frontend par des services
+    Angular injectables. Ne jamais lancer une requête directement
+    depuis un composant, y compris dans une démonstration.
+-   Respecter les conventions de `CONTRIBUTING.md` pour les membres
+    de classe multilignes et le formatage des templates.
 -   Utiliser les composants Angular Material pour les éléments
     d'interface.
 -   Préférer les tokens, variables et mécanismes de theming Angular

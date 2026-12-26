@@ -2,7 +2,7 @@
   "locale": "en",
   "translations": {
     "appName": "Fleet Manager",
-    "darkMode": "Dark mode",
+    "darkMode": " Dark mode ",
     "connecting": "Connecting…",
     "waiting": "Waiting for the local API.",
     "connected": "The local API returned a valid response.",

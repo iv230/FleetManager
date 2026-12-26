@@ -64,11 +64,30 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 ### Frontend Angular
 
-Organisation par fonctionnalités, avec composants standalone :
+Le composant racine `App` sert uniquement de cadre à l’application. Il
+assemble la barre d’outils et la zone de contenu, puis applique le thème
+fourni par `ThemeService`. Le composant `Toolbar` porte les commandes
+globales. Chaque écran possède son composant et ses styles dans
+`features/`, y compris l’écran de démonstration `HelloWorld`.
+
+**Tous les appels HTTP du frontend passent par des services Angular.**
+Le service choisit l’URL, effectue la requête et valide la réponse avec
+le contrat partagé. Le composant présente l’état et transmet les actions
+de l’utilisateur. Il n’utilise directement ni `HttpClient`, ni
+`httpResource`, ni `fetch`.
+
+Dans le prototype, `HelloWorld` fournit `HelloWorldService` à son
+échelle. La ressource HTTP suit ainsi le cycle de vie de l’écran.
+`ThemeService` est partagé à l’échelle de l’application.
+
+L’organisation cible conserve les composants standalone et regroupe le
+code par fonctionnalité. Les dossiers sont créés au fur et à mesure des
+besoins.
 
 ``` text
 apps/frontend/src/app/
   core/
+    components/toolbar/
     services/
     interceptors/          # Si nécessaires
   common/
@@ -76,6 +95,8 @@ apps/frontend/src/app/
     services/
     utils/
   features/
+    hello-world/
+      services/
     routes/
       components/
       services/
