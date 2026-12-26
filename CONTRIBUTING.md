@@ -1,0 +1,115 @@
+# Contribuer à Fleet Manager
+
+Ce document décrit les conventions de développement du projet, y compris
+pour le travail délégué à un agent IA.
+
+## 1. Avant de commencer
+
+-   Lire `AGENTS.md` et les documents pertinents.
+-   Vérifier l'état du dépôt et les changements déjà présents.
+-   Comprendre le comportement existant avant de le modifier.
+-   Identifier les critères d'acceptation.
+-   Si une règle métier n'est pas documentée, la signaler plutôt que
+    l'inventer.
+
+## 2. Organisation du code
+
+-   Frontend et backend sont deux applications distinctes.
+-   Les contrats communs résident dans `packages/contracts`.
+-   Le frontend ne manipule pas le système de fichiers.
+-   Le backend encapsule les règles métier et la persistance.
+-   Le domaine ne doit pas dépendre du framework HTTP ou du framework
+    UI.
+-   Angular utilise des composants standalone et une organisation par
+    fonctionnalités.
+-   Angular Material est l'unique bibliothèque de composants UI.
+-   Créer les dossiers et abstractions au moment où ils deviennent
+    utiles, pas par anticipation.
+
+## 3. Interface Angular
+
+-   Utiliser Angular Material pour les composants d'interface.
+-   Maintenir une cohérence visuelle globale.
+-   Utiliser le theming Material et ses tokens pour les couleurs et les
+    états.
+-   Maintenir les thèmes clair et sombre.
+-   Limiter le CSS custom et éviter les surcharges profondes des
+    composants Material.
+-   Marquer les textes visibles avec Angular i18n (`i18n` et attributs
+    associés).
+-   Les traductions sont compilées et packagées par locale ; ne pas
+    ajouter de traduction dynamique runtime.
+-   Tester les changements visuels dans les deux thèmes.
+
+## 4. Langue du projet
+
+-   Tout le code source est en anglais.
+-   Noms de variables, fonctions, classes, interfaces, types,
+    propriétés, constantes, fichiers source et tests : anglais.
+-   Commentaires, docstrings et messages techniques générés par le code
+    : anglais.
+-   Messages de commit, noms de branches et descriptions de pull
+    requests : anglais.
+-   Interactions techniques avec les outils de développement et les
+    agents : anglais.
+-   Textes source de l'interface : anglais ; les autres langues sont
+    gérées par Angular i18n.
+-   Documentation Markdown (`.md`) : français. Les exemples de code
+    qu'elle contient restent en anglais.
+
+## 5. TypeScript
+
+-   Éviter `any`. Si une exception est indispensable, la justifier et la
+    circonscrire.
+-   Préférer `unknown` aux données non typées, puis valider.
+-   Utiliser des types explicites aux frontières des modules et des API.
+-   Ne pas dupliquer les contrats frontend/backend.
+-   Éviter les conversions implicites de chaînes métier en nombres,
+    notamment pour les numéros de vol et codes.
+
+## 6. API et erreurs
+
+-   Valider toutes les entrées côté backend.
+-   Utiliser des réponses d'erreur cohérentes et documentées.
+-   Utiliser les codes HTTP de manière idiomatique.
+-   Ne pas exposer les chemins internes ou les détails sensibles du
+    système dans les erreurs envoyées à l'UI.
+-   Ne pas fournir d'endpoint d'accès arbitraire au système de fichiers.
+
+## 7. Persistance et import/export
+
+-   Toute écriture passe par le service de persistance backend.
+-   Valider avant d'écrire.
+-   Préserver les données existantes en cas d'erreur.
+-   Utiliser une écriture atomique et une sauvegarde adaptée.
+-   Ne pas ajouter de base de données.
+-   Les fonctionnalités d'import/export sont au format JSON uniquement.
+-   Valider l'intégralité d'un fichier importé avant d'appliquer les
+    changements.
+-   Le comportement fusion/remplacement doit être explicite.
+-   En cas d'échec, ne pas appliquer de modification partielle.
+-   Produire des exports documentés, lisibles et réimportables.
+
+## 8. Dépendances
+
+Avant d'ajouter une dépendance : 1. Vérifier si la plateforme ou le
+projet couvre déjà le besoin. 2. Évaluer maintenance, taille, licence et
+compatibilité. 3. Expliquer pourquoi elle est nécessaire. 4. Éviter les
+bibliothèques redondantes, en particulier une deuxième bibliothèque UI
+ou i18n.
+
+## 9. Commits et changements
+
+-   Préférer des changements petits, cohérents et faciles à relire.
+-   Éviter les refactorisations opportunistes.
+-   Un changement fonctionnel doit inclure ses tests pertinents.
+-   Mettre à jour la documentation quand une décision, un contrat ou une
+    règle métier évolue.
+-   Ne jamais modifier les données utilisateur réelles pour tester une
+    fonctionnalité.
+
+## 10. Revue
+
+Une livraison doit préciser : - ce qui a changé ; - pourquoi ; - les
+fichiers ou modules concernés ; - les tests, lint et builds exécutés ; -
+les limites connues ; - les décisions qui nécessitent un arbitrage.

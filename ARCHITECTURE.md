@@ -1,0 +1,298 @@
+# Architecture technique
+
+## 1. Vue d'ensemble
+
+Fleet Manager est une application desktop Windows locale. Le frontend et
+le backend sont deux projets distincts, développés en TypeScript et
+regroupés dans un même dépôt.
+
+``` text
+┌───────────────────────────────────────────────┐
+│ Application Windows                           │
+│                                               │
+│  ┌─────────────────────────────────────────┐  │
+│  │ Frontend Angular 22                      │  │
+│  │ UI / navigation / état / appels API      │  │
+│  │ Angular Material / thèmes / i18n         │  │
+│  └───────────────────┬─────────────────────┘  │
+│                      │ HTTP local              │
+│  ┌───────────────────▼─────────────────────┐  │
+│  │ Backend Node.js + TypeScript             │  │
+│  │ API / règles métier / validation / I/O   │  │
+│  └───────────────────┬─────────────────────┘  │
+│                      │                        │
+│  ┌───────────────────▼─────────────────────┐  │
+│  │ Fichiers JSON                            │  │
+│  │ %APPDATA%/FleetManager/                  │  │
+│  └─────────────────────────────────────────┘  │
+└───────────────────────────────────────────────┘
+
+        Package partagé : contrats et schémas
+```
+
+Le frontend ne connaît pas le système de fichiers. Le backend est
+l'unique propriétaire de la persistance et des règles métier.
+L'import/export JSON passe par des endpoints métier dédiés et validés,
+jamais par un accès arbitraire au disque.
+
+## 2. Dépôt et organisation
+
+Monorepo avec pnpm workspaces, à confirmer lors de l'initialisation :
+
+``` text
+fleet-manager/
+  apps/
+    frontend/              # Angular 22
+    backend/               # Node.js + TypeScript + Express
+  packages/
+    contracts/             # Schémas Zod et types partagés
+  docs/
+  pnpm-workspace.yaml
+  package.json
+  AGENTS.md
+  README.md
+  ARCHITECTURE.md
+  PRODUCT_SPEC.md
+  DATA_MODEL.md
+  DECISIONS.md
+  CONTRIBUTING.md
+  QUALITY.md
+```
+
+Les applications restent indépendantes dans leur cycle de développement
+et leur compilation. Le package `contracts` est leur dépendance commune.
+
+### Frontend Angular
+
+Organisation par fonctionnalités, avec composants standalone :
+
+``` text
+apps/frontend/src/app/
+  core/
+    services/
+    interceptors/          # Si nécessaires
+  common/
+    components/
+    services/
+    utils/
+  features/
+    routes/
+      components/
+      services/
+      models/
+      resolvers/            # Seulement si nécessaire
+    simbrief/
+      components/
+      services/
+      models/
+  app.routes.ts
+```
+
+`routes` est la première fonctionnalité métier centrale. `simbrief` est
+isolée afin que l'intégration externe ne contamine pas le cœur de
+gestion des routes. Les écrans ou fonctionnalités autonomes `airports`,
+`airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
+
+### Angular Material, thèmes et styles
+
+Angular Material est la bibliothèque de composants UI de référence et
+doit être utilisée exclusivement pour les composants d'interface.
+
+-   Utiliser les composants et patterns Angular Material plutôt que
+    créer des contrôles maison.
+-   Construire les thèmes clair et sombre avec les mécanismes de theming
+    Material et ses tokens.
+-   Maintenir une palette, une typographie, des niveaux d'élévation, des
+    espacements et des états cohérents.
+-   Limiter le CSS custom aux besoins de mise en page ou aux cas non
+    couverts par Material.
+-   Éviter les surcharges profondes des styles internes des composants
+    Material.
+-   Vérifier les vues dans les deux thèmes.
+
+Le choix du thème (clair/sombre) peut être proposé à l'utilisateur et
+appliqué à l'exécution. Cette préférence de thème est indépendante de la
+stratégie de traduction.
+
+### Internationalisation et langue du code
+
+Le code source du projet est entièrement en anglais : identifiants, noms
+de fichiers source, commentaires, tests et chaînes techniques. Les
+messages de commit et les interactions techniques avec les outils de
+développement sont également en anglais.
+
+Les textes source visibles dans l'interface sont rédigés en anglais et
+marqués pour traduction. Utiliser le système Angular i18n : - Marquer
+les textes visibles dans les templates avec `i18n` et les attributs de
+traduction appropriés. - Extraire les messages et maintenir les
+catalogues de traduction par locale. - Compiler et packager une version
+par langue/localisation. - Ne pas charger ou basculer les traductions
+dynamiquement à l'exécution. - Ne pas ajouter de framework de traduction
+runtime en parallèle.
+
+La liste des langues prises en charge et la locale par défaut seront
+précisées lors de l'initialisation du projet.
+
+### Backend
+
+Organisation indicative :
+
+``` text
+apps/backend/src/
+  api/
+    routes/
+    middleware/
+  domain/
+    airports/
+    airlines/
+    aircraft/
+    routes/
+  infrastructure/
+    persistence/
+      json/
+    simbrief/
+  config/
+  app.ts
+  server.ts
+```
+
+-   `domain` contient les règles métier et ne dépend pas d'Express ni du
+    système de fichiers.
+-   `api` adapte les requêtes HTTP aux cas d'utilisation.
+-   `infrastructure/persistence/json` implémente la persistance JSON.
+-   `infrastructure/simbrief` contiendra l'adaptateur SimBrief lorsqu'il
+    sera développé.
+-   `config` centralise la résolution des chemins et la configuration
+    locale.
+
+L'organisation peut être simplifiée au démarrage ; ne pas créer de
+couches ou dossiers sans code réel.
+
+## 3. Contrats partagés et validation
+
+Le package `packages/contracts` contient les schémas d'échange entre
+frontend et backend.
+
+Approche recommandée : - Définir les schémas avec Zod. - Inférer les
+types TypeScript depuis les schémas (`z.infer`). - Valider les entrées
+HTTP côté backend, même si le frontend les valide déjà. - Garder les
+DTO/API distincts des structures internes si leurs besoins divergent. -
+Ne pas dupliquer manuellement les mêmes interfaces dans les deux
+applications.
+
+Une spécification OpenAPI générée n'est pas nécessaire en première
+intention : les deux côtés étant TypeScript, un package de contrats
+partagé est plus direct.
+
+## 4. Persistance JSON
+
+Répertoire cible :
+
+``` text
+%APPDATA%/FleetManager/
+  data/
+    airports.json
+    airlines.json
+    aircraft.json
+    routes.json
+  settings.json
+  backups/
+```
+
+Le backend résout `%APPDATA%` à l'exécution. Aucun chemin absolu propre
+à une machine ne doit être commité.
+
+Principes : - Fichiers JSON UTF-8, lisibles et indentés. - Chaque
+document de données possède une version de schéma. - Validation Zod à la
+lecture et avant écriture. - Écriture atomique via fichier temporaire et
+remplacement. - Sauvegarde avant remplacement d'un fichier existant. -
+Erreur explicite et non destructive en cas de JSON invalide. - Gestion
+des écritures concurrentes. - Les données restent accessibles à
+l'utilisateur dans le système de fichiers.
+
+Il n'y a pas de base de données, ni de couche ORM, ni de serveur de
+données externe.
+
+### Import et export JSON
+
+L'application propose l'import et l'export en masse des données des
+entités gérées par CRUD.
+
+-   Le format d'échange est JSON, UTF-8, documenté et versionné.
+-   Les exports doivent être lisibles et pouvoir être réimportés.
+-   Les imports doivent valider la structure, la version, les références
+    et les contraintes métier avant d'écrire quoi que ce soit.
+-   Une erreur d'import ne doit entraîner aucune modification partielle.
+-   Une sauvegarde des données existantes doit être effectuée avant un
+    import qui les remplace ou les modifie.
+-   Le comportement de chaque import (remplacement complet ou fusion)
+    doit être explicite dans l'interface et la documentation ; ne pas le
+    déduire silencieusement.
+-   Les imports ne doivent jamais accepter un chemin arbitraire ou
+    écrire en dehors du répertoire de données.
+
+L'import/export est une fonction du produit, pas un mécanisme d'accès
+générique au système de fichiers.
+
+### Cohérence entre fichiers
+
+Les données sont réparties en fichiers par type d'entité. Une opération
+qui modifie plusieurs fichiers doit valider toutes les modifications
+avant écriture et prévoir un mécanisme de sauvegarde cohérent afin de
+limiter les états partiellement appliqués.
+
+Les identifiants internes doivent être stables et indépendants des codes
+métier (ICAO, immatriculation, numéro de vol).
+
+## 5. API locale
+
+Le backend expose une API REST consommée par Angular.
+
+Principes : - Écoute sur `127.0.0.1` uniquement. - Port local
+choisi/configuré de façon fiable ; éviter les collisions et rendre
+l'adresse disponible au frontend. - CORS limité à l'origine attendue. -
+Validation stricte des paramètres, corps et identifiants. - Erreurs API
+cohérentes et exploitables par l'interface, avec des codes HTTP
+idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
+quel chemin du disque. - Les opérations d'import/export sont des
+endpoints métier dédiés, avec validation et limites de taille adaptées.
+
+## 6. Packaging Windows
+
+Cible envisagée : Tauri 2 avec WebView2 pour fournir une fenêtre desktop
+légère.
+
+Le backend Node/Express resterait un processus séparé, lancé et arrêté
+par l'application desktop, probablement sous forme de sidecar empaqueté.
+
+À valider par un prototype : - Packaging du backend Node en exécutable
+ou fourniture d'un runtime. - Démarrage, surveillance et arrêt propre du
+processus compagnon. - Transmission du port et de la configuration au
+frontend. - Gestion des logs et des erreurs de démarrage. - Résolution
+du répertoire `%APPDATA%`. - Compilation et packaging des ressources
+Angular par locale. - Distribution Windows et signature éventuelle.
+
+## 7. Intégrations futures
+
+### SimBrief
+
+Chaque avion pourra référencer un Saved Airframe SimBrief via son
+identifiant. Depuis une route, l'application pourra préparer une URL de
+planification avec les informations pertinentes. Les paramètres exacts
+devront être vérifiés dans la documentation SimBrief au moment de
+l'implémentation.
+
+### efbX
+
+Aucune intégration efbX n'est prévue en V1. Garder le cœur métier
+indépendant de l'interface et des plateformes, sans ajouter de couche
+d'abstraction ou de dépendance efbX prématurée.
+
+## 8. Hors périmètre
+
+-   Base de données.
+-   Comptes utilisateurs, multi-utilisateur ou synchronisation cloud.
+-   Intégration efbX en V1.
+-   Connexion directe à MSFS ou suivi temps réel des vols.
+-   Architecture microservices.
+-   Import/export Excel ou CSV.
