@@ -1,0 +1,4 @@
+{
+  "files": { "includes": ["**/*.ts", "!!**/dist", "!!**/.angular", "!!**/node_modules"] },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } }
+}

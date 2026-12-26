@@ -37,7 +37,7 @@ jamais par un accès arbitraire au disque.
 
 ## 2. Dépôt et organisation
 
-Monorepo avec pnpm workspaces, à confirmer lors de l'initialisation :
+Monorepo avec pnpm workspaces :
 
 ``` text
 fleet-manager/
@@ -130,8 +130,10 @@ par langue/localisation. - Ne pas charger ou basculer les traductions
 dynamiquement à l'exécution. - Ne pas ajouter de framework de traduction
 runtime en parallèle.
 
-La liste des langues prises en charge et la locale par défaut seront
-précisées lors de l'initialisation du projet.
+Le prototype utilise l’anglais comme langue source et la traduction
+française pour valider la compilation par langue. Le catalogue source
+est généré par Angular. Les identifiants de messages sont stables.
+Le choix des langues de distribution reste ouvert.
 
 ### Backend
 
@@ -256,6 +258,31 @@ cohérentes et exploitables par l'interface, avec des codes HTTP
 idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
 quel chemin du disque. - Les opérations d'import/export sont des
 endpoints métier dédiés, avec validation et limites de taille adaptées.
+
+### Contrat de démonstration
+
+Le serveur de développement Angular sur `http://127.0.0.1:4200`
+transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
+Le navigateur utilise une URL relative de même origine. Le backend
+n’active pas CORS et refuse les origines étrangères. Ces ports fixes
+sont réservés au prototype.
+
+`GET /api/hello` ne prend aucun paramètre ni corps. La réponse HTTP 200
+est validée par `helloResponseSchema` avant envoi et après réception.
+
+```json
+{ "message": "Hello World!" }
+```
+
+Les erreurs prévues ont la forme `{ "error": "Not found" }`. Les codes
+sont 400 pour les paramètres ou le corps inattendus, 403 pour un hôte ou
+une origine refusés et 404 pour une ressource inconnue. Après cinq
+secondes sans réponse, une erreur HTTP ou une réponse invalide, Angular
+affiche une erreur traduite et propose de relancer la requête.
+
+Les schémas `Airport`, `Airline`, `Aircraft` et `Route` suivent les
+structures proposées dans [DATA_MODEL.md](DATA_MODEL.md). Ils ne
+définissent ni les règles métier ni un format de stockage ou d’import.
 
 ## 6. Packaging Windows
 

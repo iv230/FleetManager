@@ -1,0 +1,63 @@
+<mat-toolbar>
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="var(--mat-sys-primary)" />
+    <path d="M5 10h22l-3 4H8zm5 6h12l-3 4h-6zm5 6h3l-2 3z" fill="var(--mat-sys-on-primary)" />
+  </svg>
+  <span i18n="@@appName">Fleet Manager</span>
+  <mat-slide-toggle [checked]="darkMode()" (change)="darkMode.set($event.checked)" i18n="@@darkMode"
+    >Dark mode</mat-slide-toggle
+  >
+</mat-toolbar>
+
+<main>
+  <mat-card class="greeting" appearance="outlined">
+    <svg class="route" viewBox="0 0 480 126" aria-hidden="true">
+      <path
+        d="M-12 90 Q82 4 216 72 T502 6"
+        fill="none"
+        stroke="currentColor"
+        stroke-dasharray="6 6"
+        stroke-width="2"
+      />
+      <circle
+        cx="72"
+        cy="44"
+        r="6"
+        fill="var(--mat-sys-primary-container)"
+        stroke="currentColor"
+        stroke-width="3"
+      />
+      <g transform="translate(347 87) rotate(74)">
+        <path
+          d="M0 -34 Q5 -33 5 -19 L5 -8 L30 8 L30 14 L5 7 L4 24 L12 30 L12 34 L0 31 L-12 34 L-12 30 L-4 24 L-5 7 L-30 14 L-30 8 L-5 -8 L-5 -19 Q-5 -33 0 -34"
+          fill="currentColor"
+          stroke="var(--mat-sys-primary-container)"
+          stroke-width="4"
+          stroke-linejoin="round"
+        />
+      </g>
+    </svg>
+    <mat-card-content aria-live="polite">
+      @if (greeting.isLoading()) {
+        <h1 i18n="@@connecting">Connecting…</h1>
+        <p i18n="@@waiting">Waiting for the local API.</p>
+      } @else if (greeting.hasValue()) {
+        <h1>{{ greeting.value().message }}</h1>
+        <p i18n="@@connected">The local API returned a valid response.</p>
+      } @else {
+        <h1 i18n="@@failed">Connection failed</h1>
+        <p i18n="@@unavailable">Check that the local API is running and try again.</p>
+      }
+    </mat-card-content>
+    <mat-card-actions>
+      <code>GET {{ endpoint }}</code>
+      <button matButton="filled" [disabled]="greeting.isLoading()" (click)="greeting.reload()">
+        @if (greeting.error()) {
+          <ng-container i18n="@@retry">Try again</ng-container>
+        } @else {
+          <ng-container i18n="@@check">Check again</ng-container>
+        }
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</main>
