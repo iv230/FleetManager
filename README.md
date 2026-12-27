@@ -3,7 +3,21 @@
 Application desktop Windows destinée à gérer des compagnies aériennes,
 des aéroports, des avions et des routes pour Microsoft Flight Simulator.
 
-## Lancer le prototype
+## Tester la démo Windows x64
+
+Exécuter l’installateur `*-setup.exe` puis ouvrir
+**Fleet Manager** depuis le menu Démarrer. L’installation est limitée
+à l’utilisateur courant. Le prototype est non signé. Si WebView2
+est absent, l’installateur a besoin d’Internet pour le télécharger.
+Le paquet inclut Node.js. Aucun outil de développement ni MSFS
+n’est nécessaire sur le poste de test.
+
+Vérifier que **Hello World!** apparaît, relancer la requête et basculer
+le thème. Fermer la fenêtre, vérifier que le processus Node de Fleet
+Manager s’arrête puis relancer l’application. La démonstration ne
+modifie aucune donnée métier.
+
+## Développer dans un navigateur
 
 Le premier incrément vérifie la communication entre Angular et l’API
 locale. Il ne crée aucun fichier de données et ne nécessite ni MSFS ni
@@ -62,7 +76,23 @@ Le build produit le serveur dans `apps/backend/dist` et les deux
 interfaces dans `apps/frontend/dist/frontend/browser/{en,fr}`. La
 commande `pnpm --filter @fleet-manager/backend start` démarre l’API
 compilée. Pour le développement, `pnpm dev` fournit le serveur web et
-le proxy HTTP. La distribution Windows reste à prototyper.
+le proxy HTTP.
+
+### Générer l’installateur Windows
+
+Sur un poste de compilation Windows x64 avec les prérequis ci-dessus,
+installer également [les prérequis Windows de Tauri](https://v2.tauri.app/start/prerequisites/),
+dont Rust stable MSVC et les outils de compilation Visual Studio pour C++.
+Lancer à la racine du dépôt les commandes suivantes avec un accès Internet.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm desktop
+```
+
+L’installateur NSIS se trouve dans `apps/desktop/target/release/bundle/nsis/`.
+Distribuer uniquement le fichier dont le nom se termine par `-setup.exe`.
+Le développement web avec `pnpm dev` reste indépendant de Rust.
 
 ## Objectif
 
@@ -89,9 +119,8 @@ transférer, éditer ou traiter leurs données avec d'autres outils.
 -   Contrats partagés : package TypeScript commun, schémas Zod et types
     inférés.
 -   Persistance : fichiers JSON lisibles dans `%APPDATA%/FleetManager/`.
--   Packaging Windows envisagé : Tauri 2 + WebView2, avec le backend
-    Node comme processus compagnon/sidecar. Les modalités précises de
-    packaging restent à valider.
+-   Démo Windows x64 avec Tauri 2, WebView2 et un processus Node
+    compagnon, distribuée via un installateur NSIS.
 
 ## Documentation
 

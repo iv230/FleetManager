@@ -1,0 +1,13 @@
+{
+  "productName": "Fleet Manager",
+  "version": "0.1.0",
+  "identifier": "com.iv230.fleetmanager",
+  "app": { "windows": [] },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": ["runtime/"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

@@ -10,3 +10,7 @@ coverage/
 .vscode/
 .DS_Store
 Thumbs.db
+apps/desktop/target/
+apps/desktop/gen/
+apps/desktop/runtime/
+apps/desktop/icons/

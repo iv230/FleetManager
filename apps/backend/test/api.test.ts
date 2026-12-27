@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { helloResponseSchema } from '@fleet-manager/contracts';
 import { startServer } from '../src/app.ts';
@@ -33,4 +36,40 @@ test('local HTTP API', async (t) => {
     assert.deepEqual(await response.json(), { error: 'No parameters expected' });
     assert.equal((await fetch(`${url}/unknown`)).status, 404);
   });
+});
+
+test('desktop mode serves the two builds and API on the same loopback port', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'fleet-manager-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const language of ['en', 'fr']) {
+    await mkdir(join(root, language));
+    await writeFile(join(root, language, 'index.html'), language);
+  }
+
+  const server = startServer(0, root);
+  t.after(() => {
+    server.close();
+  });
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  assert.equal(address.address, '127.0.0.1');
+  const origin = `http://127.0.0.1:${address.port}`;
+
+  for (const [locale, expected] of [
+    ['fr-FR', 'fr'],
+    ['en-US', 'en'],
+    ['de', 'en'],
+  ] as const) {
+    const page = await fetch(origin, { headers: { 'Accept-Language': locale } });
+    assert.equal(page.url, `${origin}/${expected}/`);
+    assert.equal(await page.text(), expected);
+  }
+
+  const url = `${origin}/api/hello`;
+  const response = await fetch(url, { headers: { Origin: origin } });
+  assert.deepEqual(await response.json(), { message: 'Hello World!' });
+  const denied = await fetch(url, { headers: { Origin: 'http://127.0.0.1:4200' } });
+  assert.equal(denied.status, 403);
+  assert.equal((await fetch(`${origin}/server.cjs`)).status, 404);
 });

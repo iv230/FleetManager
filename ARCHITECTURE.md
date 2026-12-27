@@ -43,6 +43,7 @@ Monorepo avec pnpm workspaces :
 fleet-manager/
   apps/
     frontend/              # Angular 22
+    desktop/               # Tauri 2, Windows x64
     backend/               # Node.js + TypeScript + Express
   packages/
     contracts/             # Schémas Zod et types partagés
@@ -310,18 +311,26 @@ définissent ni les règles métier ni un format de stockage ou d’import.
 
 ## 6. Packaging Windows
 
-Cible envisagée : Tauri 2 avec WebView2 pour fournir une fenêtre desktop
-légère.
+La démo cible exclusivement Windows x64. La commande `pnpm desktop`
+compile les deux versions d’Angular et le backend, puis prépare les
+ressources et produit un installateur NSIS pour l’utilisateur courant.
+Le script `scripts/prepare-windows.mts` regroupe le serveur Express et
+ses dépendances avec esbuild et vérifie les empreintes SHA-256 du
+runtime Node Windows et de sa licence avant de les inclure.
 
-Le backend Node/Express resterait un processus séparé, lancé et arrêté
-par l'application desktop, probablement sous forme de sidecar empaqueté.
+Au démarrage, Tauri lance `runtime/node.exe` avec `runtime/server.cjs`
+sans console. Express écoute sur `127.0.0.1` et demande au système
+un port libre. Il envoie le port sur sa sortie standard lorsque le
+serveur est prêt. Tauri ouvre alors WebView2 sur cette origine locale.
 
-À valider par un prototype : - Packaging du backend Node en exécutable
-ou fourniture d'un runtime. - Démarrage, surveillance et arrêt propre du
-processus compagnon. - Transmission du port et de la configuration au
-frontend. - Gestion des logs et des erreurs de démarrage. - Résolution
-du répertoire `%APPDATA%`. - Compilation et packaging des ressources
-Angular par locale. - Distribution Windows et signature éventuelle.
+Express sert uniquement les fichiers statiques de `runtime/web/` et
+l’API sur le même port. La racine dirige la fenêtre vers le build
+`fr` ou `en` selon la langue acceptée par WebView2, avec l’anglais par
+défaut. Les appels Angular à `/api/hello` restent identiques. La
+fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
+
+La signature, les mises à jour automatiques, la persistance et les
+fonctionnalités métier restent hors du périmètre de cette démo.
 
 ## 7. Intégrations futures
 
