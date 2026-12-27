@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { computed, Injectable } from '@angular/core';
 import { helloPath, helloResponseSchema, type HelloResponse } from '@fleet-manager/contracts';
 
 @Injectable()
@@ -13,7 +13,12 @@ export class HelloWorldService {
     },
   );
 
-  readonly greeting = this.resource.asReadonly();
+  readonly isLoading = this.resource.isLoading;
+  readonly hasError = computed(() => this.resource.error() !== undefined);
+
+  readonly message = computed(() =>
+    this.resource.hasValue() ? this.resource.value().message : undefined,
+  );
 
   reload(): void {
     this.resource.reload();

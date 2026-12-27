@@ -16,8 +16,13 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
   Frontend                           Angular 22
 
   Style Angular                      Composants standalone,
-                                     organisation par fonctionnalités
-                                     (« pseudo-modules »)
+                                     pseudo-modules sous `app/`,
+                                     écrans dans `pages/` et autres
+                                     composants dans `components/`
+
+  Services Angular                   Injection privée, signaux de
+                                     lecture et méthodes du composant
+                                     accessibles depuis la vue
 
   Bibliothèque UI                    Angular Material exclusivement
 

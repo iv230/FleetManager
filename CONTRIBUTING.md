@@ -20,8 +20,11 @@ pour le travail délégué à un agent IA.
 -   Le backend encapsule les règles métier et la persistance.
 -   Le domaine ne doit pas dépendre du framework HTTP ou du framework
     UI.
--   Angular utilise des composants standalone et une organisation par
-    fonctionnalités.
+-   Chaque pseudo-module Angular est directement sous
+    `apps/frontend/src/app/<fonctionnalité>/`. Ne pas ajouter de niveau
+    `features/`. Ranger les écrans dans `pages/<nom>/`, les composants
+    secondaires dans `components/<nom>/` et les services dans `services/`.
+    Les fichiers du composant standalone et ses tests restent ensemble.
 -   Angular Material est l'unique bibliothèque de composants UI.
 -   Créer les dossiers et abstractions au moment où ils deviennent
     utiles, pas par anticipation.
@@ -47,6 +50,40 @@ pour le travail délégué à un agent IA.
 -   Les traductions sont compilées et packagées par locale ; ne pas
     ajouter de traduction dynamique runtime.
 -   Tester les changements visuels dans les deux thèmes.
+
+### Accès aux services depuis une vue
+
+Injecter chaque service dans un champ `private readonly`. Le template
+et les liaisons `host` utilisent seulement les signaux et les méthodes
+du composant. Exposer les signaux de lecture avec `protected readonly`.
+Conserver les signaux modifiables dans le service et utiliser
+`asReadonly()` pour en partager la lecture.
+
+Exemple de composant qui relaie un signal de liste et une action de
+rafraîchissement, à titre illustratif.
+
+```ts
+export class AirframeList {
+  private readonly airframeService = inject(AirframeService);
+  protected readonly airframes = this.airframeService.airframes;
+
+  protected reload(): void {
+    this.airframeService.reload();
+  }
+}
+```
+
+```html
+@for (airframe of airframes(); track airframe.id) {
+  <p>{{ airframe.registration }}</p>
+}
+<button matButton (click)="reload()" i18n>Refresh</button>
+```
+
+Relayer le signal lui-même pour conserver les mises à jour. Affecter
+`this.airframeService.airframes()` au champ ne conserverait que la valeur
+au moment de l’initialisation. Ne jamais référencer un service, une
+ressource HTTP ou appeler `.set()` ou `.update()` dans le template.
 
 ## 4. Langue du projet
 

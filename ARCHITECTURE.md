@@ -67,8 +67,14 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 Le composant racine `App` sert uniquement de cadre à l’application. Il
 assemble la barre d’outils et la zone de contenu, puis applique le thème
 fourni par `ThemeService`. Le composant `Toolbar` porte les commandes
-globales. Chaque écran possède son composant et ses styles dans
-`features/`, y compris l’écran de démonstration `HelloWorld`.
+globales.
+
+Chaque pseudo-module Angular est un dossier directement sous
+`apps/frontend/src/app/`. Un écran principal se place dans
+`pages/<nom-écran>/` et un composant secondaire dans
+`components/<nom-composant>/`. Chaque dossier de composant regroupe
+ses fichiers TypeScript, HTML, SCSS et de test. Les services propres à
+la fonctionnalité se trouvent dans son dossier `services/`.
 
 **Tous les appels HTTP du frontend passent par des services Angular.**
 Le service choisit l’URL, effectue la requête et valide la réponse avec
@@ -76,38 +82,30 @@ le contrat partagé. Le composant présente l’état et transmet les actions
 de l’utilisateur. Il n’utilise directement ni `HttpClient`, ni
 `httpResource`, ni `fetch`.
 
-Dans le prototype, `HelloWorld` fournit `HelloWorldService` à son
-échelle. La ressource HTTP suit ainsi le cycle de vie de l’écran.
-`ThemeService` est partagé à l’échelle de l’application.
+Les services injectés restent privés. Le template et les liaisons
+`host` lisent les signaux du composant et appellent ses méthodes.
+Le composant peut reprendre directement la référence d’un signal en
+lecture seule du service. Il conserve ainsi la réactivité sans copier
+l’état. Les actions de l’utilisateur passent par le composant, qui
+délègue les opérations au service.
 
-L’organisation cible conserve les composants standalone et regroupe le
-code par fonctionnalité. Les dossiers sont créés au fur et à mesure des
-besoins.
+Dans le prototype, la page `HelloWorld` fournit `HelloWorldService` à
+son échelle. La ressource HTTP suit le cycle de vie de l’écran et reste
+privée dans le service. La page relaie les signaux `message`, `isLoading`
+et `hasError`. Son bouton appelle la méthode `reload()` de la page.
+Le service `ThemeService` est partagé à l’échelle de l’application.
 
-``` text
-apps/frontend/src/app/
-  core/
-    components/toolbar/
-    services/
-    interceptors/          # Si nécessaires
-  common/
-    components/
-    services/
-    utils/
-  features/
-    hello-world/
-      services/
-    routes/
-      components/
-      services/
-      models/
-      resolvers/            # Seulement si nécessaire
-    simbrief/
-      components/
-      services/
-      models/
-  app.routes.ts
-```
+| Élément | Emplacement dans `apps/frontend/src/app/` |
+| --- | --- |
+| Composant racine | `app.ts` et fichiers associés |
+| Barre d’outils | `core/components/toolbar/` |
+| Thème | `core/services/theme.service.ts` |
+| Écran de démonstration | `hello-world/pages/hello-world/` |
+| Service de démonstration | `hello-world/services/hello-world.service.ts` |
+
+Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
+de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
+et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
 `routes` est la première fonctionnalité métier centrale. `simbrief` est
 isolée afin que l'intégration externe ne contamine pas le cœur de

@@ -11,5 +11,10 @@ import { ThemeService } from '../../services/theme.service';
   styleUrl: './toolbar.scss',
 })
 export class Toolbar {
-  protected readonly darkMode = inject(ThemeService).darkMode;
+  private readonly themeService = inject(ThemeService);
+  protected readonly darkMode = this.themeService.darkMode;
+
+  protected setDarkMode(enabled: boolean): void {
+    this.themeService.setDarkMode(enabled);
+  }
 }

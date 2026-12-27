@@ -67,6 +67,13 @@ import destructif ; - absence de modification partielle en cas d'erreur
 -   Tests des parcours CRUD et import/export principaux.
 -   Vérifier l'accessibilité clavier et les libellés des contrôles.
 -   Vérifier les composants dans les thèmes clair et sombre.
+-   En revue, vérifier que les pseudo-modules sont directement sous
+    `app/` et que les écrans et composants sont regroupés respectivement
+    sous `pages/` et `components/`.
+-   Vérifier que les services injectés sont privés et que les templates
+    et liaisons `host` ne les référencent jamais. Tester le résultat
+    d’une action depuis la vue et la mise à jour des données affichées
+    après un changement du signal.
 -   Vérifier que les textes destinés à l'utilisateur sont couverts par
     Angular i18n.
 -   Vérifier la compilation des locales prises en charge.

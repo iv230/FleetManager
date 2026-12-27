@@ -30,6 +30,22 @@ describe('HelloWorld', () => {
     expect(root.querySelector('h1')?.textContent).toBe('Test greeting');
   });
 
+  it('refreshes the message through the page action and prevents duplicate requests', async () => {
+    http.expectOne('/api/hello').flush({ message: 'First greeting' });
+    await fixture.whenStable();
+    expect(root.querySelector('code')?.textContent).toContain('GET /api/hello');
+    const button = root.querySelector<HTMLButtonElement>('mat-card-actions button');
+    expect(button?.disabled).toBe(false);
+    button?.click();
+    TestBed.tick();
+    expect(button?.disabled).toBe(true);
+    button?.click();
+    http.expectOne('/api/hello').flush({ message: 'Second greeting' });
+    await fixture.whenStable();
+    expect(root.querySelector('h1')?.textContent).toBe('Second greeting');
+    expect(button?.disabled).toBe(false);
+  });
+
   it('rejects a malformed response and allows a retry', async () => {
     http.expectOne('/api/hello').flush({ message: 123 });
     await fixture.whenStable();

@@ -1,5 +1,3 @@
-@let greeting = hello.greeting;
-
 <mat-card class="greeting" appearance="outlined">
   <svg class="route" viewBox="0 0 480 126" aria-hidden="true">
     <path
@@ -28,11 +26,11 @@
     </g>
   </svg>
   <mat-card-content aria-live="polite">
-    @if (greeting.isLoading()) {
+    @if (isLoading()) {
       <h1 i18n="@@connecting">Connecting…</h1>
       <p i18n="@@waiting">Waiting for the local API.</p>
-    } @else if (greeting.hasValue()) {
-      <h1>{{ greeting.value().message }}</h1>
+    } @else if (message(); as greeting) {
+      <h1>{{ greeting }}</h1>
       <p i18n="@@connected">The local API returned a valid response.</p>
     } @else {
       <h1 i18n="@@failed">Connection failed</h1>
@@ -40,9 +38,9 @@
     }
   </mat-card-content>
   <mat-card-actions>
-    <code>GET {{ hello.endpoint }}</code>
-    <button matButton="filled" [disabled]="greeting.isLoading()" (click)="hello.reload()">
-      @if (greeting.error()) {
+    <code>GET {{ endpoint() }}</code>
+    <button matButton="filled" [disabled]="isLoading()" (click)="reload()">
+      @if (hasError()) {
         <ng-container i18n="@@retry">Try again</ng-container>
       } @else {
         <ng-container i18n="@@check">Check again</ng-container>
