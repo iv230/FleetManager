@@ -1,38 +1,43 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { settingsPath } from '@fleet-manager/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { App } from '../../../app';
 import { SettingsService } from '../../services/settings.service';
-import { SettingsDialog } from './settings-dialog';
 
-describe('SettingsDialog', () => {
+describe('SettingsPopover', () => {
   let http: HttpTestingController;
   let service: SettingsService;
-  let dialog: MatDialogRef<SettingsDialog>;
+  let fixture: ComponentFixture<App>;
+  let gear: HTMLButtonElement;
   const settings = { language: 'auto', theme: 'dark', resolvedLanguage: 'en' };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    gear = fixture.nativeElement.querySelector('button[aria-haspopup="dialog"]');
     service = TestBed.inject(SettingsService);
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
-    dialog?.close();
     document.documentElement.style.colorScheme = '';
     http.verify();
   });
 
-  function open(): HTMLButtonElement {
-    dialog = TestBed.inject(MatDialog).open(SettingsDialog, {
-      enterAnimationDuration: 0,
-      exitAnimationDuration: 0,
-    });
-    TestBed.tick();
+  async function open(): Promise<void> {
+    gear.click();
+    await fixture.whenStable();
+    expect(gear.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  }
+
+  function saveButton(): HTMLButtonElement {
     const button = document.querySelector<HTMLButtonElement>(
       '[role="dialog"] button[type="submit"]',
     );
@@ -40,24 +45,58 @@ describe('SettingsDialog', () => {
     return button;
   }
 
+  it('opens a non-modal panel and restores focus on Escape', async () => {
+    await open();
+    expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+    expect(document.activeElement?.textContent).toBe('Settings');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(gear.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(gear);
+  });
+
+  it('closes on a second click or an outside click without saving', async () => {
+    await open();
+    gear.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await open();
+    document.body.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    http.expectNone(settingsPath);
+  });
+
   it('loads the chosen theme and sends only persisted preferences', async () => {
     const loading = service.load();
     http.expectOne(settingsPath).flush(settings);
     await loading;
     expect(document.documentElement.style.colorScheme).toBe('dark');
-    const button = open();
+    await open();
+    const button = saveButton();
     expect(button.disabled).toBe(false);
     button.click();
     TestBed.tick();
     expect(button.disabled).toBe(true);
     const save = http.expectOne({ method: 'PUT', url: settingsPath });
     expect(save.request.body).toEqual({ theme: 'dark', language: 'auto' });
+    document.body.click();
+    TestBed.tick();
+    expect(button.isConnected).toBe(true);
     save.flush(settings);
     await Promise.resolve();
+    await Promise.resolve();
+    await fixture.whenStable();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(gear);
   });
 
   it('keeps the previous settings and allows another attempt after a failed save', async () => {
-    const button = open();
+    await open();
+    const button = saveButton();
     button.click();
     http.expectOne(settingsPath).flush('secret', { status: 500, statusText: 'Error' });
     await Promise.resolve();
@@ -72,11 +111,10 @@ describe('SettingsDialog', () => {
     const load = service.load();
     http.expectOne(settingsPath).flush({ theme: 'unknown' });
     await load;
-    dialog = TestBed.inject(MatDialog).open(SettingsDialog);
-    TestBed.tick();
+    await open();
     expect(document.querySelector('[role="dialog"] button[type="submit"]')).toBeNull();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
-    document.querySelector<HTMLButtonElement>('mat-dialog-actions button:last-child')?.click();
+    document.querySelector<HTMLButtonElement>('[role="dialog"] button:last-child')?.click();
     http.expectOne({ method: 'GET', url: settingsPath }).flush(settings);
     await Promise.resolve();
     await Promise.resolve();

@@ -19,8 +19,10 @@ L’application s’ouvre sur **Consultation** (`View`). Les onglets
 de la page. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 
-La roue crantée ouvre les **Paramètres**. Les modifications s’appliquent
-à l’enregistrement. **Annuler** ou Échap ferme la fenêtre sans écrire.
+La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le
+bouton, en haut à droite. Seul **Enregistrer** applique les modifications.
+Pour les abandonner, choisir **Annuler**, appuyer sur Échap ou cliquer
+hors du panneau. Si une liste est ouverte, Échap ferme d’abord la liste.
 
 - Le thème suit le système par défaut. Choisir **Clair** ou **Sombre**
   pour le fixer. Le changement de thème seul ne recharge pas l’écran.

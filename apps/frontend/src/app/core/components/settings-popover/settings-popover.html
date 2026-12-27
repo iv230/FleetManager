@@ -1,0 +1,63 @@
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayViewportMargin]="16"
+  [cdkConnectedOverlayOpen]="true"
+  [cdkConnectedOverlayDisableClose]="busy()"
+  (overlayOutsideClick)="close(false)"
+  (detach)="close()"
+>
+  <section id="settings" role="dialog" aria-labelledby="settings-title" class="app-floating-panel">
+    <h2 #title id="settings-title" tabindex="-1" i18n="@@settings.title">Settings</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (hasLoadError()) {
+        <p role="alert" i18n="@@settings.loadError">
+          Could not load preferences. Check the local API and settings.json.
+        </p>
+      } @else {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@settings.theme">Theme</mat-label>
+          <mat-select panelClass="app-floating-panel" formControlName="theme">
+            <mat-option value="system" i18n="@@settings.system">System default</mat-option>
+            <mat-option value="light" i18n="@@settings.light">Light</mat-option>
+            <mat-option value="dark" i18n="@@settings.dark">Dark</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@settings.language">Language</mat-label>
+          <mat-select panelClass="app-floating-panel" formControlName="language">
+            <mat-option value="auto" i18n="@@settings.auto">Automatic</mat-option>
+            <mat-option value="fr" i18n="@@settings.french">French</mat-option>
+            <mat-option value="en" i18n="@@settings.english">English</mat-option>
+          </mat-select>
+        </mat-form-field>
+        @if (saveFailed()) {
+          <p role="alert" i18n="@@settings.saveError">
+            Could not save preferences. Check settings.json and try again.
+          </p>
+        }
+      }
+      <footer>
+        <button matButton type="button" (click)="close()" [disabled]="busy()" i18n="@@settings.cancel">
+          Cancel
+        </button>
+        @if (hasLoadError()) {
+          <button
+            matButton="filled"
+            type="button"
+            [disabled]="busy()"
+            (click)="retry()"
+            i18n="@@settings.retry"
+          >
+            Try again
+          </button>
+        } @else {
+          <button matButton="filled" type="submit" [disabled]="!canSubmit()" i18n="@@settings.save">
+            Save
+          </button>
+        }
+      </footer>
+    </form>
+  </section>
+</ng-template>

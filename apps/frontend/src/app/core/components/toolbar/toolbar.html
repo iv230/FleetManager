@@ -20,11 +20,17 @@
   </nav>
 
   <button
+    cdkOverlayOrigin
+    #settingsButton="cdkOverlayOrigin"
     matIconButton
     type="button"
     aria-label="Settings"
     i18n-aria-label="@@toolbar.settings"
-    (click)="openSettings()"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="settingsOpen()"
+    [attr.aria-controls]="settingsOpen() ? 'settings' : null"
+    [attr.aria-disabled]="settingsBusy()"
+    (click)="toggleSettings()"
   >
     <svg
       aria-hidden="true"
@@ -43,3 +49,9 @@
     </svg>
   </button>
 </mat-toolbar>
+
+@defer (when settingsOpen()) {
+  @if (settingsOpen()) {
+    <app-settings-popover [origin]="settingsButton" [(busy)]="settingsBusy" (closed)="closeSettings()" />
+  }
+}

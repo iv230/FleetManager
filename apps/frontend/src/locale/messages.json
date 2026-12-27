@@ -14,7 +14,7 @@
     "settings.saveError": " Could not save preferences. Check settings.json and try again. ",
     "settings.cancel": " Cancel ",
     "settings.retry": " Try again ",
-    "settings.save": "Save",
+    "settings.save": " Save ",
     "toolbar.appName": "Fleet Manager",
     "toolbar.navigation": "Main navigation",
     "toolbar.view": "View",

@@ -71,9 +71,13 @@ suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
 vers `/view`. Le troisième onglet charge `/hello-world` à la demande.
 
-La roue crantée charge `SettingsDialog` dans une boîte de dialogue
-Material. Le formulaire conserve les modifications locales jusqu’à
-l’enregistrement. `SettingsService` charge les préférences avant le
+La roue crantée charge `SettingsPopover` à la demande. Le panneau
+non modal reste ancré sous le bouton, en haut à droite, avec
+`CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page
+accessible sans voile. Le formulaire conserve les modifications
+localement jusqu’à l’enregistrement.
+
+`SettingsService` charge les préférences avant le
 démarrage d’Angular et applique les réponses validées.
 `ThemeService` définit `color-scheme` sur la racine du document pour
 inclure les menus et les dialogues.
@@ -120,7 +124,7 @@ La valeur saisie et le résultat lu restent indépendants.
 | Composant racine | `app.ts` et fichiers associés |
 | Routes Angular | `app.routes.ts` |
 | Consultation et édition | `core/pages/view/` et `core/pages/edit/` |
-| Paramètres | `core/components/settings-dialog/` |
+| Paramètres | `core/components/settings-popover/` |
 | Préférences | `core/services/settings.service.ts` |
 | Barre d’outils | `core/components/toolbar/` |
 | Thème | `core/services/theme.service.ts` |
@@ -158,6 +162,10 @@ doit être utilisée exclusivement pour les composants d'interface.
     couverts par Material.
 -   Éviter les surcharges profondes des styles internes des composants
     Material.
+-   Délimiter les panneaux flottants et les boîtes de dialogue avec
+    une bordure de 1 px de couleur `--mat-sys-outline` dans les deux
+    thèmes. Utiliser la classe partagée `app-floating-panel` sur la
+    surface visible, via `panelClass` pour les listes de `mat-select`.
 -   Vérifier les vues dans les deux thèmes.
 
 Le choix du thème (clair/sombre) peut être proposé à l'utilisateur et
