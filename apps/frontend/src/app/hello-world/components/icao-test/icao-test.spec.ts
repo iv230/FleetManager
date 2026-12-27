@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControlName } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { icaoTestPath } from '@fleet-manager/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { IcaoTest } from './icao-test';
@@ -52,7 +54,51 @@ describe('IcaoTest', () => {
     expect(button.disabled).toBe(false);
   });
 
-  it.each(['', 'LFK', 'LFKJJ', 'LFK2', 'LF K', 'LFÉA'])('rejects "%s" before sending', (code) => {
+  it('uses a placeholder instead of permanent help text', () => {
+    read(null);
+    expect(input.placeholder).toContain('LFMN');
+    expect(fixture.nativeElement.querySelector('mat-hint')).toBeNull();
+  });
+
+  it('normalizes pasted text before the reactive control emits', () => {
+    read(null);
+    const field = fixture.debugElement.query(By.directive(FormControlName));
+    const control = field.injector.get(FormControlName).control;
+    const values: string[] = [];
+    const subscription = control.valueChanges.subscribe((value) => values.push(value));
+
+    input.value = ' l-f2mÉnZ';
+    input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' }));
+    subscription.unsubscribe();
+
+    expect(input.value).toBe('LFMN');
+    expect(values).toEqual(['LFMN']);
+    expect(input.selectionStart).toBe(4);
+  });
+
+  it('preserves the suffix and caret when editing in the middle', () => {
+    read(null);
+    input.value = 'Lf2xMN';
+    input.setSelectionRange(4, 4);
+    input.dispatchEvent(new Event('input'));
+    expect(input.value).toBe('LFMN');
+    expect(input.selectionStart).toBe(2);
+  });
+
+  it('blocks an invalid keystroke before it can replace selected letters', () => {
+    read(null);
+    input.value = 'LFMN';
+    input.setSelectionRange(1, 3);
+    const edit = new InputEvent('beforeinput', {
+      cancelable: true,
+      data: '2',
+      inputType: 'insertText',
+    });
+    input.dispatchEvent(edit);
+    expect(edit.defaultPrevented).toBe(true);
+  });
+
+  it.each(['', 'LFK', 'LFK2', 'LF K', 'LFÉA'])('rejects "%s" before sending', (code) => {
     read(null);
     submit(code);
     expect(input.getAttribute(code ? 'aria-invalid' : 'aria-required')).toBe('true');

@@ -97,8 +97,11 @@ et `hasError`. Son bouton appelle la méthode `reload()` de la page.
 Le service `ThemeService` est partagé à l’échelle de l’application.
 
 La page accueille aussi le composant `IcaoTest`. Il construit son
-formulaire réactif typé avec `FormBuilder.nonNullable`. Le champ est
-obligatoire et utilise le motif du contrat partagé. Le composant traite
+formulaire réactif typé avec `FormBuilder.nonNullable` et `this.fb.control()`.
+La directive `IcaoCodeDirective` filtre la saisie et le collage avant
+la mise à jour du contrôle. Elle conserve au maximum quatre lettres de
+A à Z et les passe en majuscules. Le champ reste obligatoire et utilise
+le motif du contrat partagé. Le composant traite
 `ngSubmit` et transmet les valeurs valides à son service privé
 `IcaoTestService`. Le service enchaîne l’écriture et la relecture.
 Le composant relaie les signaux de lecture `state` et `isBusy`.

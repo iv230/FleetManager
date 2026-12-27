@@ -46,10 +46,31 @@ pour le travail délégué à un agent IA.
 -   Limiter le CSS custom et éviter les surcharges profondes des
     composants Material.
 -   Marquer les textes visibles avec Angular i18n (`i18n` et attributs
-    associés).
+    associés). Utiliser des identifiants au format `groupe.message`,
+    par exemple `@@icao.title` et `@@icao.readError`. Les catalogues
+    restent plats avec les mêmes clés dans chaque langue.
 -   Les traductions sont compilées et packagées par locale ; ne pas
     ajouter de traduction dynamique runtime.
 -   Tester les changements visuels dans les deux thèmes.
+
+### Formulaires réactifs
+
+Injecter `FormBuilder` dans un champ privé `fb`. Dans `fb.group()`,
+déclarer chaque contrôle explicitement avec `this.fb.control()`.
+Utiliser `nonNullable` lorsque les champs ne peuvent pas valoir `null`.
+
+```ts
+private readonly fb = inject(FormBuilder).nonNullable;
+
+protected readonly form = this.fb.group({
+  icaoCode: this.fb.control('', [Validators.required, Validators.pattern(icaoInputPattern)]),
+});
+```
+
+Traiter `ngSubmit` dans le composant. Séparer par une ligne vide les
+gardes, la validation et la transmission au service. Un exemple de saisie
+peut apparaître dans le champ vide au focus avec un `placeholder` traduit.
+Conserver un libellé et des messages de validation explicites.
 
 ### Accès aux services depuis une vue
 
@@ -77,7 +98,7 @@ export class AirframeList {
 @for (airframe of airframes(); track airframe.id) {
   <p>{{ airframe.registration }}</p>
 }
-<button matButton (click)="reload()" i18n>Refresh</button>
+<button matButton (click)="reload()" i18n="@@airframes.refresh">Refresh</button>
 ```
 
 Relayer le signal lui-même pour conserver les mises à jour. Affecter

@@ -15,9 +15,11 @@ n’est nécessaire sur le poste de test.
 ### Vérifier la lecture et l’écriture
 
 1. Vérifier que **Hello World!** apparaît. Relancer la requête et basculer le thème.
-2. Dans **Test du stockage local**, essayer `LF2`. Le formulaire doit signaler
-   l’erreur sans envoyer de requête.
-3. Saisir `lfmn` et choisir **Enregistrer et relire** ou appuyer sur Entrée.
+2. Dans **Test du stockage local**, saisir `lf2`. Le champ doit afficher
+   `LF`. Appuyer sur Entrée. Le formulaire doit signaler que le code est
+   incomplet sans envoyer de requête.
+3. Compléter avec `mn`. Le champ doit afficher immédiatement `LFMN`.
+   Choisir **Enregistrer et relire** ou appuyer sur Entrée.
    Le résultat doit afficher `LFMN`.
 4. Ouvrir `%APPDATA%\FleetManager` dans l’Explorateur et vérifier le contenu
    de `demo-icao.json`.
