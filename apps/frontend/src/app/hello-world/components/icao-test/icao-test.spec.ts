@@ -14,9 +14,14 @@ describe('IcaoTest', () => {
   let button: HTMLButtonElement;
   let status: HTMLElement;
 
-  function submit(code: string): void {
+  function enterCode(code: string): void {
     input.value = code;
     input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function submit(code: string): void {
+    enterCode(code);
     button.click();
     fixture.detectChanges();
   }
@@ -51,7 +56,21 @@ describe('IcaoTest', () => {
     read('LFMN');
     expect(status.textContent).toContain('LFMN');
     expect(input.value).toBe('');
+    expect(button.disabled).toBe(true);
+  });
+
+  it('enables submission only while the current code is valid', () => {
+    read(null);
+    expect(button.disabled).toBe(true);
+
+    enterCode('lfm');
+    expect(button.disabled).toBe(true);
+
+    enterCode('lfmn');
     expect(button.disabled).toBe(false);
+
+    enterCode('lfm');
+    expect(button.disabled).toBe(true);
   });
 
   it('uses a placeholder instead of permanent help text', () => {
@@ -100,11 +119,26 @@ describe('IcaoTest', () => {
 
   it.each(['', 'LFK', 'LFK2', 'LF K', 'LFÉA'])('rejects "%s" before sending', (code) => {
     read(null);
-    submit(code);
+    enterCode(code);
+    expect(button.disabled).toBe(true);
+    input.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
     expect(input.getAttribute(code ? 'aria-invalid' : 'aria-required')).toBe('true');
     expect(fixture.nativeElement.querySelector('mat-error').textContent).toContain(
       code ? 'exactly 4 letters' : 'Enter an ICAO code',
     );
+  });
+
+  it('rejects direct form submission even when the disabled button is bypassed', () => {
+    read(null);
+    enterCode('LF');
+    const form = input.form;
+    if (!form) throw new Error('Missing ICAO form');
+
+    form.requestSubmit();
+    fixture.detectChanges();
+    http.expectNone(icaoTestPath);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 
   it('writes once, waits for the GET and reports the actual code if it differs', () => {

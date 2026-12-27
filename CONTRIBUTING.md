@@ -67,6 +67,13 @@ protected readonly form = this.fb.group({
 });
 ```
 
+Tout bouton qui valide un formulaire reste désactivé tant que ce
+formulaire n’est pas valide, y compris pendant une validation asynchrone.
+En Angular, tester `form.valid` pour exiger l’état `VALID`. Conserver
+les autres conditions de désactivation, par exemple une requête en cours.
+Réutiliser la même condition dans le gestionnaire de soumission pour
+couvrir aussi la touche Entrée et les soumissions programmatiques.
+
 Traiter `ngSubmit` dans le composant. Séparer par une ligne vide les
 gardes, la validation et la transmission au service. Un exemple de saisie
 peut apparaître dans le champ vide au focus avec un `placeholder` traduit.

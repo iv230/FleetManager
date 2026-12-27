@@ -21,7 +21,7 @@
           <mat-error i18n="@@icao.pattern">Use exactly 4 letters (A–Z).</mat-error>
         }
       </mat-form-field>
-      <button matButton="filled" type="submit" [disabled]="isBusy()" i18n="@@icao.submit">
+      <button matButton="filled" type="submit" [disabled]="!canSubmit()" i18n="@@icao.submit">
         Save and read back
       </button>
     </form>

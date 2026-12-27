@@ -132,6 +132,9 @@ uniquement lorsqu'ils sont réellement nécessaires.
 -   Dans un formulaire réactif, déclarer les contrôles avec
     `this.fb.control()`. Séparer par une ligne vide les gardes, la
     validation et l’appel au service dans la méthode de soumission.
+-   Désactiver tout bouton de validation tant que le formulaire associé
+    n’est pas valide. Vérifier aussi la validité dans la méthode de
+    soumission.
 -   Respecter les conventions de `CONTRIBUTING.md` pour les membres
     de classe multilignes et le formatage des templates.
 -   Utiliser les composants Angular Material pour les éléments

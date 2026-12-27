@@ -65,6 +65,10 @@ import destructif ; - absence de modification partielle en cas d'erreur
 -   Tests des formulaires : champs obligatoires, erreurs métier, états
     de chargement et d'échec.
 -   Tests des parcours CRUD et import/export principaux.
+-   Vérifier que le bouton de validation reste désactivé tant que le
+    formulaire n’est pas valide et se désactive de nouveau après une
+    correction qui rend le formulaire invalide. Vérifier qu’aucune
+    soumission invalide ne déclenche de requête.
 -   Vérifier l'accessibilité clavier et les libellés des contrôles.
 -   Vérifier les composants dans les thèmes clair et sombre.
 -   En revue, vérifier que les pseudo-modules sont directement sous

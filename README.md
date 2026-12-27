@@ -16,9 +16,9 @@ n’est nécessaire sur le poste de test.
 
 1. Vérifier que **Hello World!** apparaît. Relancer la requête et basculer le thème.
 2. Dans **Test du stockage local**, saisir `lf2`. Le champ doit afficher
-   `LF`. Appuyer sur Entrée. Le formulaire doit signaler que le code est
-   incomplet sans envoyer de requête.
-3. Compléter avec `mn`. Le champ doit afficher immédiatement `LFMN`.
+   `LF`. Le bouton **Enregistrer et relire** reste désactivé et Entrée
+   ne déclenche aucune requête. Quitter le champ pour afficher l’erreur.
+3. Compléter avec `mn`. Le champ affiche `LFMN` et le bouton s’active.
    Choisir **Enregistrer et relire** ou appuyer sur Entrée.
    Le résultat doit afficher `LFMN`.
 4. Ouvrir `%APPDATA%\FleetManager` dans l’Explorateur et vérifier le contenu

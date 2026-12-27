@@ -38,10 +38,12 @@ export class IcaoTest {
     return this.form.controls.icaoCode.hasError('required');
   }
 
-  protected submit(): void {
-    if (this.isBusy()) return;
+  protected canSubmit(): boolean {
+    return this.form.valid && !this.isBusy();
+  }
 
-    if (this.form.invalid) {
+  protected submit(): void {
+    if (!this.canSubmit()) {
       this.form.markAllAsTouched();
       return;
     }
