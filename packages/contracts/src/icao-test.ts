@@ -25,3 +25,4 @@ export const icaoTestDocumentSchema = strictObject({
   schemaVersion: literal(1),
   icaoCode: storedCode,
 });
+export type IcaoTestDocument = Infer<typeof icaoTestDocumentSchema>;
