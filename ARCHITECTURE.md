@@ -65,10 +65,18 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 ### Frontend Angular
 
-Le composant racine `App` sert uniquement de cadre à l’application. Il
-assemble la barre d’outils et la zone de contenu, puis applique le thème
-fourni par `ThemeService`. Le composant `Toolbar` porte les commandes
-globales.
+Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
+dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
+suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
+deux écrans parents. Le chemin vide et les chemins inconnus redirigent
+vers `/view`. Le troisième onglet charge `/hello-world` à la demande.
+
+La roue crantée charge `SettingsDialog` dans une boîte de dialogue
+Material. Le formulaire conserve les modifications locales jusqu’à
+l’enregistrement. `SettingsService` charge les préférences avant le
+démarrage d’Angular et applique les réponses validées.
+`ThemeService` définit `color-scheme` sur la racine du document pour
+inclure les menus et les dialogues.
 
 Chaque pseudo-module Angular est un dossier directement sous
 `apps/frontend/src/app/`. Un écran principal se place dans
@@ -110,6 +118,10 @@ La valeur saisie et le résultat lu restent indépendants.
 | Élément | Emplacement dans `apps/frontend/src/app/` |
 | --- | --- |
 | Composant racine | `app.ts` et fichiers associés |
+| Routes Angular | `app.routes.ts` |
+| Consultation et édition | `core/pages/view/` et `core/pages/edit/` |
+| Paramètres | `core/components/settings-dialog/` |
+| Préférences | `core/services/settings.service.ts` |
 | Barre d’outils | `core/components/toolbar/` |
 | Thème | `core/services/theme.service.ts` |
 | Écran de démonstration | `hello-world/pages/hello-world/` |
@@ -171,7 +183,9 @@ runtime en parallèle.
 Le prototype utilise l’anglais comme langue source et la traduction
 française pour valider la compilation par langue. Le catalogue source
 est généré par Angular. Les identifiants de messages sont stables.
-Le choix des langues de distribution reste ouvert.
+Si la langue effective change, l’interface recharge la version compilée
+cible avec le même chemin, les paramètres de requête et le fragment.
+Aucun catalogue de traduction n’est chargé à l’exécution.
 
 ### Backend
 
@@ -297,10 +311,38 @@ idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
 quel chemin du disque. - Les opérations d'import/export sont des
 endpoints métier dédiés, avec validation et limites de taille adaptées.
 
+### Préférences de l’application
+
+`GET /api/settings` renvoie les préférences et `resolvedLanguage`
+(`en` ou `fr`). Si le fichier est absent, le serveur utilise les valeurs
+par défaut ci-dessous sans écrire sur le disque. `PUT /api/settings`
+attend uniquement `language` (`auto`, `en` ou `fr`) et `theme` (`system`,
+`light` ou `dark`). Il remplace les deux préférences et renvoie le même
+format que la lecture après enregistrement.
+
+```json
+{
+  "schemaVersion": 1,
+  "language": "auto",
+  "theme": "system"
+}
+```
+
+Seul le backend fixe la version de `settings.json`. La langue calculée
+en mode automatique suit `Accept-Language` et reste hors du fichier.
+Le stockage partagé `JsonStore` valide les documents avant écriture et
+à la lecture, sérialise les écritures, sauvegarde la version précédente
+dans un fichier `.bak` et remplace le document par renommage.
+Un document illisible ou incompatible reste intact. L’interface démarre
+avec les valeurs par défaut et propose de réessayer la lecture depuis
+les paramètres avant toute nouvelle écriture.
+
 ### Contrat de démonstration
 
 Le serveur de développement Angular sur `http://127.0.0.1:4200`
 transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
+Chaque serveur Angular compile une langue. Le premier sert `/en/` et
+transmet `/fr/` au second sur le port 4201.
 Le navigateur utilise une URL relative de même origine. Le backend
 n’active pas CORS et refuse les origines étrangères. Ces ports fixes
 sont réservés au prototype.
@@ -363,11 +405,12 @@ serveur est prêt. Tauri ouvre alors WebView2 sur cette origine locale.
 
 Express sert uniquement les fichiers statiques de `runtime/web/` et
 l’API sur le même port. La racine dirige la fenêtre vers le build
-`fr` ou `en` selon la langue acceptée par WebView2, avec l’anglais par
-défaut. Les appels Angular à `/api/hello` restent identiques. La
+`fr` ou `en` selon la préférence enregistrée ou la langue acceptée par
+WebView2, avec l’anglais par défaut. Express sert le document Angular
+de la langue concernée lors du rechargement d’un chemin de navigation. La
 fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
 
-La persistance se limite au test ICAO. La signature, les mises à jour
+La persistance couvre les préférences et le test ICAO. La signature, les mises à jour
 automatiques et les fonctionnalités métier restent hors du périmètre
 de cette démo.
 

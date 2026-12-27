@@ -6,7 +6,7 @@
     "node": "^24.15.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @fleet-manager/contracts build && pnpm --parallel --filter @fleet-manager/backend --filter @fleet-manager/frontend run dev",
+    "dev": "pnpm --filter @fleet-manager/contracts build && pnpm --parallel --filter @fleet-manager/backend --filter @fleet-manager/frontend run \"/^dev(:fr)?$/\"",
     "build": "pnpm -r run build",
     "test": "node --test scripts/*.test.mts && pnpm --filter @fleet-manager/contracts build && pnpm -r run test",
     "lint": "biome lint apps packages scripts && node scripts/lint-class-spacing.mts",

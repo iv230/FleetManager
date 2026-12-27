@@ -1,18 +1,50 @@
+@use '@angular/material' as mat;
+
 mat-toolbar {
   gap: 12px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
-mat-slide-toggle {
+nav {
+  margin-inline-start: 20px;
+  @include mat.tabs-overrides(
+    (
+      divider-height: 0,
+    )
+  );
+
+  @media (min-width: 681px) {
+    @include mat.tabs-overrides(
+      (
+        container-height: var(--mat-toolbar-standard-height, 64px),
+      )
+    );
+  }
+}
+
+button {
   margin-inline-start: auto;
 }
 
-@media (max-width: 400px) {
-  mat-toolbar svg {
-    display: none;
+@media (max-width: 680px) {
+  mat-toolbar {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-top: 8px;
   }
 
-  mat-toolbar span {
-    font: var(--mat-sys-title-medium);
+  nav {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  nav a {
+    min-width: 0;
+    padding-inline: 8px;
   }
 }

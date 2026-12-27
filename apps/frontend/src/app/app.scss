@@ -1,6 +1,7 @@
 :host {
   display: grid;
   grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
@@ -8,6 +9,15 @@
 }
 
 main {
+  display: grid;
+  min-width: 0;
+}
+
+router-outlet {
+  display: none;
+}
+
+mat-tab-nav-panel {
   display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);

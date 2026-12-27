@@ -31,7 +31,8 @@
               "budgets": [{ "type": "initial", "maximumWarning": "600kB", "maximumError": "800kB" }]
             },
             "development": { "optimization": false, "sourceMap": true },
-            "fr": { "localize": ["fr"] }
+            "en": { "baseHref": "/en/" },
+            "fr": { "localize": ["fr"], "baseHref": "/fr/" }
           },
           "defaultConfiguration": "production"
         },
@@ -39,7 +40,10 @@
           "builder": "@angular/build:dev-server",
           "options": { "host": "127.0.0.1", "port": 4200, "proxyConfig": "proxy.conf.json" },
           "configurations": {
-            "development": { "buildTarget": "frontend:build:development" },
+            "development": {
+              "buildTarget": "frontend:build:development,en",
+              "proxyConfig": "proxy.dev.json"
+            },
             "fr": { "buildTarget": "frontend:build:development,fr" }
           },
           "defaultConfiguration": "development"

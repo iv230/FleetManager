@@ -1,15 +1,12 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
+import type { Settings } from '@fleet-manager/contracts';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly darkModeState = signal(
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
-  );
+  private readonly document = inject(DOCUMENT);
 
-  readonly darkMode = this.darkModeState.asReadonly();
-  readonly colorScheme = computed(() => (this.darkMode() ? 'dark' : 'light'));
-
-  setDarkMode(enabled: boolean): void {
-    this.darkModeState.set(enabled);
+  apply(theme: Settings['theme']): void {
+    // Material overlays are attached outside the application root.
+    this.document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme;
   }
 }
