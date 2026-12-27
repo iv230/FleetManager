@@ -15,6 +15,7 @@ it('switches the shell theme from the toolbar without reloading the greeting', a
   fixture.detectChanges();
   TestBed.tick();
   http.expectOne('/api/hello').flush({ message: 'Test greeting' });
+  http.expectOne({ method: 'GET', url: '/api/hello/icao' }).flush({ icaoCode: null });
   await fixture.whenStable();
 
   const initialTheme = root.style.colorScheme;

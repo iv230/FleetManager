@@ -12,16 +12,41 @@ est absent, l’installateur a besoin d’Internet pour le télécharger.
 Le paquet inclut Node.js. Aucun outil de développement ni MSFS
 n’est nécessaire sur le poste de test.
 
-Vérifier que **Hello World!** apparaît, relancer la requête et basculer
-le thème. Fermer la fenêtre, vérifier que le processus Node de Fleet
-Manager s’arrête puis relancer l’application. La démonstration ne
-modifie aucune donnée métier.
+### Vérifier la lecture et l’écriture
+
+1. Vérifier que **Hello World!** apparaît. Relancer la requête et basculer le thème.
+2. Dans **Test du stockage local**, essayer `LF2`. Le formulaire doit signaler
+   l’erreur sans envoyer de requête.
+3. Saisir `lfmn` et choisir **Enregistrer et relire** ou appuyer sur Entrée.
+   Le résultat doit afficher `LFMN`.
+4. Ouvrir `%APPDATA%\FleetManager` dans l’Explorateur et vérifier le contenu
+   de `demo-icao.json`.
+
+```json
+{
+  "schemaVersion": 1,
+  "icaoCode": "LFMN"
+}
+```
+
+5. Fermer la fenêtre et vérifier que le processus Node de Fleet Manager
+   s’arrête. À la réouverture, le champ est vide et le résultat affiche
+   toujours `LFMN`.
+6. Pour confirmer la lecture depuis le disque, fermer l’application,
+   remplacer `LFMN` par `LFKJ` dans le fichier et relancer l’application.
+   Le résultat doit afficher `LFKJ`.
+
+Le test vérifie uniquement le format du code. Il ne crée aucun aéroport.
+Chaque remplacement conserve la version précédente dans `demo-icao.json.bak`.
+Si le JSON est invalide, le backend refuse de le remplacer. Fermer l’application
+et corriger le document ou le déplacer avant de réessayer.
 
 ## Développer dans un navigateur
 
-Le premier incrément vérifie la communication entre Angular et l’API
-locale. Il ne crée aucun fichier de données et ne nécessite ni MSFS ni
-installation de Tauri.
+La démonstration fonctionne sans MSFS ni installation de Tauri.
+Sur la VM Linux de développement, en l’absence de `APPDATA`, le backend
+utilise `$XDG_CONFIG_HOME/FleetManager` ou `~/.config/FleetManager`.
+Seul le bouton d’enregistrement ou la soumission par Entrée crée le fichier.
 
 Prérequis pour le développement avec cette version du dépôt
 

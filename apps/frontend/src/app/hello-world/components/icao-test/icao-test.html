@@ -1,0 +1,64 @@
+<mat-card appearance="outlined">
+  <mat-card-content>
+    <h2 i18n="@@icaoTitle">Local storage test</h2>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@icaoLabel">ICAO code</mat-label>
+        <input
+          matInput
+          formControlName="icaoCode"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          [readOnly]="isBusy()"
+        />
+        <mat-hint i18n="@@icaoHint">4 letters, e.g. LFMN</mat-hint>
+        @if (isCodeMissing()) {
+          <mat-error i18n="@@icaoRequired">Enter an ICAO code.</mat-error>
+        } @else {
+          <mat-error i18n="@@icaoPattern">Use exactly 4 letters (A–Z).</mat-error>
+        }
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="isBusy()" i18n="@@icaoSubmit">
+        Save and read back
+      </button>
+    </form>
+
+    <p role="status">
+      @let result = state();
+      @switch (result.status) {
+        @case ('loading') {
+          <ng-container i18n="@@icaoReading">Reading the JSON file…</ng-container>
+        }
+        @case ('saving') {
+          <ng-container i18n="@@icaoSaving">Saving…</ng-container>
+        }
+        @case ('loaded') {
+          @if (result.icaoCode; as code) {
+            <ng-container i18n="@@icaoRead">
+              Code read from JSON:
+              <strong>{{ code }}</strong>
+            </ng-container>
+          } @else {
+            <ng-container i18n="@@icaoEmpty">No code saved yet.</ng-container>
+          }
+        }
+        @case ('mismatch') {
+          <span class="error" i18n="@@icaoMismatch">The file does not contain the submitted code.</span>
+          <strong>{{ result.icaoCode }}</strong>
+        }
+        @case ('invalidFile') {
+          <span class="error" i18n="@@icaoInvalidFile">
+            Invalid JSON file. Check demo-icao.json before trying again.
+          </span>
+        }
+        @case ('writeError') {
+          <span class="error" i18n="@@icaoWriteError">Could not save the code. Try again.</span>
+        }
+        @case ('readError') {
+          <span class="error" i18n="@@icaoReadError">Could not read the file. Reload to try again.</span>
+        }
+      }
+    </p>
+  </mat-card-content>
+</mat-card>
