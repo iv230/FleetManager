@@ -4,6 +4,7 @@ import { MatIconButton } from '@angular/material/button';
 import { MatTabLink, MatTabNav, type MatTabNavPanel } from '@angular/material/tabs';
 import { MatToolbar } from '@angular/material/toolbar';
 import { isActive, Router, RouterLink } from '@angular/router';
+import { SettingsService } from '../../services/settings.service';
 import { SettingsPopover } from '../settings-popover/settings-popover';
 
 @Component({
@@ -23,6 +24,7 @@ import { SettingsPopover } from '../settings-popover/settings-popover';
 })
 export class Toolbar {
   private readonly router = inject(Router);
+  private readonly settingsService = inject(SettingsService);
 
   readonly panel = input.required<MatTabNavPanel>();
 
@@ -30,8 +32,8 @@ export class Toolbar {
   protected readonly editActive = isActive('/edit', this.router);
   protected readonly helloActive = isActive('/hello-world', this.router);
 
-  protected readonly settingsOpen = signal(false);
-  protected readonly settingsBusy = signal(false);
+  protected readonly settingsOpen = signal(this.settingsService.consumeReopenRequest());
+  protected readonly settingsBusy = this.settingsService.isBusy;
 
   protected toggleSettings(): void {
     if (!this.settingsBusy()) this.settingsOpen.update((open) => !open);

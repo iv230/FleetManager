@@ -20,9 +20,11 @@ de la page. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 
 La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le
-bouton, en haut à droite. Seul **Enregistrer** applique les modifications.
-Pour les abandonner, choisir **Annuler**, appuyer sur Échap ou cliquer
-hors du panneau. Si une liste est ouverte, Échap ferme d’abord la liste.
+bouton, en haut à droite. Chaque sélection s’enregistre automatiquement.
+Échap ou un clic à l’extérieur ferme le panneau et conserve les choix.
+Si une liste est ouverte, Échap ferme d’abord la liste. En cas d’échec
+de l’écriture, les derniers réglages enregistrés sont rétablis et un
+message d’erreur apparaît.
 
 - Le thème suit le système par défaut. Choisir **Clair** ou **Sombre**
   pour le fixer. Le changement de thème seul ne recharge pas l’écran.
@@ -30,7 +32,8 @@ hors du panneau. Si une liste est ouverte, Échap ferme d’abord la liste.
   (du navigateur en développement), avec l’anglais en dernier recours.
   Choisir **Français** ou **Anglais** pour forcer une langue.
   Un changement de langue effective recharge l’interface sur le même
-  onglet. Enregistrer toute saisie en cours avant de changer de langue.
+  onglet et rouvre les paramètres. Enregistrer toute saisie en cours
+  avant de changer de langue.
 
 Les préférences sont enregistrées dans `%APPDATA%\FleetManager\settings.json`.
 Pour les vérifier, changer de thème et de langue depuis **Édition**,

@@ -3,6 +3,7 @@
   "translations": {
     "settings.title": "Settings",
     "settings.loadError": " Could not load preferences. Check the local API and settings.json. ",
+    "settings.retry": " Try again ",
     "settings.theme": "Theme",
     "settings.system": "System default",
     "settings.light": "Light",
@@ -12,9 +13,6 @@
     "settings.french": "French",
     "settings.english": "English",
     "settings.saveError": " Could not save preferences. Check settings.json and try again. ",
-    "settings.cancel": " Cancel ",
-    "settings.retry": " Try again ",
-    "settings.save": " Save ",
     "toolbar.appName": "Fleet Manager",
     "toolbar.navigation": "Main navigation",
     "toolbar.view": "View",

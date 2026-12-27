@@ -74,13 +74,18 @@ vers `/view`. Le troisième onglet charge `/hello-world` à la demande.
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec
 `CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page
-accessible sans voile. Le formulaire conserve les modifications
-localement jusqu’à l’enregistrement.
+accessible sans voile. Chaque sélection de l’utilisateur déclenche
+l’enregistrement du formulaire valide. L’ouverture du panneau et la
+réinitialisation des contrôles ne déclenchent aucune écriture.
 
-`SettingsService` charge les préférences avant le
-démarrage d’Angular et applique les réponses validées.
-`ThemeService` définit `color-scheme` sur la racine du document pour
-inclure les menus et les dialogues.
+`SettingsService` charge les préférences avant le démarrage d’Angular.
+Il applique immédiatement le thème via `ThemeService`, qui définit
+`color-scheme` sur la racine du document pour inclure les menus et les
+dialogues. Pendant une écriture, le service conserve la dernière
+sélection pour la requête suivante. Une réponse intermédiaire ne doit
+ni rétablir un ancien thème ni provoquer un changement de langue.
+En cas d’échec de la dernière écriture, le thème et le formulaire
+retrouvent les dernières valeurs confirmées par le backend.
 
 Chaque pseudo-module Angular est un dossier directement sous
 `apps/frontend/src/app/`. Un écran principal se place dans
@@ -193,6 +198,10 @@ française pour valider la compilation par langue. Le catalogue source
 est généré par Angular. Les identifiants de messages sont stables.
 Si la langue effective change, l’interface recharge la version compilée
 cible avec le même chemin, les paramètres de requête et le fragment.
+Après un choix dans les paramètres, un indicateur temporaire dans
+`sessionStorage` permet de rouvrir le panneau une seule fois après
+le rechargement. Si ce stockage est indisponible, le changement de
+langue fonctionne et le panneau reste fermé.
 Aucun catalogue de traduction n’est chargé à l’exécution.
 
 ### Backend

@@ -3,6 +3,7 @@
   "translations": {
     "settings.title": "Paramètres",
     "settings.loadError": "Impossible de charger les préférences. Vérifiez l’API locale et settings.json.",
+    "settings.retry": "Réessayer",
     "settings.theme": "Thème",
     "settings.system": "Système",
     "settings.light": "Clair",
@@ -12,9 +13,6 @@
     "settings.french": "Français",
     "settings.english": "Anglais",
     "settings.saveError": "Impossible d’enregistrer les préférences. Vérifiez settings.json et réessayez.",
-    "settings.cancel": "Annuler",
-    "settings.retry": "Réessayer",
-    "settings.save": "Enregistrer",
     "toolbar.appName": "Fleet Manager",
     "toolbar.navigation": "Navigation principale",
     "toolbar.view": "Consultation",

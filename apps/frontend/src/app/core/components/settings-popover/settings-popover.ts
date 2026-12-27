@@ -10,9 +10,7 @@ import {
   type ElementRef,
   inject,
   input,
-  model,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -39,7 +37,6 @@ export class SettingsPopover {
   private readonly settingsService = inject(SettingsService);
 
   readonly origin = input.required<CdkOverlayOrigin>();
-  readonly busy = model(false);
 
   readonly closed = output<void>();
 
@@ -54,8 +51,9 @@ export class SettingsPopover {
     language: this.fb.control(this.settingsService.settings().language, Validators.required),
   });
 
+  protected readonly busy = this.settingsService.isBusy;
   protected readonly hasLoadError = this.settingsService.hasLoadError;
-  protected readonly saveFailed = signal(false);
+  protected readonly saveFailed = this.settingsService.hasSaveError;
 
   constructor() {
     afterNextRender(() => this.title().nativeElement.focus());
@@ -68,34 +66,15 @@ export class SettingsPopover {
     if (restoreFocus) this.origin().elementRef.nativeElement.focus();
   }
 
-  protected canSubmit(): boolean {
-    return this.form.valid && !this.busy() && !this.hasLoadError();
-  }
-
   protected async retry(): Promise<void> {
-    this.busy.set(true);
     await this.settingsService.load();
     this.form.reset(this.settingsService.settings());
-    this.busy.set(false);
   }
 
-  protected async submit(): Promise<void> {
-    if (!this.canSubmit()) return;
+  protected async save(): Promise<void> {
+    if (!this.form.valid || this.hasLoadError()) return;
 
-    this.saveFailed.set(false);
-    this.busy.set(true);
-    this.form.disable();
-
-    try {
-      await this.settingsService.save(this.form.getRawValue());
-    } catch {
-      this.form.enable();
-      this.saveFailed.set(true);
-      return;
-    } finally {
-      this.busy.set(false);
-    }
-
-    this.close();
+    await this.settingsService.save(this.form.getRawValue());
+    if (this.saveFailed()) this.form.reset(this.settingsService.settings());
   }
 }

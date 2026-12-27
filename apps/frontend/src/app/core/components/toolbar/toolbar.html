@@ -52,6 +52,6 @@
 
 @defer (when settingsOpen()) {
   @if (settingsOpen()) {
-    <app-settings-popover [origin]="settingsButton" [(busy)]="settingsBusy" (closed)="closeSettings()" />
+    <app-settings-popover [origin]="settingsButton" (closed)="closeSettings()" />
   }
 }
