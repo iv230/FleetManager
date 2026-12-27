@@ -38,7 +38,12 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "host": "127.0.0.1", "port": 4200, "proxyConfig": "proxy.conf.json" },
+          "options": {
+            "host": "127.0.0.1",
+            "port": 4200,
+            "prebundle": false,
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "development": {
               "buildTarget": "frontend:build:development,en",

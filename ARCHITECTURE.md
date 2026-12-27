@@ -342,7 +342,16 @@ les paramètres avant toute nouvelle écriture.
 Le serveur de développement Angular sur `http://127.0.0.1:4200`
 transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
 Chaque serveur Angular compile une langue. Le premier sert `/en/` et
-transmet `/fr/` au second sur le port 4201.
+transmet `/fr` et `/fr/` au second sur le port 4201.
+
+Les deux instances de `ng serve` partagent le même répertoire de cache
+Vite alors que leurs dépendances de traduction diffèrent. Si le serveur
+français reconstruit ce cache, le serveur anglais peut perdre le module
+`@angular/localize/init`. L’option `serve.options.prebundle` est donc
+désactivée pour les deux langues. Angular inclut les dépendances dans
+les fichiers servis en développement. Le rechargement à chaud reste
+actif et la compilation Windows est inchangée.
+
 Le navigateur utilise une URL relative de même origine. Le backend
 n’active pas CORS et refuse les origines étrangères. Ces ports fixes
 sont réservés au prototype.

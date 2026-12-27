@@ -81,6 +81,11 @@ import destructif ; - absence de modification partielle en cas d'erreur
 -   Vérifier que les textes destinés à l'utilisateur sont couverts par
     Angular i18n.
 -   Vérifier la compilation des locales prises en charge.
+-   En développement, démarrer le serveur anglais puis le français
+    avant d’ouvrir une page. Tester aussi le démarrage simultané avec
+    `pnpm dev`. Vérifier dans Firefox le chargement de `/en` et `/fr`
+    sur le port 4200, le rechargement et le changement de langue depuis
+    les paramètres. Aucun module ne doit échouer au chargement.
 -   Éviter les tests fragiles liés à l'implémentation interne d'un
     composant.
 
