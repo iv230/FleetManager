@@ -13,6 +13,7 @@ import { HelloWorldService } from '../../services/hello-world.service';
 })
 export class HelloWorld {
   private readonly helloWorldService = inject(HelloWorldService);
+
   protected readonly isLoading = this.helloWorldService.isLoading;
   protected readonly hasError = this.helloWorldService.hasError;
   protected readonly message = this.helloWorldService.message;

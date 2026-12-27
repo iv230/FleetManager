@@ -13,5 +13,6 @@ import { HelloWorld } from './hello-world/pages/hello-world/hello-world';
 })
 export class App {
   private readonly themeService = inject(ThemeService);
+
   protected readonly colorScheme = this.themeService.colorScheme;
 }

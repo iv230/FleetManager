@@ -11,19 +11,19 @@ regroupés dans un même dépôt.
 │ Application Windows                           │
 │                                               │
 │  ┌─────────────────────────────────────────┐  │
-│  │ Frontend Angular 22                      │  │
-│  │ UI / navigation / état / appels API      │  │
-│  │ Angular Material / thèmes / i18n         │  │
+│  │ Frontend Angular 22                     │  │
+│  │ UI / navigation / état / appels API     │  │
+│  │ Angular Material / thèmes / i18n        │  │
 │  └───────────────────┬─────────────────────┘  │
-│                      │ HTTP local              │
+│                      │ HTTP local             │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Backend Node.js + TypeScript             │  │
-│  │ API / règles métier / validation / I/O   │  │
+│  │ Backend Node.js + TypeScript            │  │
+│  │ API / règles métier / validation / I/O  │  │
 │  └───────────────────┬─────────────────────┘  │
 │                      │                        │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Fichiers JSON                            │  │
-│  │ %APPDATA%/FleetManager/                  │  │
+│  │ Fichiers JSON                           │  │
+│  │ %APPDATA%/FleetManager/                 │  │
 │  └─────────────────────────────────────────┘  │
 └───────────────────────────────────────────────┘
 
@@ -111,6 +111,11 @@ et `resolvers/` uniquement lorsqu’ils contiennent du code.
 isolée afin que l'intégration externe ne contamine pas le cœur de
 gestion des routes. Les écrans ou fonctionnalités autonomes `airports`,
 `airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
+
+Au sein d'une classe, on sépare les différents membres de classe par
+blocks cohérents. D'abbord les injections, puis les signaux d'inputs,
+les signaux d'outputs, les viewChild, les signaux locaux... Une ligne
+est sautée entre chaque block.
 
 ### Angular Material, thèmes et styles
 

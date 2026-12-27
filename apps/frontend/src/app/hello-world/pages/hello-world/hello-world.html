@@ -25,6 +25,7 @@
       />
     </g>
   </svg>
+
   <mat-card-content aria-live="polite">
     @if (isLoading()) {
       <h1 i18n="@@connecting">Connecting…</h1>
@@ -37,6 +38,7 @@
       <p i18n="@@unavailable">Check that the local API is running and try again.</p>
     }
   </mat-card-content>
+
   <mat-card-actions>
     <code>GET {{ endpoint() }}</code>
     <button matButton="filled" [disabled]="isLoading()" (click)="reload()">

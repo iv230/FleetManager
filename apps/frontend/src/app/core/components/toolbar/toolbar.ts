@@ -12,6 +12,7 @@ import { ThemeService } from '../../services/theme.service';
 })
 export class Toolbar {
   private readonly themeService = inject(ThemeService);
+
   protected readonly darkMode = this.themeService.darkMode;
 
   protected setDarkMode(enabled: boolean): void {
