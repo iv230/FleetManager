@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { IcaoTest } from '../../components/icao-test/icao-test';
 import { HelloWorldService } from '../../services/hello-world.service';
 
 @Component({
   selector: 'app-hello-world',
-  imports: [MatButtonModule, MatCardModule],
+  imports: [MatButtonModule, MatCardModule, IcaoTest],
   providers: [HelloWorldService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hello-world.html',

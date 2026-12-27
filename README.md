@@ -3,11 +3,52 @@
 Application desktop Windows destinée à gérer des compagnies aériennes,
 des aéroports, des avions et des routes pour Microsoft Flight Simulator.
 
-## Lancer le prototype
+## Tester la démo Windows x64
 
-Le premier incrément vérifie la communication entre Angular et l’API
-locale. Il ne crée aucun fichier de données et ne nécessite ni MSFS ni
-installation de Tauri.
+Exécuter l’installateur `*-setup.exe` puis ouvrir
+**Fleet Manager** depuis le menu Démarrer. L’installation est limitée
+à l’utilisateur courant. Le prototype est non signé. Si WebView2
+est absent, l’installateur a besoin d’Internet pour le télécharger.
+Le paquet inclut Node.js. Aucun outil de développement ni MSFS
+n’est nécessaire sur le poste de test.
+
+### Vérifier la lecture et l’écriture
+
+1. Vérifier que **Hello World!** apparaît. Relancer la requête et basculer le thème.
+2. Dans **Test du stockage local**, saisir `lf2`. Le champ doit afficher
+   `LF`. Le bouton **Enregistrer et relire** reste désactivé et Entrée
+   ne déclenche aucune requête. Quitter le champ pour afficher l’erreur.
+3. Compléter avec `mn`. Le champ affiche `LFMN` et le bouton s’active.
+   Choisir **Enregistrer et relire** ou appuyer sur Entrée.
+   Le résultat doit afficher `LFMN`.
+4. Ouvrir `%APPDATA%\FleetManager` dans l’Explorateur et vérifier le contenu
+   de `demo-icao.json`.
+
+```json
+{
+  "schemaVersion": 1,
+  "icaoCode": "LFMN"
+}
+```
+
+5. Fermer la fenêtre et vérifier que le processus Node de Fleet Manager
+   s’arrête. À la réouverture, le champ est vide et le résultat affiche
+   toujours `LFMN`.
+6. Pour confirmer la lecture depuis le disque, fermer l’application,
+   remplacer `LFMN` par `LFKJ` dans le fichier et relancer l’application.
+   Le résultat doit afficher `LFKJ`.
+
+Le test vérifie uniquement le format du code. Il ne crée aucun aéroport.
+Chaque remplacement conserve la version précédente dans `demo-icao.json.bak`.
+Si le JSON est invalide, le backend refuse de le remplacer. Fermer l’application
+et corriger le document ou le déplacer avant de réessayer.
+
+## Développer dans un navigateur
+
+La démonstration fonctionne sans MSFS ni installation de Tauri.
+Sur la VM Linux de développement, en l’absence de `APPDATA`, le backend
+utilise `$XDG_CONFIG_HOME/FleetManager` ou `~/.config/FleetManager`.
+Seul le bouton d’enregistrement ou la soumission par Entrée crée le fichier.
 
 Prérequis pour le développement avec cette version du dépôt
 
@@ -62,7 +103,23 @@ Le build produit le serveur dans `apps/backend/dist` et les deux
 interfaces dans `apps/frontend/dist/frontend/browser/{en,fr}`. La
 commande `pnpm --filter @fleet-manager/backend start` démarre l’API
 compilée. Pour le développement, `pnpm dev` fournit le serveur web et
-le proxy HTTP. La distribution Windows reste à prototyper.
+le proxy HTTP.
+
+### Générer l’installateur Windows
+
+Sur un poste de compilation Windows x64 avec les prérequis ci-dessus,
+installer également [les prérequis Windows de Tauri](https://v2.tauri.app/start/prerequisites/),
+dont Rust stable MSVC et les outils de compilation Visual Studio pour C++.
+Lancer à la racine du dépôt les commandes suivantes avec un accès Internet.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm desktop
+```
+
+L’installateur NSIS se trouve dans `apps/desktop/target/release/bundle/nsis/`.
+Distribuer uniquement le fichier dont le nom se termine par `-setup.exe`.
+Le développement web avec `pnpm dev` reste indépendant de Rust.
 
 ## Objectif
 
@@ -89,9 +146,8 @@ transférer, éditer ou traiter leurs données avec d'autres outils.
 -   Contrats partagés : package TypeScript commun, schémas Zod et types
     inférés.
 -   Persistance : fichiers JSON lisibles dans `%APPDATA%/FleetManager/`.
--   Packaging Windows envisagé : Tauri 2 + WebView2, avec le backend
-    Node comme processus compagnon/sidecar. Les modalités précises de
-    packaging restent à valider.
+-   Démo Windows x64 avec Tauri 2, WebView2 et un processus Node
+    compagnon, distribuée via un installateur NSIS.
 
 ## Documentation
 

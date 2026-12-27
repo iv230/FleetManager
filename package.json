@@ -11,11 +11,14 @@
     "test": "node --test scripts/*.test.mts && pnpm --filter @fleet-manager/contracts build && pnpm -r run test",
     "lint": "biome lint apps packages scripts && node scripts/lint-class-spacing.mts",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "desktop": "pnpm build && node scripts/prepare-windows.mts && cd apps/desktop && tauri icon icon.svg --output icons && tauri build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
     "prettier": "3.10.3",
     "typescript": "6.0.3"
   }

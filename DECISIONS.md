@@ -71,8 +71,8 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
 
   Cible                              Application desktop Windows locale
 
-  Packaging envisagé                 Tauri 2 / WebView2, backend Node
-                                     compagnon à valider
+  Démo Windows x64                   Tauri 2 / WebView2, backend Node
+                                     embarqué et installateur NSIS
   ---------------------------------------------------------------------
 
 ## Choix du prototype technique
@@ -103,8 +103,8 @@ y compris les templates Angular et les feuilles de style SCSS.
 
 ## À trancher
 
--   Stratégie de port local et lancement de l’API dans la version distribuée.
--   Packaging et lancement du backend Node depuis Tauri.
+-   Validation sur Windows de l’installation, du lancement dans
+    WebView2 et de l’arrêt du processus Node compagnon.
 -   Schéma final des données.
 -   Entité `RoutePair` dédiée ou simple `routePairId`.
 -   Modèle précis des types/flottes cibles.

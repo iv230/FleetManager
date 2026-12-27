@@ -28,14 +28,14 @@
 
   <mat-card-content aria-live="polite">
     @if (isLoading()) {
-      <h1 i18n="@@connecting">Connecting…</h1>
-      <p i18n="@@waiting">Waiting for the local API.</p>
+      <h1 i18n="@@helloWorld.connecting">Connecting…</h1>
+      <p i18n="@@helloWorld.waiting">Waiting for the local API.</p>
     } @else if (message(); as greeting) {
       <h1>{{ greeting }}</h1>
-      <p i18n="@@connected">The local API returned a valid response.</p>
+      <p i18n="@@helloWorld.connected">The local API returned a valid response.</p>
     } @else {
-      <h1 i18n="@@failed">Connection failed</h1>
-      <p i18n="@@unavailable">Check that the local API is running and try again.</p>
+      <h1 i18n="@@helloWorld.failed">Connection failed</h1>
+      <p i18n="@@helloWorld.unavailable">Check that the local API is running and try again.</p>
     }
   </mat-card-content>
 
@@ -43,10 +43,12 @@
     <code>GET {{ endpoint() }}</code>
     <button matButton="filled" [disabled]="isLoading()" (click)="reload()">
       @if (hasError()) {
-        <ng-container i18n="@@retry">Try again</ng-container>
+        <ng-container i18n="@@helloWorld.retry">Try again</ng-container>
       } @else {
-        <ng-container i18n="@@check">Check again</ng-container>
+        <ng-container i18n="@@helloWorld.check">Check again</ng-container>
       }
     </button>
   </mat-card-actions>
 </mat-card>
+
+<app-icao-test />

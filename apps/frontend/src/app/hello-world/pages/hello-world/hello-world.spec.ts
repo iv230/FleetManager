@@ -19,6 +19,7 @@ describe('HelloWorld', () => {
     root = fixture.nativeElement;
     fixture.detectChanges();
     TestBed.tick();
+    http.expectOne({ method: 'GET', url: '/api/hello/icao' }).flush({ icaoCode: null });
   });
 
   afterEach(() => http.verify());

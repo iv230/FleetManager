@@ -7,3 +7,4 @@ export const helloResponseSchema = strictObject({
 export type HelloResponse = Infer<typeof helloResponseSchema>;
 
 export * from './catalog.ts';
+export * from './icao-test.ts';

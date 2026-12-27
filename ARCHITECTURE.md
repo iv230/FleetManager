@@ -43,6 +43,7 @@ Monorepo avec pnpm workspaces :
 fleet-manager/
   apps/
     frontend/              # Angular 22
+    desktop/               # Tauri 2, Windows x64
     backend/               # Node.js + TypeScript + Express
   packages/
     contracts/             # Schémas Zod et types partagés
@@ -95,6 +96,17 @@ privée dans le service. La page relaie les signaux `message`, `isLoading`
 et `hasError`. Son bouton appelle la méthode `reload()` de la page.
 Le service `ThemeService` est partagé à l’échelle de l’application.
 
+La page accueille aussi le composant `IcaoTest`. Il construit son
+formulaire réactif typé avec `FormBuilder.nonNullable` et `this.fb.control()`.
+La directive `IcaoCodeDirective` filtre la saisie et le collage avant
+la mise à jour du contrôle. Elle conserve au maximum quatre lettres de
+A à Z et les passe en majuscules. Le champ reste obligatoire et utilise
+le motif du contrat partagé. Le composant traite
+`ngSubmit` et transmet les valeurs valides à son service privé
+`IcaoTestService`. Le service enchaîne l’écriture et la relecture.
+Le composant relaie les signaux de lecture `state` et `isBusy`.
+La valeur saisie et le résultat lu restent indépendants.
+
 | Élément | Emplacement dans `apps/frontend/src/app/` |
 | --- | --- |
 | Composant racine | `app.ts` et fichiers associés |
@@ -102,6 +114,8 @@ Le service `ThemeService` est partagé à l’échelle de l’application.
 | Thème | `core/services/theme.service.ts` |
 | Écran de démonstration | `hello-world/pages/hello-world/` |
 | Service de démonstration | `hello-world/services/hello-world.service.ts` |
+| Formulaire de test ICAO | `hello-world/components/icao-test/` |
+| Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
 
 Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
 de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
@@ -304,24 +318,58 @@ une origine refusés et 404 pour une ressource inconnue. Après cinq
 secondes sans réponse, une erreur HTTP ou une réponse invalide, Angular
 affiche une erreur traduite et propose de relancer la requête.
 
+#### Test de persistance ICAO
+
+- `PUT /api/hello/icao` reçoit `{ "icaoCode": "LFMN" }`. L’origine de
+  l’interface est requise. Le backend accepte uniquement un corps JSON
+  de 1 Kio maximum. Le schéma partagé accepte quatre lettres ASCII,
+  puis les convertit en majuscules. Le serveur répond 204 sans corps
+  après l’écriture.
+- `GET /api/hello/icao` relit le disque sans cache au démarrage et après
+  chaque écriture réussie. Il renvoie `{ "icaoCode": "LFMN" }` ou
+  `{ "icaoCode": null }` si le fichier est absent. Le service valide la
+  réponse et signale tout écart avec le code envoyé.
+- Le stockage de démonstration est isolé dans
+  `%APPDATA%/FleetManager/demo-icao.json`. Le document contient
+  `schemaVersion: 1` et `icaoCode`. Une version inconnue ou un fichier
+  invalide entraîne un refus de lecture et de remplacement (409).
+  Toute évolution du format nécessitera une migration explicite.
+- Le backend sérialise les écritures. Il crée un fichier temporaire
+  exclusif dans le même dossier, valide le fichier existant, le copie
+  dans `demo-icao.json.bak` puis le remplace par renommage. Si une
+  interruption laisse un fichier `demo-icao.json.tmp`, fermer toutes les
+  instances et déplacer ce fichier avant de réessayer.
+- Un corps trop volumineux entraîne une réponse 413, un type non pris
+  en charge une réponse 415 et une erreur d’accès au disque une réponse
+  500. L’API ne divulgue aucun chemin local.
+
 Les schémas `Airport`, `Airline`, `Aircraft` et `Route` suivent les
 structures proposées dans [DATA_MODEL.md](DATA_MODEL.md). Ils ne
 définissent ni les règles métier ni un format de stockage ou d’import.
 
 ## 6. Packaging Windows
 
-Cible envisagée : Tauri 2 avec WebView2 pour fournir une fenêtre desktop
-légère.
+La démo cible exclusivement Windows x64. La commande `pnpm desktop`
+compile les deux versions d’Angular et le backend, puis prépare les
+ressources et produit un installateur NSIS pour l’utilisateur courant.
+Le script `scripts/prepare-windows.mts` regroupe le serveur Express et
+ses dépendances avec esbuild et vérifie les empreintes SHA-256 du
+runtime Node Windows et de sa licence avant de les inclure.
 
-Le backend Node/Express resterait un processus séparé, lancé et arrêté
-par l'application desktop, probablement sous forme de sidecar empaqueté.
+Au démarrage, Tauri lance `runtime/node.exe` avec `runtime/server.cjs`
+sans console. Express écoute sur `127.0.0.1` et demande au système
+un port libre. Il envoie le port sur sa sortie standard lorsque le
+serveur est prêt. Tauri ouvre alors WebView2 sur cette origine locale.
 
-À valider par un prototype : - Packaging du backend Node en exécutable
-ou fourniture d'un runtime. - Démarrage, surveillance et arrêt propre du
-processus compagnon. - Transmission du port et de la configuration au
-frontend. - Gestion des logs et des erreurs de démarrage. - Résolution
-du répertoire `%APPDATA%`. - Compilation et packaging des ressources
-Angular par locale. - Distribution Windows et signature éventuelle.
+Express sert uniquement les fichiers statiques de `runtime/web/` et
+l’API sur le même port. La racine dirige la fenêtre vers le build
+`fr` ou `en` selon la langue acceptée par WebView2, avec l’anglais par
+défaut. Les appels Angular à `/api/hello` restent identiques. La
+fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
+
+La persistance se limite au test ICAO. La signature, les mises à jour
+automatiques et les fonctionnalités métier restent hors du périmètre
+de cette démo.
 
 ## 7. Intégrations futures
 

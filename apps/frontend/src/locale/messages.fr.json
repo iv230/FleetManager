@@ -1,14 +1,28 @@
 {
   "locale": "fr",
   "translations": {
-    "appName": "Fleet Manager",
-    "darkMode": "Mode sombre",
-    "connecting": "Connexion…",
-    "waiting": "En attente de l’API locale.",
-    "connected": "L’API locale a renvoyé une réponse valide.",
-    "failed": "Échec de la connexion",
-    "unavailable": "Vérifiez que l’API locale est démarrée et réessayez.",
-    "retry": "Réessayer",
-    "check": "Vérifier à nouveau"
+    "toolbar.appName": "Fleet Manager",
+    "toolbar.darkMode": "Mode sombre",
+    "icao.title": "Test du stockage local",
+    "icao.label": "Code ICAO",
+    "icao.placeholder": "4 lettres, par exemple LFMN",
+    "icao.required": "Saisissez un code ICAO.",
+    "icao.pattern": "Saisissez 4 lettres de A à Z.",
+    "icao.submit": "Enregistrer et relire",
+    "icao.reading": "Lecture du fichier JSON…",
+    "icao.saving": "Enregistrement…",
+    "icao.read": "Code lu dans le fichier JSON : {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}",
+    "icao.empty": "Aucun code enregistré.",
+    "icao.mismatch": "Le code lu diffère du code envoyé.",
+    "icao.invalidFile": "Fichier invalide. Vérifiez demo-icao.json avant de réessayer.",
+    "icao.writeError": "Impossible d’enregistrer le code. Réessayez.",
+    "icao.readError": "Lecture impossible. Rechargez la page pour réessayer.",
+    "helloWorld.connecting": "Connexion…",
+    "helloWorld.waiting": "En attente de l’API locale.",
+    "helloWorld.connected": "L’API locale a renvoyé une réponse valide.",
+    "helloWorld.failed": "Échec de la connexion",
+    "helloWorld.unavailable": "Vérifiez que l’API locale est démarrée et réessayez.",
+    "helloWorld.retry": "Réessayer",
+    "helloWorld.check": "Vérifier à nouveau"
   }
 }

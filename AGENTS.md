@@ -129,6 +129,12 @@ uniquement lorsqu'ils sont réellement nécessaires.
 -   Faire passer tous les appels HTTP du frontend par des services
     Angular injectables. Ne jamais lancer une requête directement
     depuis un composant, y compris dans une démonstration.
+-   Dans un formulaire réactif, déclarer les contrôles avec
+    `this.fb.control()`. Séparer par une ligne vide les gardes, la
+    validation et l’appel au service dans la méthode de soumission.
+-   Désactiver tout bouton de validation tant que le formulaire associé
+    n’est pas valide. Vérifier aussi la validité dans la méthode de
+    soumission.
 -   Respecter les conventions de `CONTRIBUTING.md` pour les membres
     de classe multilignes et le formatage des templates.
 -   Utiliser les composants Angular Material pour les éléments
@@ -143,6 +149,8 @@ uniquement lorsqu'ils sont réellement nécessaires.
     typographie cohérents.
 -   Marquer les textes destinés à l'utilisateur avec Angular i18n ; ne
     pas laisser de chaînes visibles codées en dur dans les templates.
+    Grouper les identifiants par fonctionnalité avec un point
+    (`@@icao.title`, `@@icao.readError`) et garder les catalogues plats.
 -   Les catalogues de traduction sont sélectionnés et compilés/packagés
     par locale. Pas de service de traduction chargé dynamiquement à
     l'exécution, sauf décision explicite ultérieure.

@@ -1,14 +1,28 @@
 {
   "locale": "en",
   "translations": {
-    "appName": "Fleet Manager",
-    "darkMode": " Dark mode ",
-    "connecting": "Connecting…",
-    "waiting": "Waiting for the local API.",
-    "connected": "The local API returned a valid response.",
-    "failed": "Connection failed",
-    "unavailable": "Check that the local API is running and try again.",
-    "retry": "Try again",
-    "check": "Check again"
+    "toolbar.appName": "Fleet Manager",
+    "toolbar.darkMode": " Dark mode ",
+    "icao.title": "Local storage test",
+    "icao.label": "ICAO code",
+    "icao.placeholder": "4 letters, e.g. LFMN",
+    "icao.required": "Enter an ICAO code.",
+    "icao.pattern": "Use exactly 4 letters (A–Z).",
+    "icao.submit": " Save and read back ",
+    "icao.reading": "Reading the JSON file…",
+    "icao.saving": "Saving…",
+    "icao.read": " Code read from JSON: {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}",
+    "icao.empty": "No code saved yet.",
+    "icao.mismatch": "The file does not contain the submitted code.",
+    "icao.invalidFile": " Invalid JSON file. Check demo-icao.json before trying again. ",
+    "icao.writeError": "Could not save the code. Try again.",
+    "icao.readError": "Could not read the file. Reload to try again.",
+    "helloWorld.connecting": "Connecting…",
+    "helloWorld.waiting": "Waiting for the local API.",
+    "helloWorld.connected": "The local API returned a valid response.",
+    "helloWorld.failed": "Connection failed",
+    "helloWorld.unavailable": "Check that the local API is running and try again.",
+    "helloWorld.retry": "Try again",
+    "helloWorld.check": "Check again"
   }
 }
