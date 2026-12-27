@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": "dist/spec", "types": ["@angular/localize", "vitest/globals"] },
+  "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
+}

@@ -1,0 +1,14 @@
+{
+  "locale": "fr",
+  "translations": {
+    "appName": "Fleet Manager",
+    "darkMode": "Mode sombre",
+    "connecting": "Connexion…",
+    "waiting": "En attente de l’API locale.",
+    "connected": "L’API locale a renvoyé une réponse valide.",
+    "failed": "Échec de la connexion",
+    "unavailable": "Vérifiez que l’API locale est démarrée et réessayez.",
+    "retry": "Réessayer",
+    "check": "Vérifier à nouveau"
+  }
+}

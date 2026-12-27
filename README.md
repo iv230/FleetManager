@@ -3,6 +3,67 @@
 Application desktop Windows destinée à gérer des compagnies aériennes,
 des aéroports, des avions et des routes pour Microsoft Flight Simulator.
 
+## Lancer le prototype
+
+Le premier incrément vérifie la communication entre Angular et l’API
+locale. Il ne crée aucun fichier de données et ne nécessite ni MSFS ni
+installation de Tauri.
+
+Prérequis pour le développement avec cette version du dépôt
+
+- Node.js 24 à partir de la version 24.15.
+- pnpm 10.34.10, version fixée dans `package.json`. Si nécessaire,
+  installer cette version avec `npm install --global pnpm@10.34.10`.
+
+À la racine du dépôt, exécuter les deux commandes suivantes.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Ouvrir [Fleet Manager](http://127.0.0.1:4200/). Le titre **Hello World!**
+provient de [l’API locale](http://127.0.0.1:3000/api/hello). Le frontend
+valide sa structure avant de l’afficher. Le bouton de vérification relance
+la requête. Le sélecteur de thème agit pour la session en cours.
+
+Les ports 3000 et 4200 doivent être libres. Arrêter les deux processus
+avec Ctrl+C. Après une modification de `packages/contracts`, relancer
+`pnpm dev` pour recompiler le contrat commun.
+
+### Vérifier la connexion et la traduction
+
+Pour lancer les processus séparément, exécuter
+`pnpm --filter @fleet-manager/contracts build`, puis dans deux terminaux
+à la racine du dépôt, lancer respectivement les commandes suivantes.
+
+```sh
+pnpm --filter @fleet-manager/backend dev
+pnpm --filter @fleet-manager/frontend dev --configuration fr
+```
+
+Ouvrir [la version française](http://127.0.0.1:4200/fr/). Arrêter le backend et relancer la
+vérification dans l’interface pour voir le message d’erreur. Redémarrer
+le backend et choisir **Réessayer**. Le texte de la réponse HTTP reste
+en anglais dans les deux versions de l’interface.
+
+### Contrôles
+
+| Commande | Effet |
+| --- | --- |
+| `pnpm format:check` | Vérifie le formatage du code et des configurations avec Prettier. |
+| `pnpm format` | Applique le formatage. |
+| `pnpm lint` | Analyse le TypeScript avec Biome et vérifie l’espacement des membres de classe. |
+| `pnpm test` | Teste la règle d’espacement, les schémas, le serveur HTTP local et l’interface Angular. |
+| `pnpm build` | Compile les contrats, le backend et les versions anglaise et française du frontend. |
+| `pnpm --filter @fleet-manager/frontend extract-i18n` | Régénère le catalogue source dans `apps/frontend/src/locale`. |
+
+Le build produit le serveur dans `apps/backend/dist` et les deux
+interfaces dans `apps/frontend/dist/frontend/browser/{en,fr}`. La
+commande `pnpm --filter @fleet-manager/backend start` démarre l’API
+compilée. Pour le développement, `pnpm dev` fournit le serveur web et
+le proxy HTTP. La distribution Windows reste à prototyper.
+
 ## Objectif
 
 Fleet Manager est l'outil de référence pour maintenir un catalogue

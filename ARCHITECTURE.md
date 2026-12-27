@@ -11,19 +11,19 @@ regroupés dans un même dépôt.
 │ Application Windows                           │
 │                                               │
 │  ┌─────────────────────────────────────────┐  │
-│  │ Frontend Angular 22                      │  │
-│  │ UI / navigation / état / appels API      │  │
-│  │ Angular Material / thèmes / i18n         │  │
+│  │ Frontend Angular 22                     │  │
+│  │ UI / navigation / état / appels API     │  │
+│  │ Angular Material / thèmes / i18n        │  │
 │  └───────────────────┬─────────────────────┘  │
-│                      │ HTTP local              │
+│                      │ HTTP local             │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Backend Node.js + TypeScript             │  │
-│  │ API / règles métier / validation / I/O   │  │
+│  │ Backend Node.js + TypeScript            │  │
+│  │ API / règles métier / validation / I/O  │  │
 │  └───────────────────┬─────────────────────┘  │
 │                      │                        │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Fichiers JSON                            │  │
-│  │ %APPDATA%/FleetManager/                  │  │
+│  │ Fichiers JSON                           │  │
+│  │ %APPDATA%/FleetManager/                 │  │
 │  └─────────────────────────────────────────┘  │
 └───────────────────────────────────────────────┘
 
@@ -37,7 +37,7 @@ jamais par un accès arbitraire au disque.
 
 ## 2. Dépôt et organisation
 
-Monorepo avec pnpm workspaces, à confirmer lors de l'initialisation :
+Monorepo avec pnpm workspaces :
 
 ``` text
 fleet-manager/
@@ -64,34 +64,58 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 ### Frontend Angular
 
-Organisation par fonctionnalités, avec composants standalone :
+Le composant racine `App` sert uniquement de cadre à l’application. Il
+assemble la barre d’outils et la zone de contenu, puis applique le thème
+fourni par `ThemeService`. Le composant `Toolbar` porte les commandes
+globales.
 
-``` text
-apps/frontend/src/app/
-  core/
-    services/
-    interceptors/          # Si nécessaires
-  common/
-    components/
-    services/
-    utils/
-  features/
-    routes/
-      components/
-      services/
-      models/
-      resolvers/            # Seulement si nécessaire
-    simbrief/
-      components/
-      services/
-      models/
-  app.routes.ts
-```
+Chaque pseudo-module Angular est un dossier directement sous
+`apps/frontend/src/app/`. Un écran principal se place dans
+`pages/<nom-écran>/` et un composant secondaire dans
+`components/<nom-composant>/`. Chaque dossier de composant regroupe
+ses fichiers TypeScript, HTML, SCSS et de test. Les services propres à
+la fonctionnalité se trouvent dans son dossier `services/`.
+
+**Tous les appels HTTP du frontend passent par des services Angular.**
+Le service choisit l’URL, effectue la requête et valide la réponse avec
+le contrat partagé. Le composant présente l’état et transmet les actions
+de l’utilisateur. Il n’utilise directement ni `HttpClient`, ni
+`httpResource`, ni `fetch`.
+
+Les services injectés restent privés. Le template et les liaisons
+`host` lisent les signaux du composant et appellent ses méthodes.
+Le composant peut reprendre directement la référence d’un signal en
+lecture seule du service. Il conserve ainsi la réactivité sans copier
+l’état. Les actions de l’utilisateur passent par le composant, qui
+délègue les opérations au service.
+
+Dans le prototype, la page `HelloWorld` fournit `HelloWorldService` à
+son échelle. La ressource HTTP suit le cycle de vie de l’écran et reste
+privée dans le service. La page relaie les signaux `message`, `isLoading`
+et `hasError`. Son bouton appelle la méthode `reload()` de la page.
+Le service `ThemeService` est partagé à l’échelle de l’application.
+
+| Élément | Emplacement dans `apps/frontend/src/app/` |
+| --- | --- |
+| Composant racine | `app.ts` et fichiers associés |
+| Barre d’outils | `core/components/toolbar/` |
+| Thème | `core/services/theme.service.ts` |
+| Écran de démonstration | `hello-world/pages/hello-world/` |
+| Service de démonstration | `hello-world/services/hello-world.service.ts` |
+
+Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
+de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
+et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
 `routes` est la première fonctionnalité métier centrale. `simbrief` est
 isolée afin que l'intégration externe ne contamine pas le cœur de
 gestion des routes. Les écrans ou fonctionnalités autonomes `airports`,
 `airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
+
+Au sein d'une classe, on sépare les différents membres de classe par
+blocks cohérents. D'abbord les injections, puis les signaux d'inputs,
+les signaux d'outputs, les viewChild, les signaux locaux... Une ligne
+est sautée entre chaque block.
 
 ### Angular Material, thèmes et styles
 
@@ -130,8 +154,10 @@ par langue/localisation. - Ne pas charger ou basculer les traductions
 dynamiquement à l'exécution. - Ne pas ajouter de framework de traduction
 runtime en parallèle.
 
-La liste des langues prises en charge et la locale par défaut seront
-précisées lors de l'initialisation du projet.
+Le prototype utilise l’anglais comme langue source et la traduction
+française pour valider la compilation par langue. Le catalogue source
+est généré par Angular. Les identifiants de messages sont stables.
+Le choix des langues de distribution reste ouvert.
 
 ### Backend
 
@@ -256,6 +282,31 @@ cohérentes et exploitables par l'interface, avec des codes HTTP
 idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
 quel chemin du disque. - Les opérations d'import/export sont des
 endpoints métier dédiés, avec validation et limites de taille adaptées.
+
+### Contrat de démonstration
+
+Le serveur de développement Angular sur `http://127.0.0.1:4200`
+transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
+Le navigateur utilise une URL relative de même origine. Le backend
+n’active pas CORS et refuse les origines étrangères. Ces ports fixes
+sont réservés au prototype.
+
+`GET /api/hello` ne prend aucun paramètre ni corps. La réponse HTTP 200
+est validée par `helloResponseSchema` avant envoi et après réception.
+
+```json
+{ "message": "Hello World!" }
+```
+
+Les erreurs prévues ont la forme `{ "error": "Not found" }`. Les codes
+sont 400 pour les paramètres ou le corps inattendus, 403 pour un hôte ou
+une origine refusés et 404 pour une ressource inconnue. Après cinq
+secondes sans réponse, une erreur HTTP ou une réponse invalide, Angular
+affiche une erreur traduite et propose de relancer la requête.
+
+Les schémas `Airport`, `Airline`, `Aircraft` et `Route` suivent les
+structures proposées dans [DATA_MODEL.md](DATA_MODEL.md). Ils ne
+définissent ni les règles métier ni un format de stockage ou d’import.
 
 ## 6. Packaging Windows
 

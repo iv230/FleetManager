@@ -16,8 +16,13 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
   Frontend                           Angular 22
 
   Style Angular                      Composants standalone,
-                                     organisation par fonctionnalités
-                                     (« pseudo-modules »)
+                                     pseudo-modules sous `app/`,
+                                     écrans dans `pages/` et autres
+                                     composants dans `components/`
+
+  Services Angular                   Injection privée, signaux de
+                                     lecture et méthodes du composant
+                                     accessibles depuis la vue
 
   Bibliothèque UI                    Angular Material exclusivement
 
@@ -70,12 +75,25 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
                                      compagnon à valider
   ---------------------------------------------------------------------
 
+## Choix du prototype technique
+
+Le prototype utilise pnpm pour relier les deux applications au package
+de contrats sans publication externe. Express sert l’API HTTP locale.
+Les imports nommés de `zod/mini` fournissent les contrôles à l’exécution
+et les types TypeScript inférés en limitant le code embarqué dans Angular.
+
+Pour la démonstration, l’interface démarre dans le thème du système.
+Le changement de thème reste en mémoire jusqu’au rechargement. Angular
+compile une version en anglais et une en français. Ces réglages ne
+figent ni les langues du produit ni les préférences utilisateur.
+
+Les tests du backend et des contrats utilisent le module de test de
+Node.js. Le frontend utilise le lanceur Angular avec Vitest et jsdom.
+Biome analyse le TypeScript et Prettier prend en charge le formatage,
+y compris les templates Angular et les feuilles de style SCSS.
+
 ## Choix de conception recommandés, non encore définitivement validés
 
--   Monorepo pnpm workspaces avec `apps/frontend`, `apps/backend`,
-    `packages/contracts`.
--   Express pour l'API locale.
--   Schémas Zod comme source des types et validations.
 -   Sauvegardes automatiques, écriture atomique et documents JSON
     versionnés.
 -   Paire aller/retour persistée par un identifiant partagé ou une
@@ -85,7 +103,7 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
 
 ## À trancher
 
--   Express et stratégie exacte de port local.
+-   Stratégie de port local et lancement de l’API dans la version distribuée.
 -   Packaging et lancement du backend Node depuis Tauri.
 -   Schéma final des données.
 -   Entité `RoutePair` dédiée ou simple `routePairId`.

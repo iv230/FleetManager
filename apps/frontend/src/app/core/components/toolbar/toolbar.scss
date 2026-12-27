@@ -1,0 +1,18 @@
+mat-toolbar {
+  gap: 12px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+mat-slide-toggle {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 400px) {
+  mat-toolbar svg {
+    display: none;
+  }
+
+  mat-toolbar span {
+    font: var(--mat-sys-title-medium);
+  }
+}

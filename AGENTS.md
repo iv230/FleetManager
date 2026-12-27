@@ -112,6 +112,25 @@ uniquement lorsqu'ils sont réellement nécessaires.
 
 ## Interface, thèmes et traductions
 
+-   Le composant racine Angular assemble uniquement la structure de
+    l’application. Extraire la barre d’outils et les écrans dans des
+    composants dédiés.
+-   Créer chaque pseudo-module directement sous `apps/frontend/src/app/`,
+    sans dossier intermédiaire `features/`. Placer chaque écran dans
+    `pages/<nom>/`, chaque composant secondaire dans `components/<nom>/`
+    et les services du pseudo-module dans `services/`. Regrouper le
+    TypeScript, le template, les styles et les tests du composant.
+-   Injecter les services dans des champs `private readonly`. Les
+    templates et les liaisons `host` accèdent uniquement aux méthodes
+    et aux signaux exposés par le composant. Relayer les signaux en
+    lecture seule par des champs `protected readonly`. Faire passer
+    toute action par une méthode du composant qui appelle le service.
+    Ne jamais exposer le service ni modifier un signal depuis la vue.
+-   Faire passer tous les appels HTTP du frontend par des services
+    Angular injectables. Ne jamais lancer une requête directement
+    depuis un composant, y compris dans une démonstration.
+-   Respecter les conventions de `CONTRIBUTING.md` pour les membres
+    de classe multilignes et le formatage des templates.
 -   Utiliser les composants Angular Material pour les éléments
     d'interface.
 -   Préférer les tokens, variables et mécanismes de theming Angular
