@@ -69,7 +69,8 @@ Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
 suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. Les deux pages légères font partie du chargement initial.
+vers `/view`. La page de consultation fait partie du chargement initial.
+La page d’édition est chargée à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
@@ -148,6 +149,15 @@ La valeur saisie et le résultat lu restent indépendants.
 | Service de démonstration | `hello-world/services/hello-world.service.ts` |
 | Formulaire de test ICAO | `hello-world/components/icao-test/` |
 | Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
+
+La page `Edit` charge les six collections avec `forkJoin`, puis relit la
+collection modifiée après chaque opération réussie. Chaque volet utilise
+`mat-expansion-panel` et un `mat-table` dont les colonnes suivent les
+champs de sa ressource. `catalog/components/catalog-dialog/` réutilise
+un formulaire réactif (`FormBuilder.record`) en création et en modification.
+Le même dialogue affiche les confirmations de suppression et de remplacement.
+Les sélections affichent les libellés, mais envoient les identifiants stables.
+Le retour éventuel fait l’objet d’une seconde création indépendante.
 
 Les services du [catalogue](CATALOG_API.md) se trouvent dans
 `app/catalog/services/`. Chaque ressource possède un service injectable
@@ -467,8 +477,8 @@ WebView2, avec l’anglais par défaut. Express sert le document Angular
 de la langue concernée lors du rechargement d’un chemin de navigation. La
 fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
 
-La persistance couvre les préférences, le test ICAO et le catalogue. La signature, les mises à jour
-automatiques et les écrans de gestion du catalogue restent hors du périmètre
+La persistance couvre les préférences, le test ICAO et le catalogue. La signature et les mises à jour
+automatiques restent hors du périmètre
 de cette démo.
 
 ## 7. Intégrations futures

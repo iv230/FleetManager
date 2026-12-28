@@ -1,0 +1,12 @@
+form {
+  border-radius: var(--mat-sys-corner-extra-large);
+}
+
+mat-dialog-content {
+  display: grid;
+  gap: 16px;
+}
+
+mat-form-field:first-child {
+  margin-top: 12px;
+}

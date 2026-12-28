@@ -5,7 +5,20 @@ des aéroports, des avions et des routes pour Microsoft Flight Simulator.
 
 ## Catalogue
 
-Les six entités du [modèle](DATA_MODEL.md) sont disponibles via l’[API locale](CATALOG_API.md), avec un exemple de test sans Angular. Leur édition dans l’interface reste à développer.
+Les six entités du [modèle](DATA_MODEL.md) sont disponibles via l’[API locale](CATALOG_API.md), avec un exemple de test sans Angular. L’onglet **Édition** présente six volets dépliables.
+
+1. Créer une compagnie, éventuellement sans base.
+2. Ajouter les aéroports puis modifier la compagnie pour sélectionner ses bases.
+3. Définir les types d’avions et créer les réseaux de chaque compagnie.
+4. Ajouter les avions avec leur immatriculation et, au besoin, leur identifiant SimBrief.
+5. Créer les routes. Pour préparer le retour, cocher l’option avant d’enregistrer
+   l’aller. Saisir ensuite le numéro du vol retour et valider le second formulaire.
+   Annuler ce second formulaire conserve l’aller.
+
+La modification et la suppression sont accessibles sur chaque ligne.
+La suppression nécessite une confirmation et reste bloquée si la ressource
+est encore référencée. L’export JSON concerne uniquement le volet choisi.
+**L’import remplace la totalité de cette collection après confirmation.**
 
 ## Tester la démo Windows x64
 
@@ -18,9 +31,8 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Les onglets
-**Consultation** et **Édition** (`Edit`) affichent pour l’instant le titre
-de la page. Le troisième onglet, **Hello World**, conserve les tests de
+L’application s’ouvre sur **Consultation** (`View`). Cette page affiche pour l’instant son titre.
+L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 
 La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le
