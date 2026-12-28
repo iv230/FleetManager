@@ -13,6 +13,13 @@
 }
 
 .mat-column-actions {
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: 36px,
+      touch-target-size: 36px,
+    )
+  );
+
   white-space: nowrap;
   width: 1%;
 }
