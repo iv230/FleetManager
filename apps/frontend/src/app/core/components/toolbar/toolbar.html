@@ -6,7 +6,38 @@
 
   <span i18n="@@toolbar.appName">Fleet Manager</span>
 
-  <mat-slide-toggle [checked]="darkMode()" (change)="setDarkMode($event.checked)" i18n="@@toolbar.darkMode">
-    Dark mode
-  </mat-slide-toggle>
+  <nav
+    mat-tab-nav-bar
+    [tabPanel]="panel()"
+    aria-label="Main navigation"
+    i18n-aria-label="@@toolbar.navigation"
+  >
+    <a mat-tab-link routerLink="/view" [active]="viewActive()" i18n="@@toolbar.view">View</a>
+    <a mat-tab-link routerLink="/edit" [active]="editActive()" i18n="@@toolbar.edit">Edit</a>
+    <a mat-tab-link routerLink="/hello-world" [active]="helloActive()" i18n="@@toolbar.helloWorld">
+      Hello World
+    </a>
+  </nav>
+
+  <button
+    cdkOverlayOrigin
+    #settingsButton="cdkOverlayOrigin"
+    matIconButton
+    type="button"
+    aria-label="Settings"
+    i18n-aria-label="@@toolbar.settings"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="settingsOpen()"
+    [attr.aria-controls]="settingsOpen() ? 'settings' : null"
+    [attr.aria-disabled]="settingsBusy()"
+    (click)="toggleSettings()"
+  >
+    <mat-icon>settings</mat-icon>
+  </button>
 </mat-toolbar>
+
+@defer (when settingsOpen()) {
+  @if (settingsOpen()) {
+    <app-settings-popover [origin]="settingsButton" (closed)="closeSettings()" />
+  }
+}

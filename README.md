@@ -12,9 +12,38 @@ est absent, l’installateur a besoin d’Internet pour le télécharger.
 Le paquet inclut Node.js. Aucun outil de développement ni MSFS
 n’est nécessaire sur le poste de test.
 
+### Navigation et préférences
+
+L’application s’ouvre sur **Consultation** (`View`). Les onglets
+**Consultation** et **Édition** (`Edit`) affichent pour l’instant le titre
+de la page. Le troisième onglet, **Hello World**, conserve les tests de
+l’API et du stockage local.
+
+La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le
+bouton, en haut à droite. Chaque sélection s’enregistre automatiquement.
+Échap ou un clic à l’extérieur ferme le panneau et conserve les choix.
+Si une liste est ouverte, Échap ferme d’abord la liste. En cas d’échec
+de l’écriture, les derniers réglages enregistrés sont rétablis et un
+message d’erreur apparaît.
+
+- Le thème suit le système par défaut. Choisir **Clair** ou **Sombre**
+  pour le fixer. Le changement de thème seul ne recharge pas l’écran.
+- La langue **Automatique** suit les langues préférées de WebView2
+  (du navigateur en développement), avec l’anglais en dernier recours.
+  Choisir **Français** ou **Anglais** pour forcer une langue.
+  Un changement de langue effective recharge l’interface sur le même
+  onglet et rouvre les paramètres. Enregistrer toute saisie en cours
+  avant de changer de langue.
+
+Les préférences sont enregistrées dans `%APPDATA%\FleetManager\settings.json`.
+Pour les vérifier, changer de thème et de langue depuis **Édition**,
+puis fermer et relancer l’application. Elle revient sur **Consultation**
+avec les préférences enregistrées. Si le fichier est invalide, le corriger
+ou le déplacer puis choisir **Réessayer** dans les paramètres.
+
 ### Vérifier la lecture et l’écriture
 
-1. Vérifier que **Hello World!** apparaît. Relancer la requête et basculer le thème.
+1. Ouvrir **Hello World**. Vérifier que le message apparaît et relancer la requête.
 2. Dans **Test du stockage local**, saisir `lf2`. Le champ doit afficher
    `LF`. Le bouton **Enregistrer et relire** reste désactivé et Entrée
    ne déclenche aucune requête. Quitter le champ pour afficher l’erreur.
@@ -32,11 +61,12 @@ n’est nécessaire sur le poste de test.
 ```
 
 5. Fermer la fenêtre et vérifier que le processus Node de Fleet Manager
-   s’arrête. À la réouverture, le champ est vide et le résultat affiche
+   s’arrête. Relancer l’application et ouvrir **Hello World**. Le champ
+   est vide et le résultat affiche
    toujours `LFMN`.
 6. Pour confirmer la lecture depuis le disque, fermer l’application,
    remplacer `LFMN` par `LFKJ` dans le fichier et relancer l’application.
-   Le résultat doit afficher `LFKJ`.
+   Ouvrir **Hello World** et vérifier que le résultat affiche `LFKJ`.
 
 Le test vérifie uniquement le format du code. Il ne crée aucun aéroport.
 Chaque remplacement conserve la version précédente dans `demo-icao.json.bak`.
@@ -48,7 +78,7 @@ et corriger le document ou le déplacer avant de réessayer.
 La démonstration fonctionne sans MSFS ni installation de Tauri.
 Sur la VM Linux de développement, en l’absence de `APPDATA`, le backend
 utilise `$XDG_CONFIG_HOME/FleetManager` ou `~/.config/FleetManager`.
-Seul le bouton d’enregistrement ou la soumission par Entrée crée le fichier.
+Les fichiers de préférences et de test sont créés au premier enregistrement.
 
 Prérequis pour le développement avec cette version du dépôt
 
@@ -63,30 +93,26 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Ouvrir [Fleet Manager](http://127.0.0.1:4200/). Le titre **Hello World!**
-provient de [l’API locale](http://127.0.0.1:3000/api/hello). Le frontend
-valide sa structure avant de l’afficher. Le bouton de vérification relance
-la requête. Le sélecteur de thème agit pour la session en cours.
+Ouvrir [Fleet Manager](http://127.0.0.1:4200/). Les ports locaux
+3000 (API), 4200 (entrée de l’application) et 4201 (compilation française)
+doivent être libres. `pnpm dev` démarre les trois processus avec le
+rechargement à chaud. Utiliser uniquement le port 4200 dans le navigateur
+pour les deux langues. Arrêter les processus avec Ctrl+C.
 
-Les ports 3000 et 4200 doivent être libres. Arrêter les deux processus
-avec Ctrl+C. Après une modification de `packages/contracts`, relancer
-`pnpm dev` pour recompiler le contrat commun.
-
-### Vérifier la connexion et la traduction
-
-Pour lancer les processus séparément, exécuter
-`pnpm --filter @fleet-manager/contracts build`, puis dans deux terminaux
-à la racine du dépôt, lancer respectivement les commandes suivantes.
+Après une modification de `packages/contracts`, relancer `pnpm dev` pour
+recompiler les contrats. Pour tester une coupure de l’API, lancer le
+backend et les deux versions de l’interface dans des terminaux séparés
+après `pnpm --filter @fleet-manager/contracts build`.
 
 ```sh
 pnpm --filter @fleet-manager/backend dev
-pnpm --filter @fleet-manager/frontend dev --configuration fr
+pnpm --filter @fleet-manager/frontend dev
+pnpm --filter @fleet-manager/frontend dev:fr
 ```
 
-Ouvrir [la version française](http://127.0.0.1:4200/fr/). Arrêter le backend et relancer la
-vérification dans l’interface pour voir le message d’erreur. Redémarrer
-le backend et choisir **Réessayer**. Le texte de la réponse HTTP reste
-en anglais dans les deux versions de l’interface.
+Dans **Hello World**, arrêter le backend et relancer la vérification.
+Redémarrer le backend puis choisir **Réessayer**. Le message de l’API
+reste en anglais dans les deux versions.
 
 ### Contrôles
 

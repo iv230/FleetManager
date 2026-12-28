@@ -65,10 +65,33 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 ### Frontend Angular
 
-Le composant racine `App` sert uniquement de cadre à l’application. Il
-assemble la barre d’outils et la zone de contenu, puis applique le thème
-fourni par `ThemeService`. Le composant `Toolbar` porte les commandes
-globales.
+Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
+dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
+suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
+deux écrans parents. Le chemin vide et les chemins inconnus redirigent
+vers `/view`. Les deux pages légères font partie du chargement initial.
+Le troisième onglet utilise `loadComponent` pour charger la démonstration
+temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
+
+La roue crantée charge `SettingsPopover` à la demande. Le panneau
+non modal reste ancré sous le bouton, en haut à droite, avec
+`CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page
+accessible sans voile. Chaque sélection de l’utilisateur déclenche
+l’enregistrement du formulaire valide. L’ouverture du panneau et la
+réinitialisation des contrôles ne déclenchent aucune écriture.
+
+Au démarrage, la fonction passée à `provideAppInitializer` renvoie le flux de
+`SettingsService.load()` à Angular, qui attend sa fin avant d’afficher
+la page. Le service applique le thème via `ThemeService`, qui définit
+`color-scheme` sur la racine du document pour inclure les menus et les
+dialogues. `SettingsPopover` écoute `form.valueChanges` et applique le
+thème immédiatement. Il sérialise les écritures avec `concatMap` et
+ignore les sélections intermédiaires en attente. Le service conserve
+la dernière réponse confirmée pour pouvoir restaurer les préférences.
+Une réponse intermédiaire ne doit ni rétablir un ancien thème ni
+provoquer un changement de langue.
+En cas d’échec de la dernière écriture, le thème et le formulaire
+retrouvent les dernières valeurs confirmées par le backend.
 
 Chaque pseudo-module Angular est un dossier directement sous
 `apps/frontend/src/app/`. Un écran principal se place dans
@@ -79,9 +102,13 @@ la fonctionnalité se trouvent dans son dossier `services/`.
 
 **Tous les appels HTTP du frontend passent par des services Angular.**
 Le service choisit l’URL, effectue la requête et valide la réponse avec
-le contrat partagé. Le composant présente l’état et transmet les actions
-de l’utilisateur. Il n’utilise directement ni `HttpClient`, ni
-`httpResource`, ni `fetch`.
+le contrat partagé. Il renvoie un `Observable<T>` RxJS de la réponse.
+Le composant s’abonne avec `takeUntilDestroyed`. Les deux peuvent
+composer les opérations avec `pipe()`. Le service ne s’abonne pas et
+aucune requête HTTP du frontend ne passe par une `Promise`.
+Le composant présente l’état et transmet les actions de
+l’utilisateur. Il n’utilise directement ni `HttpClient`, ni `httpResource`,
+ni `fetch`.
 
 Les services injectés restent privés. Le template et les liaisons
 `host` lisent les signaux du composant et appellent ses méthodes.
@@ -91,8 +118,8 @@ l’état. Les actions de l’utilisateur passent par le composant, qui
 délègue les opérations au service.
 
 Dans le prototype, la page `HelloWorld` fournit `HelloWorldService` à
-son échelle. La ressource HTTP suit le cycle de vie de l’écran et reste
-privée dans le service. La page relaie les signaux `message`, `isLoading`
+son échelle. La page s’abonne au flux de `load()` à l’ouverture et
+lors d’un rafraîchissement. Elle relaie les signaux `message`, `isLoading`
 et `hasError`. Son bouton appelle la méthode `reload()` de la page.
 Le service `ThemeService` est partagé à l’échelle de l’application.
 
@@ -103,13 +130,18 @@ la mise à jour du contrôle. Elle conserve au maximum quatre lettres de
 A à Z et les passe en majuscules. Le champ reste obligatoire et utilise
 le motif du contrat partagé. Le composant traite
 `ngSubmit` et transmet les valeurs valides à son service privé
-`IcaoTestService`. Le service enchaîne l’écriture et la relecture.
-Le composant relaie les signaux de lecture `state` et `isBusy`.
+`IcaoTestService`. Le service enchaîne l’écriture et la relecture avec
+`switchMap` et renvoie la réponse de la relecture. Le composant
+s’abonne et relaie les signaux de lecture `state` et `isBusy`.
 La valeur saisie et le résultat lu restent indépendants.
 
 | Élément | Emplacement dans `apps/frontend/src/app/` |
 | --- | --- |
 | Composant racine | `app.ts` et fichiers associés |
+| Routes Angular | `app.routes.ts` |
+| Consultation et édition | `core/pages/view/` et `core/pages/edit/` |
+| Paramètres | `core/components/settings-popover/` |
+| Préférences | `core/services/settings.service.ts` |
 | Barre d’outils | `core/components/toolbar/` |
 | Thème | `core/services/theme.service.ts` |
 | Écran de démonstration | `hello-world/pages/hello-world/` |
@@ -146,6 +178,10 @@ doit être utilisée exclusivement pour les composants d'interface.
     couverts par Material.
 -   Éviter les surcharges profondes des styles internes des composants
     Material.
+-   Délimiter les panneaux flottants et les boîtes de dialogue avec
+    une bordure de 1 px de couleur `--mat-sys-outline` dans les deux
+    thèmes. Utiliser la classe partagée `app-floating-panel` sur la
+    surface visible, via `panelClass` pour les listes de `mat-select`.
 -   Vérifier les vues dans les deux thèmes.
 
 Le choix du thème (clair/sombre) peut être proposé à l'utilisateur et
@@ -171,7 +207,13 @@ runtime en parallèle.
 Le prototype utilise l’anglais comme langue source et la traduction
 française pour valider la compilation par langue. Le catalogue source
 est généré par Angular. Les identifiants de messages sont stables.
-Le choix des langues de distribution reste ouvert.
+Si la langue effective change, l’interface recharge la version compilée
+cible avec le même chemin, les paramètres de requête et le fragment.
+Après un choix dans les paramètres, un indicateur temporaire dans
+`sessionStorage` permet de rouvrir le panneau une seule fois après
+le rechargement. Si ce stockage est indisponible, le changement de
+langue fonctionne et le panneau reste fermé.
+Aucun catalogue de traduction n’est chargé à l’exécution.
 
 ### Backend
 
@@ -297,10 +339,47 @@ idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
 quel chemin du disque. - Les opérations d'import/export sont des
 endpoints métier dédiés, avec validation et limites de taille adaptées.
 
+### Préférences de l’application
+
+`GET /api/settings` renvoie les préférences et `resolvedLanguage`
+(`en` ou `fr`). Si le fichier est absent, le serveur utilise les valeurs
+par défaut ci-dessous sans écrire sur le disque. `PUT /api/settings`
+attend uniquement `language` (`auto`, `en` ou `fr`) et `theme` (`system`,
+`light` ou `dark`). Il remplace les deux préférences et renvoie le même
+format que la lecture après enregistrement.
+
+```json
+{
+  "schemaVersion": 1,
+  "language": "auto",
+  "theme": "system"
+}
+```
+
+Seul le backend fixe la version de `settings.json`. La langue calculée
+en mode automatique suit `Accept-Language` et reste hors du fichier.
+Le stockage partagé `JsonStore` valide les documents avant écriture et
+à la lecture, sérialise les écritures, sauvegarde la version précédente
+dans un fichier `.bak` et remplace le document par renommage.
+Un document illisible ou incompatible reste intact. L’interface démarre
+avec les valeurs par défaut et propose de réessayer la lecture depuis
+les paramètres avant toute nouvelle écriture.
+
 ### Contrat de démonstration
 
 Le serveur de développement Angular sur `http://127.0.0.1:4200`
 transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
+Chaque serveur Angular compile une langue. Le premier sert `/en/` et
+transmet `/fr` et `/fr/` au second sur le port 4201.
+
+Les deux instances de `ng serve` partagent le même répertoire de cache
+Vite alors que leurs dépendances de traduction diffèrent. Si le serveur
+français reconstruit ce cache, le serveur anglais peut perdre le module
+`@angular/localize/init`. L’option `serve.options.prebundle` est donc
+désactivée pour les deux langues. Angular inclut les dépendances dans
+les fichiers servis en développement. Le rechargement à chaud reste
+actif et la compilation Windows est inchangée.
+
 Le navigateur utilise une URL relative de même origine. Le backend
 n’active pas CORS et refuse les origines étrangères. Ces ports fixes
 sont réservés au prototype.
@@ -363,11 +442,12 @@ serveur est prêt. Tauri ouvre alors WebView2 sur cette origine locale.
 
 Express sert uniquement les fichiers statiques de `runtime/web/` et
 l’API sur le même port. La racine dirige la fenêtre vers le build
-`fr` ou `en` selon la langue acceptée par WebView2, avec l’anglais par
-défaut. Les appels Angular à `/api/hello` restent identiques. La
+`fr` ou `en` selon la préférence enregistrée ou la langue acceptée par
+WebView2, avec l’anglais par défaut. Express sert le document Angular
+de la langue concernée lors du rechargement d’un chemin de navigation. La
 fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
 
-La persistance se limite au test ICAO. La signature, les mises à jour
+La persistance couvre les préférences et le test ICAO. La signature, les mises à jour
 automatiques et les fonctionnalités métier restent hors du périmètre
 de cette démo.
 

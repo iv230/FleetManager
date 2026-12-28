@@ -1,4 +1,6 @@
-<app-toolbar />
+<app-toolbar [panel]="panel" />
 <main>
-  <app-hello-world />
+  <mat-tab-nav-panel #panel>
+    <router-outlet />
+  </mat-tab-nav-panel>
 </main>

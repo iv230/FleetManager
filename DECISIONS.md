@@ -82,10 +82,15 @@ de contrats sans publication externe. Express sert l’API HTTP locale.
 Les imports nommés de `zod/mini` fournissent les contrôles à l’exécution
 et les types TypeScript inférés en limitant le code embarqué dans Angular.
 
-Pour la démonstration, l’interface démarre dans le thème du système.
-Le changement de thème reste en mémoire jusqu’au rechargement. Angular
-compile une version en anglais et une en français. Ces réglages ne
-figent ni les langues du produit ni les préférences utilisateur.
+La page **Consultation** s’ouvre par défaut. **Édition** est une route
+distincte. L’onglet **Hello World** reste temporaire. La roue crantée
+ouvre les paramètres sans quitter la page active.
+
+`settings.json` conserve le thème (système par défaut, clair ou sombre)
+et la langue (automatique par défaut, français ou anglais). La langue
+automatique suit les préférences du navigateur, avec repli sur l’anglais.
+Un changement de langue effective recharge uniquement l’interface sur
+le même onglet, à partir de la version compilée correspondante.
 
 Les tests du backend et des contrats utilisent le module de test de
 Node.js. Le frontend utilise le lanceur Angular avec Vitest et jsdom.
@@ -111,6 +116,3 @@ y compris les templates Angular et les feuilles de style SCSS.
 -   Comportement des suppressions et références orphelines.
 -   Stratégie de migration des fichiers JSON si le schéma évolue.
 -   Contrat JSON d'import/export et comportement de fusion/remplacement.
--   Langues prises en charge et locale par défaut.
--   Persistance de la préférence de thème clair/sombre et comportement
-    initial (système ou choix utilisateur).

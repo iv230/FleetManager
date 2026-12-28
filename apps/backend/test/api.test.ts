@@ -46,7 +46,7 @@ test('desktop mode serves the two builds and API on the same loopback port', asy
     await writeFile(join(root, language, 'index.html'), language);
   }
 
-  const server = startServer(0, root);
+  const server = startServer(0, root, join(root, 'test-data'));
   t.after(() => {
     server.close();
   });
@@ -65,6 +65,13 @@ test('desktop mode serves the two builds and API on the same loopback port', asy
     assert.equal(page.url, `${origin}/${expected}/`);
     assert.equal(await page.text(), expected);
   }
+
+  for (const path of ['en/view', 'fr/edit', 'en/hello-world']) {
+    const page = await fetch(`${origin}/${path}`, { headers: { accept: 'text/html' } });
+    assert.equal(await page.text(), path.slice(0, 2));
+  }
+  assert.equal((await fetch(`${origin}/fr/missing.js`)).status, 404);
+  assert.equal((await fetch(`${origin}/api/missing`)).status, 404);
 
   const url = `${origin}/api/hello`;
   const response = await fetch(url, { headers: { Origin: origin } });

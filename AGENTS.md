@@ -129,7 +129,14 @@ uniquement lorsqu'ils sont réellement nécessaires.
 -   Faire passer tous les appels HTTP du frontend par des services
     Angular injectables. Ne jamais lancer une requête directement
     depuis un composant, y compris dans une démonstration.
--   Dans un formulaire réactif, déclarer les contrôles avec
+-   Chaque méthode HTTP renvoie un `Observable<T>` RxJS de la réponse
+    validée. Le composant s’abonne avec `takeUntilDestroyed`. Au démarrage,
+    retourner le flux à `provideAppInitializer` pour qu’Angular s’y abonne.
+    Utiliser `pipe()` dans le service ou le composant. Aucun `subscribe()`
+    dans un service HTTP, aucune conversion en `Promise` ni `async/await`
+    pour ces requêtes.
+-   Regrouper les champs dans un élément `<form [formGroup]="form">`,
+    y compris en cas de sauvegarde automatique. Déclarer les contrôles avec
     `this.fb.control()`. Séparer par une ligne vide les gardes, la
     validation et l’appel au service dans la méthode de soumission.
 -   Désactiver tout bouton de validation tant que le formulaire associé
