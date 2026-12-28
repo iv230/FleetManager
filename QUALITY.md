@@ -10,7 +10,7 @@ prévisibilité, plutôt que la sophistication architecturale.
 ## 1. Tests du domaine
 
 Tester les règles métier indépendamment de l'API et de l'interface : -
-validation des codes ICAO ; - références aux aéroports existants ; -
+validation des codes ICAO ; - codes de quatre lettres pour les bases et les secteurs ; -
 cohérence compagnie / route ; - unicité des numéros de vol selon les
 règles définies ; - plages de numérotation si elles sont configurées ; -
 compatibilité des types d'avions/flottes ; - création d'une paire

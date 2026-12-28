@@ -12,8 +12,7 @@ exploitables en dehors de l'application grâce à l'import/export JSON.
 
 ## 2. Périmètre V1
 
-La V1 comprend : - consulter, créer, modifier et supprimer les aéroports
-; - consulter, créer, modifier et supprimer les compagnies ; -
+La V1 comprend la gestion des compagnies, des types et des réseaux ; -
 consulter, créer, modifier et supprimer les avions individuels ; -
 consulter, créer, modifier et supprimer les routes ; - proposer la
 création de la route retour lors de la création d'une route ; -
@@ -29,7 +28,7 @@ n'impose pas nécessairement un écran autonome dès la première itération.
 
 ### Aéroports
 
--   Identifiés par un code ICAO.
+-   Saisis directement par code ICAO de quatre lettres, sans fiche dédiée.
 -   Peuvent être utilisés comme origine ou destination de routes.
 -   Peuvent être la base d'une ou plusieurs compagnies.
 -   Un aéroport appartient automatiquement au réseau dès qu'au moins une

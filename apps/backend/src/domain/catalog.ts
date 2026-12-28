@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Catalog, Route } from '@fleet-manager/contracts';
 
 export class CatalogConflict extends Error {}
@@ -21,8 +22,7 @@ export function validateCatalog(catalog: Catalog): void {
     unique<{ id: string }>(items, (item) => item.id, `${entity}.id`);
   }
 
-  const { airports, airlines, aircraftTypes, networks, airframes, routes } = catalog;
-  unique(airports.items, (a) => a.icaoCode, 'airports.icaoCode');
+  const { airlines, aircraftTypes, networks, airframes, routes } = catalog;
   unique(airlines.items, (a) => a.icaoCode, 'airlines.icaoCode');
   unique(aircraftTypes.items, (a) => a.icaoCode, 'aircraftTypes.icaoCode');
   unique(airframes.items, (a) => a.registration.toUpperCase(), 'airframes.registration');
@@ -32,14 +32,10 @@ export function validateCatalog(catalog: Catalog): void {
     'networks.name',
   );
 
-  const airportIds = new Set(airports.items.map((a) => a.id));
   const airlineIds = new Set(airlines.items.map((a) => a.id));
   const typeIds = new Set(aircraftTypes.items.map((a) => a.id));
   const networkTypes = new Map(networks.items.map((n) => [n.id, new Set(n.aircraftTypeIds)]));
 
-  for (const airline of airlines.items) {
-    for (const id of airline.baseAirportIds) requireReference(airportIds, id, 'baseAirportId');
-  }
   for (const network of networks.items) {
     requireReference(airlineIds, network.airlineId, 'networks.airlineId');
     for (const id of network.aircraftTypeIds)
@@ -52,8 +48,6 @@ export function validateCatalog(catalog: Catalog): void {
 
   const pairs = new Map<string, Route[]>();
   for (const route of routes.items) {
-    requireReference(airportIds, route.departureAirportId, 'departureAirportId');
-    requireReference(airportIds, route.arrivalAirportId, 'arrivalAirportId');
     const allowed = networkTypes.get(route.networkId);
     if (!allowed) throw new CatalogConflict(`Unknown networkId: ${route.networkId}`);
     for (const id of route.aircraftTypeIds ?? []) {
@@ -67,8 +61,8 @@ export function validateCatalog(catalog: Catalog): void {
         first &&
         (pair.length === 2 ||
           first.networkId !== route.networkId ||
-          first.departureAirportId !== route.arrivalAirportId ||
-          first.arrivalAirportId !== route.departureAirportId)
+          first.departureIcao !== route.arrivalIcao ||
+          first.arrivalIcao !== route.departureIcao)
       ) {
         throw new CatalogConflict(`Invalid return pair: ${route.routePairId}`);
       }
@@ -76,4 +70,44 @@ export function validateCatalog(catalog: Catalog): void {
       pairs.set(route.routePairId, pair);
     }
   }
+}
+
+type CatalogItem = Catalog[keyof Catalog]['items'][number];
+
+function sectorKey(route: Route): string {
+  return JSON.stringify([
+    route.networkId,
+    route.departureIcao,
+    route.arrivalIcao,
+    route.flightNumber,
+  ]);
+}
+
+export function mergeItems(items: CatalogItem[], incoming: CatalogItem[]): boolean {
+  const existing = new Map(items.map((item) => [item.id, item]));
+  const sectors = new Set(items.filter((item) => 'flightNumber' in item).map(sectorKey));
+  const initialSize = items.length;
+
+  for (const item of incoming) {
+    const previous = existing.get(item.id);
+
+    if (previous) {
+      if (!isDeepStrictEqual(previous, item))
+        throw new CatalogConflict(`Conflicting identifier: ${item.id}`);
+
+      continue;
+    }
+
+    if ('flightNumber' in item) {
+      const key = sectorKey(item);
+      if (sectors.has(key)) throw new CatalogConflict('Duplicate route');
+
+      sectors.add(key);
+    }
+
+    items.push(item);
+    existing.set(item.id, item);
+  }
+
+  return items.length !== initialSize;
 }

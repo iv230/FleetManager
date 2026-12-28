@@ -1,24 +1,30 @@
 # Fleet Manager
 
 Application desktop Windows destinée à gérer des compagnies aériennes,
-des aéroports, des avions et des routes pour Microsoft Flight Simulator.
+des réseaux, des avions et des routes pour Microsoft Flight Simulator.
 
 ## Catalogue
 
-Les six entités du [modèle](DATA_MODEL.md) sont disponibles via l’[API locale](CATALOG_API.md), avec un exemple de test sans Angular. L’onglet **Édition** présente six volets dépliables.
+L’onglet **Édition** présente les cinq entités du [modèle](DATA_MODEL.md).
+Il mémorise les volets ouverts dans le stockage local de l’origine courante.
+Le port peut changer au redémarrage de l’application Windows.
 
-1. Créer une compagnie, éventuellement sans base.
-2. Ajouter les aéroports puis modifier la compagnie pour sélectionner ses bases.
-3. Définir les types d’avions et créer les réseaux de chaque compagnie.
-4. Ajouter les avions avec leur immatriculation et, au besoin, leur identifiant SimBrief.
-5. Créer les routes. Pour préparer le retour, cocher l’option avant d’enregistrer
-   l’aller. Saisir ensuite le numéro du vol retour et valider le second formulaire.
-   Annuler ce second formulaire conserve l’aller.
+1. Créer une compagnie. Saisir ses bases en codes ICAO séparés par des virgules
+   (par exemple `LFMN, FMEE`) ou laisser le champ vide.
+2. Ajouter les types d’avions, puis créer les réseaux de chaque compagnie.
+3. Enregistrer les avions avec leur immatriculation et leur éventuel identifiant SimBrief.
+4. Saisir les codes ICAO de départ et d’arrivée directement dans la route.
+   Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
+   identifiant de paire modifiables. Une seule validation enregistre les deux vols.
 
-La modification et la suppression sont accessibles sur chaque ligne.
-La suppression nécessite une confirmation et reste bloquée si la ressource
-est encore référencée. L’export JSON concerne uniquement le volet choisi.
-**L’import remplace la totalité de cette collection après confirmation.**
+La suppression demande confirmation et reste bloquée pour une entrée référencée.
+Les icônes de transfert de chaque volet donnent accès à l’[import et à l’export JSON](CATALOG_API.md).
+L’import ajoute les nouveautés, ignore les entrées identiques et annule
+toute l’opération en cas de conflit. Il conserve les entrées absentes du fichier.
+
+**Pour les essais antérieurs de la MR 4**, conserver `data/airports.json`
+avec les autres fichiers. Il permet de convertir les anciennes références
+en codes ICAO. L’application le laisse intact.
 
 ## Tester la démo Windows x64
 

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { type Catalog, catalogResources } from '@fleet-manager/contracts';
 import { defer, type Observable } from 'rxjs';
+import type { IcaoKind } from '../core/directives/icao-code.directive';
 import type { CatalogService } from './services/catalog.service';
 
 export type Key = keyof Catalog;
@@ -17,6 +18,7 @@ export interface Field {
   optional?: boolean;
   pattern?: RegExp;
   hint?: string;
+  icao?: IcaoKind;
 }
 
 export interface Section {

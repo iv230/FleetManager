@@ -6,7 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { icaoInputPattern } from '@fleet-manager/contracts';
-import { IcaoCodeDirective } from '../../directives/icao-code.directive';
+import { IcaoCodeDirective } from '../../../core/directives/icao-code.directive';
 import { IcaoTestService } from '../../services/icao-test.service';
 
 @Component({

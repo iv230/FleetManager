@@ -1,0 +1,26 @@
+<div class="app-floating-panel">
+  <h2 mat-dialog-title i18n="@@catalog.importTitle">Import into {{ title }}</h2>
+  <mat-dialog-content>
+    <p i18n="@@catalog.confirmImport">
+      The file contains {{ count }} entries. Only new entries will be added. Identical entries are skipped. A
+      conflict cancels the entire import.
+    </p>
+    @if (error()) {
+      <p class="app-error" role="alert">{{ error() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close [disabled]="busy()" i18n="@@catalog.cancel">
+      Cancel
+    </button>
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="busy() || !count"
+      (click)="confirm()"
+      i18n="@@catalog.merge"
+    >
+      Add entries
+    </button>
+  </mat-dialog-actions>
+</div>

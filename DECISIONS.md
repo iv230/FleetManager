@@ -97,14 +97,14 @@ Node.js. Le frontend utilise le lanceur Angular avec Vitest et jsdom.
 Biome analyse le TypeScript et Prettier prend en charge le formatage,
 y compris les templates Angular et les feuilles de style SCSS.
 
-## Catalogue v1
+## Catalogue
 
-- Les bases sont rattachées à la compagnie. Chaque réseau appartient à
+- Les bases et les extrémités des routes sont des codes ICAO. Chaque réseau appartient à
   une compagnie et sélectionne ses types dans un référentiel commun.
 - Une route référence sa compagnie via son réseau. Deux secteurs
   inverses peuvent partager un `routePairId`.
 - Une suppression qui laisserait une référence orpheline est refusée.
-- Chaque [import JSON](CATALOG_API.md) remplace une seule collection
+- Chaque [import JSON](CATALOG_API.md) complète une seule collection
   versionnée, après validation du [modèle](DATA_MODEL.md). Le stockage
   conserve une sauvegarde et remplace chaque fichier de façon atomique.
 

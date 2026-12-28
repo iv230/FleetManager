@@ -8,9 +8,12 @@
   <p role="status" i18n="@@catalog.loading">Loading catalog…</p>
 }
 <mat-accordion multi>
-  @for (group of sections; track group.key; let first = $first) {
+  @for (group of sections; track group.key) {
     @let rows = lists()[group.key];
-    <mat-expansion-panel [expanded]="first">
+    <mat-expansion-panel
+      [expanded]="expanded().includes(group.key)"
+      (expandedChange)="remember(group.key, $event)"
+    >
       <mat-expansion-panel-header>
         <mat-panel-title>{{ group.title }} ({{ rows.length }})</mat-panel-title>
       </mat-expansion-panel-header>
@@ -19,6 +22,7 @@
         <div class="tools">
           <button
             matButton="filled"
+            class="create"
             type="button"
             [disabled]="loading() || !!prerequisite"
             (click)="open(group, { action: 'create' })"
@@ -27,17 +31,25 @@
             <ng-container i18n="@@catalog.create">Create</ng-container>
           </button>
           <input #file hidden type="file" accept=".json,application/json" (change)="upload(group, file)" />
-          <button matButton type="button" [disabled]="loading()" (click)="file.click()">
-            <ng-container i18n="@@catalog.import">Import JSON</ng-container>
+          <button
+            matIconButton
+            type="button"
+            [disabled]="loading()"
+            (click)="file.click()"
+            [matTooltip]="importLabel"
+            [attr.aria-label]="importLabel"
+          >
+            <mat-icon>upload</mat-icon>
           </button>
           <button
-            matButton
+            matIconButton
             type="button"
             [disabled]="loading()"
             (click)="download(group)"
-            i18n="@@catalog.export"
+            [matTooltip]="exportLabel"
+            [attr.aria-label]="exportLabel"
           >
-            Export JSON
+            <mat-icon>download</mat-icon>
           </button>
         </div>
         @if (prerequisite) {
@@ -58,6 +70,7 @@
                   matIconButton
                   type="button"
                   [disabled]="loading()"
+                  class="edit"
                   (click)="open(group, { action: 'edit', row })"
                   [attr.aria-label]="actionLabel('edit', row)"
                 >
@@ -67,10 +80,12 @@
                   matIconButton
                   type="button"
                   [disabled]="loading()"
+                  class="delete"
                   (click)="open(group, { action: 'delete', row })"
                   [attr.aria-label]="actionLabel('delete', row)"
                 >
-                  <mat-icon>delete</mat-icon>
+                  <!-- Material Icons delete glyph, independent of ligature clipping. -->
+                  <mat-icon>&#xe872;</mat-icon>
                 </button>
               </td>
             </ng-container>

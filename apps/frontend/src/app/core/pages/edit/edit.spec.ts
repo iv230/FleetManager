@@ -9,7 +9,7 @@ describe('Catalog editing', () => {
   let fixture: ComponentFixture<Edit>;
   let http: HttpTestingController;
   let root: HTMLElement;
-  const airline = { id: 'afr', icaoCode: 'AFR', name: 'Air France', baseAirportIds: [] };
+  const airline = { id: 'afr', icaoCode: 'AFR', name: 'Air France', baseIcaos: [] };
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
@@ -20,7 +20,7 @@ describe('Catalog editing', () => {
     root = fixture.nativeElement;
     fixture.detectChanges();
     http.expectOne('/api/airlines').flush([airline]);
-    for (const resource of ['airports', 'aircraft-types', 'networks', 'airframes', 'routes']) {
+    for (const resource of ['aircraft-types', 'networks', 'airframes', 'routes']) {
       http.expectOne(`/api/${resource}`).flush([]);
     }
     await fixture.whenStable();
@@ -56,11 +56,12 @@ describe('Catalog editing', () => {
     fill(inputs.item(1), 'Transavia');
     expect(submit.disabled).toBe(true);
     fill(inputs.item(0), 'tvf');
+    expect(inputs.item(0).value).toBe('TVF');
     await fixture.whenStable();
     expect(submit.disabled).toBe(false);
     submit.click();
     const post = http.expectOne({ method: 'POST', url: '/api/airlines' });
-    expect(post.request.body).toEqual({ icaoCode: 'TVF', name: 'Transavia', baseAirportIds: [] });
+    expect(post.request.body).toEqual({ icaoCode: 'TVF', name: 'Transavia', baseIcaos: [] });
     const created = { id: 'tvf', ...post.request.body };
     post.flush(created, { status: 201, statusText: 'Created' });
     await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
@@ -75,7 +76,7 @@ describe('Catalog editing', () => {
     fill(inputs.item(1), 'New name');
     submit.click();
     const put = http.expectOne({ method: 'PUT', url: '/api/airlines/afr' });
-    expect(put.request.body).toEqual({ icaoCode: 'AFR', name: 'New name', baseAirportIds: [] });
+    expect(put.request.body).toEqual({ icaoCode: 'AFR', name: 'New name', baseIcaos: [] });
     put.flush({ error: 'Conflict' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(modal.querySelector('[role=alert]')?.textContent).toContain('Conflict');

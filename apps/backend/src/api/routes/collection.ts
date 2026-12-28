@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { catalogIdSchema, catalogResources, type Catalog } from '@fleet-manager/contracts';
 import { Router, type Request, type Response } from 'express';
-import { ItemNotFound } from '../../domain/catalog.ts';
+import { ItemNotFound, mergeItems } from '../../domain/catalog.ts';
 import {
   type CatalogStore,
   maxDocumentBytes,
@@ -54,32 +54,42 @@ export function collectionRouter<K extends keyof Catalog>(store: CatalogStore, k
 
   router.put('/import', ...importBody, async (request, response) => {
     const parsed = resource.document.safeParse(request.body);
+
     if (!parsed.success) return invalid(response, parsed.error.issues);
+
     await store.update(key, (document) => {
-      document.items = parsed.data.items;
+      return mergeItems(document.items, parsed.data.items);
     });
+
     response.status(204).end();
   });
 
   router.get('/:id', async (request, response) => {
     const item = (await store.read(key)).items.find((item) => item.id === request.params.id);
+
     if (!item) {
       response.status(404).json({ error: 'Item not found' });
       return;
     }
+
     response.json(item);
   });
 
   async function write(request: Request, response: Response) {
     const creating = request.method === 'POST';
     const id = creating ? randomUUID() : request.params.id;
+
     const body: unknown = request.body;
+
     if (!body || typeof body !== 'object' || Array.isArray(body) || 'id' in body) {
       response.status(400).json({ error: 'Expected an object without id' });
       return;
     }
+
     const parsed = resource.item.safeParse({ ...body, id });
+
     if (!parsed.success) return invalid(response, parsed.error.issues);
+
     await store.update(key, (document) => {
       const items: { id: string }[] = document.items;
       if (creating) items.push(parsed.data);
@@ -89,6 +99,7 @@ export function collectionRouter<K extends keyof Catalog>(store: CatalogStore, k
         items[index] = parsed.data;
       }
     });
+
     if (creating) response.location(`${resource.path}/${id}`).status(201);
     response.json(parsed.data);
   }
@@ -101,6 +112,7 @@ export function collectionRouter<K extends keyof Catalog>(store: CatalogStore, k
       if (index < 0) throw new ItemNotFound();
       document.items.splice(index, 1);
     });
+
     response.status(204).end();
   });
   return router;

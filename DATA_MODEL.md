@@ -1,4 +1,4 @@
-# Catalogue de Fleet Manager — version 1
+# Catalogue de Fleet Manager
 
 Les [contrats partagés](packages/contracts/src/catalog.ts) définissent les
 schémas Zod et les types TypeScript. Le [domaine](apps/backend/src/domain/catalog.ts)
@@ -12,21 +12,24 @@ champs sont des chaînes, sauf les listes signalées par `[]`. Le suffixe
 
 | Entité | Champs en plus de `id` | Règles |
 | --- | --- | --- |
-| `Airport` | `icaoCode`, `name`, `country?` | Code de 4 lettres majuscules |
-| `Airline` | `icaoCode`, `name`, `baseAirportIds[]` | Code de 3 lettres majuscules. Zéro à plusieurs bases |
+| `Airline` | `icaoCode`, `name`, `baseIcaos[]` | Code de 3 lettres majuscules. Zéro à plusieurs bases |
 | `AircraftType` | `icaoCode`, `name` | Code de 2 à 4 lettres majuscules ou chiffres, partagé entre compagnies |
 | `Network` | `airlineId`, `name`, `aircraftTypeIds[]` | Nom libre, unique dans la compagnie sans distinction de casse |
 | `Airframe` | `airlineId`, `aircraftTypeId`, `registration`, `simBriefAirframeId?` | Immatriculation unique dans tout le catalogue sans distinction de casse |
-| `Route` | `networkId`, `departureAirportId`, `arrivalAirportId`, `flightNumber`, `aircraftTypeIds[]?`, `routePairId?` | Un secteur orienté. Le numéro conserve ses zéros initiaux |
+| `Route` | `networkId`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIds[]?`, `routePairId?` | Un secteur orienté. Le numéro conserve ses zéros initiaux |
 
-Les codes ICAO sont uniques par collection. Les textes sont non vides,
+Les codes ICAO de compagnie et de type sont uniques par collection. Les textes sont non vides,
 sans espaces en début ou fin. Les listes de références ne contiennent
 aucun doublon. Chaque référence doit pointer vers un objet existant.
 Les champs inconnus sont refusés. Aucun appel à SimBrief n’est effectué.
 
 ## Réseaux, bases et flotte
 
-Une compagnie peut être créée avec `baseAirportIds: []`. Plusieurs compagnies
+Les bases et les extrémités d’un secteur sont des codes ICAO de quatre
+lettres majuscules. Il n’existe aucune fiche aéroport à créer. Un même
+code ne peut figurer deux fois dans les bases d’une compagnie.
+
+Une compagnie peut être créée avec `baseIcaos: []`. Plusieurs compagnies
 peuvent partager une base. Un aéroport est desservi dès qu’une route le
 référence en départ ou en arrivée, même si aucune compagnie ne l’a choisi
 comme base. Ce statut est calculable et ne figure pas dans le JSON.
@@ -48,8 +51,15 @@ exige alors de modifier cette route au préalable.
 Deux secteurs peuvent partager le même `routePairId`. Ils doivent alors
 appartenir au même réseau et inverser départ et arrivée. Un identifiant
 peut rester sur un seul secteur pendant la création du retour ou après
-sa suppression. Le client choisit cet identifiant et crée chaque secteur
-séparément. Il n’y a ni création ni suppression automatique du retour.
+sa suppression. Supprimer un secteur conserve l’autre.
 
-La version 1 n’impose aucune plage, unicité ou succession des numéros de
-vol, ni obligation de partir d’une base ou d’y arriver.
+En création, l’option de retour propose un identifiant `AFR-LFMN-LFPG`.
+Si un seul des deux aéroports est une base, elle figure en premier.
+Sinon l’ordre suit le départ et l’arrivée. Un suffixe `-2`, `-3`, etc.
+évite de réutiliser une paire. Le numéro proposé incrémente le suffixe
+numérique du vol aller en conservant le préfixe et les zéros initiaux.
+Sans suffixe numérique, le numéro du retour est à saisir. Les deux valeurs
+sont modifiables avant l’enregistrement commun.
+
+Le modèle n’impose aucune plage ou succession des numéros de vol, ni
+obligation de partir d’une base ou d’y arriver.

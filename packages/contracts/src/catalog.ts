@@ -22,19 +22,13 @@ export const catalogIdSchema = string().check(
 const id = catalogIdSchema;
 const references = array(id).check(refine((ids) => new Set(ids).size === ids.length));
 
-export const airportSchema = strictObject({
-  id,
-  icaoCode: string().check(regex(/^[A-Z]{4}$/)),
-  name: text,
-  country: optional(text),
-});
-export type Airport = Infer<typeof airportSchema>;
+const airportIcao = string().check(regex(/^[A-Z]{4}$/));
 
 export const airlineSchema = strictObject({
   id,
   icaoCode: string().check(regex(/^[A-Z]{3}$/)),
   name: text,
-  baseAirportIds: references,
+  baseIcaos: array(airportIcao).check(refine((codes) => new Set(codes).size === codes.length)),
 });
 export type Airline = Infer<typeof airlineSchema>;
 
@@ -62,35 +56,51 @@ export const airframeSchema = strictObject({
 });
 export type Airframe = Infer<typeof airframeSchema>;
 
-export const routeSchema = strictObject({
-  id,
+const sectorFields = {
   networkId: id,
-  departureAirportId: id,
-  arrivalAirportId: id,
+  departureIcao: airportIcao,
+  arrivalIcao: airportIcao,
   flightNumber: text,
   aircraftTypeIds: optional(references.check(minLength(1))),
+};
+
+export const routeSchema = strictObject({
+  id,
+  ...sectorFields,
   routePairId: optional(id),
 });
 export type Route = Infer<typeof routeSchema>;
 
+export const routePairSchema = strictObject({
+  ...sectorFields,
+  routePairId: id,
+  returnFlightNumber: text,
+});
+export type RoutePairInput = Infer<typeof routePairSchema>;
+export const routePairPath = '/api/routes/pair';
+
 export type CatalogInput<T extends { id: string }> = Omit<T, 'id'>;
 
-function resource<K extends string, S extends ZodMiniType>(entity: K, path: string, item: S) {
+function resource<K extends string, S extends ZodMiniType, V extends 1 | 2>(
+  entity: K,
+  path: string,
+  item: S,
+  schemaVersion: V,
+) {
   const document = strictObject({
-    schemaVersion: literal(1),
+    schemaVersion: literal(schemaVersion),
     entity: literal(entity),
     items: array(item),
   });
-  return { entity, path, item, document };
+  return { entity, path, item, document, schemaVersion };
 }
 
 export const catalogResources = {
-  airports: resource('airports', '/api/airports', airportSchema),
-  airlines: resource('airlines', '/api/airlines', airlineSchema),
-  aircraftTypes: resource('aircraftTypes', '/api/aircraft-types', aircraftTypeSchema),
-  networks: resource('networks', '/api/networks', networkSchema),
-  airframes: resource('airframes', '/api/airframes', airframeSchema),
-  routes: resource('routes', '/api/routes', routeSchema),
+  airlines: resource('airlines', '/api/airlines', airlineSchema, 2),
+  aircraftTypes: resource('aircraftTypes', '/api/aircraft-types', aircraftTypeSchema, 1),
+  networks: resource('networks', '/api/networks', networkSchema, 1),
+  airframes: resource('airframes', '/api/airframes', airframeSchema, 1),
+  routes: resource('routes', '/api/routes', routeSchema, 2),
 };
 
 export type Catalog = {

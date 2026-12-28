@@ -18,7 +18,7 @@ function expectNoContent(response: HttpResponse<unknown>): void {
 }
 
 export abstract class CatalogService<K extends keyof Catalog> {
-  private readonly http = inject(HttpClient);
+  protected readonly http = inject(HttpClient);
 
   protected abstract readonly resource: Resource<K>;
 

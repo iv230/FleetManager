@@ -150,18 +150,22 @@ La valeur saisie et le résultat lu restent indépendants.
 | Formulaire de test ICAO | `hello-world/components/icao-test/` |
 | Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
 
-La page `Edit` charge les six collections avec `forkJoin`, puis relit la
+La page `Edit` charge les cinq collections avec `forkJoin`, puis relit la
 collection modifiée après chaque opération réussie. Chaque volet utilise
 `mat-expansion-panel` et un `mat-table` dont les colonnes suivent les
 champs de sa ressource. `catalog/components/catalog-dialog/` réutilise
 un formulaire réactif (`FormBuilder.record`) en création et en modification.
-Le même dialogue affiche les confirmations de suppression et de remplacement.
+Le dialogue d’édition confirme aussi la suppression. Le composant
+`ImportDialog` confirme séparément la fusion JSON sans écrasement.
+La directive `core/directives/icao-code.directive.ts` normalise les codes
+pendant la saisie dans la démo et le catalogue. Le stockage local du
+navigateur conserve les clés des volets ouverts lors de la navigation.
 Les sélections affichent les libellés, mais envoient les identifiants stables.
-Le retour éventuel fait l’objet d’une seconde création indépendante.
+Le service de routes envoie l’aller et le retour ensemble à `POST /api/routes/pair`.
 
 Les services du [catalogue](CATALOG_API.md) se trouvent dans
 `app/catalog/services/`. Chaque ressource possède un service injectable
-distinct (`AirportService`, `AirlineService`, `AircraftTypeService`,
+distinct (`AirlineService`, `AircraftTypeService`,
 `NetworkService`, `AirframeService`, `RouteService`). Leur classe abstraite
 `CatalogService` regroupe `list()`, `get(id)`, `create(input)`,
 `update(id, input)`, `delete(id)`, `exportJson()` et `importJson(value)`.
@@ -178,7 +182,7 @@ et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
 `routes` est la première fonctionnalité métier centrale. `simbrief` est
 isolée afin que l'intégration externe ne contamine pas le cœur de
-gestion des routes. Les écrans ou fonctionnalités autonomes `airports`,
+gestion des routes. Les écrans ou fonctionnalités autonomes
 `airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
 
 Au sein d'une classe, on sépare les différents membres de classe par
@@ -293,7 +297,6 @@ Répertoire cible :
 ``` text
 %APPDATA%/FleetManager/
   data/
-    airports.json
     airlines.json
     aircraft-types.json
     networks.json
@@ -447,11 +450,11 @@ affiche une erreur traduite et propose de relancer la requête.
 
 Chaque [entité](DATA_MODEL.md) possède son routeur Express dans
 `api/routes/`. Le routeur commun `collection.ts` applique le même
-[contrat HTTP](CATALOG_API.md) aux six ressources. Les chemins et les
+[contrat HTTP](CATALOG_API.md) aux cinq ressources. Les chemins et les
 schémas Zod sont définis dans `packages/contracts/src/catalog.ts`.
 
 `CatalogStore` sérialise les écritures et prend un verrou exclusif
-`data/catalog.lock` entre instances. Il charge les six collections et
+`data/catalog.lock` entre instances. Il charge les cinq collections et
 appelle `validateCatalog` avant et après mutation. Seul le fichier de
 la collection visée est remplacé par `JsonStore`, avec sauvegarde
 adjacente `.bak`. Une lecture simple ne charge que la collection demandée.

@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AircraftTypeService } from './aircraft-type.service';
 import { AirframeService } from './airframe.service';
 import { AirlineService } from './airline.service';
-import { AirportService } from './airport.service';
 import type { CatalogService } from './catalog.service';
 import { NetworkService } from './network.service';
 import { RouteService } from './route.service';
@@ -31,7 +30,11 @@ function checkResource<K extends keyof Catalog>(
 ) {
   describe(token.name, () => {
     const item = { ...input, id: 'one' };
-    const document = { schemaVersion: 1, entity, items: [item] };
+    const document = {
+      schemaVersion: entity === 'airlines' || entity === 'routes' ? 2 : 1,
+      entity,
+      items: [item],
+    };
     const itemUrl = `${url}/one`;
 
     it('sends CRUD requests only on subscription and emits validated responses', () => {
@@ -75,17 +78,16 @@ function checkResource<K extends keyof Catalog>(
       expect(put.request.body).toEqual(document);
       put.flush(null, { status: 204, statusText: 'No Content' });
       expect(next).toHaveBeenLastCalledWith(undefined);
-      service.importJson({ ...document, schemaVersion: 2 }).subscribe({ error });
+      service.importJson({ ...document, schemaVersion: 99 }).subscribe({ error });
       expect(error).toHaveBeenCalledOnce();
     });
   });
 }
 
-checkResource(AirportService, 'airports', '/api/airports', { icaoCode: 'LFMN', name: 'Nice' });
 checkResource(AirlineService, 'airlines', '/api/airlines', {
   icaoCode: 'AFR',
   name: 'Air France',
-  baseAirportIds: ['nice'],
+  baseIcaos: ['LFMN'],
 });
 checkResource(AircraftTypeService, 'aircraftTypes', '/api/aircraft-types', {
   icaoCode: 'A320',
@@ -104,39 +106,41 @@ checkResource(AirframeService, 'airframes', '/api/airframes', {
 });
 checkResource(RouteService, 'routes', '/api/routes', {
   networkId: 'network',
-  departureAirportId: 'nice',
-  arrivalAirportId: 'paris',
+  departureIcao: 'LFMN',
+  arrivalIcao: 'LFPG',
   flightNumber: '0012',
 });
 
 it('rejects invalid responses and identifiers through the observable error channel', () => {
-  const service = TestBed.inject(AirportService);
+  const service = TestBed.inject(AircraftTypeService);
   const next = vi.fn();
   const error = vi.fn();
   service.get('../airlines').subscribe({ next, error });
   service.update('import', { icaoCode: 'LFMN', name: 'Nice' }).subscribe({ next, error });
   http.expectNone(() => true);
   service.list().subscribe({ next, error });
-  http.expectOne('/api/airports').flush([{ id: 'one' }]);
+  http.expectOne('/api/aircraft-types').flush([{ id: 'one' }]);
   service.get('one').subscribe({ next, error });
-  http.expectOne('/api/airports/one').flush({ id: 'two', name: 'Nice', icaoCode: 'LFMN' });
+  http.expectOne('/api/aircraft-types/one').flush({ id: 'two', name: 'Nice', icaoCode: 'LFMN' });
   service.exportJson().subscribe({ next, error });
-  http.expectOne('/api/airports/export').flush({ entity: 'routes', schemaVersion: 1, items: [] });
+  http
+    .expectOne('/api/aircraft-types/export')
+    .flush({ entity: 'routes', schemaVersion: 1, items: [] });
   service.delete('one').subscribe({ next, error });
-  http.expectOne('/api/airports/one').flush({});
+  http.expectOne('/api/aircraft-types/one').flush({});
   expect(next).not.toHaveBeenCalled();
   expect(error).toHaveBeenCalledTimes(6);
 });
 
 it('propagates conflicts and cancels pending requests on unsubscribe', () => {
-  const service = TestBed.inject(AirportService);
+  const service = TestBed.inject(AircraftTypeService);
   const error = vi.fn();
   service.delete('one').subscribe({ error });
-  const body = { error: 'Airport in use' };
-  http.expectOne('/api/airports/one').flush(body, { status: 409, statusText: 'Conflict' });
+  const body = { error: 'Type in use' };
+  http.expectOne('/api/aircraft-types/one').flush(body, { status: 409, statusText: 'Conflict' });
   expect(error).toHaveBeenCalledWith(expect.objectContaining({ status: 409, error: body }));
   const subscription = service.list().subscribe();
-  const pending = http.expectOne('/api/airports');
+  const pending = http.expectOne('/api/aircraft-types');
   subscription.unsubscribe();
   expect(pending.cancelled).toBe(true);
 });

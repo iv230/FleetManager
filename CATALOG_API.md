@@ -17,7 +17,7 @@ qu’elle figure dans l’export avec son identifiant généré.
 curl -i http://127.0.0.1:3000/api/airlines \
   -H 'Origin: http://127.0.0.1:4200' \
   -H 'Content-Type: application/json' \
-  -d '{"icaoCode":"AFR","name":"Air France","baseAirportIds":[]}'
+  -d '{"icaoCode":"AFR","name":"Air France","baseIcaos":[]}'
 curl http://127.0.0.1:3000/api/airlines/export
 ```
 
@@ -29,7 +29,6 @@ Windows installé. Les requêtes ne prennent aucun paramètre de recherche.
 
 | Chemin | Valeur de `entity` | Fichier dans `data/` |
 | --- | --- | --- |
-| `/api/airports` | `airports` | `airports.json` |
 | `/api/airlines` | `airlines` | `airlines.json` |
 | `/api/aircraft-types` | `aircraftTypes` | `aircraft-types.json` |
 | `/api/networks` | `networks` | `networks.json` |
@@ -47,28 +46,54 @@ s’appliquent à chacun des chemins ci-dessus, représenté par `R`.
 | `PUT R/:id` | Objet complet sans `id` | 200, objet remplacé avec le même identifiant |
 | `DELETE R/:id` | Aucun | 204, sans suppression en cascade |
 | `GET R/export` | Aucun | 200, document versionné |
-| `PUT R/import` | Document versionné | 204, remplacement intégral de la collection |
+| `PUT R/import` | Document versionné | 204, ajout des nouvelles entrées |
 
 Les corps utilisent `application/json` en UTF-8. La limite est de 64 Kio
 par écriture individuelle et de 5 Mio par import. Le serveur limite
 également la taille de chaque collection au format d’export à 5 Mio.
 
-## Import et export
+## Création simultanée de deux secteurs
 
-Exemple de document accepté par `PUT /api/airports/import`.
+`POST /api/routes/pair` accepte les champs d’un secteur sans `id` avec
+`routePairId` et `returnFlightNumber` obligatoires. Exemple pour un réseau existant.
 
 ```json
 {
-  "schemaVersion": 1,
-  "entity": "airports",
+  "networkId": "regional",
+  "departureIcao": "LFMN",
+  "arrivalIcao": "LFPG",
+  "flightNumber": "0012",
+  "returnFlightNumber": "0013",
+  "routePairId": "AFR-LFMN-LFPG"
+}
+```
+
+Le retour reprend le réseau et les éventuelles restrictions de types en
+inversant départ et arrivée. Le serveur attribue deux UUID, valide et
+enregistre les deux secteurs dans la même écriture, puis renvoie 201 avec
+le tableau des deux objets, aller en premier. Un conflit rejette les deux.
+
+## Import et export
+
+`airlines` et `routes` utilisent `schemaVersion: 2`. Les autres collections
+restent en version 1. Exemple de document pour `PUT /api/airlines/import`.
+
+```json
+{
+  "schemaVersion": 2,
+  "entity": "airlines",
   "items": [
-    { "id": "nice", "icaoCode": "LFMN", "name": "Nice" }
+    { "id": "afr", "icaoCode": "AFR", "name": "Air France", "baseIcaos": ["LFMN"] }
   ]
 }
 ```
 
-**L’import remplace tous les éléments de la collection ciblée.** Un tableau
-vide la vide si aucune référence ne s’y oppose. Les identifiants sont
+L’import ajoute les nouveaux identifiants. Une entrée identique avec le
+même identifiant est ignorée. Un tableau vide ne modifie rien. Un même
+identifiant avec des valeurs différentes ou une violation d’unicité
+annule tout le lot (409). Pour les routes, l’import bloque également un
+doublon de réseau, départ, arrivée et numéro sous un autre identifiant.
+Aucune entrée existante n’est remplacée ou supprimée. Les identifiants sont
 conservés. Ils contiennent 1 à 128 lettres ASCII, chiffres, tirets ou
 traits de soulignement. Les mots `import` et `export` sont réservés,
 quelle que soit la casse.
@@ -77,6 +102,18 @@ Sur une installation vide, importer dans l’ordre du tableau des ressources
 pour satisfaire les [références](DATA_MODEL.md). Chaque requête est indépendante.
 Le serveur vérifie la cohérence du catalogue avant et après la modification
 en mémoire. Un conflit laisse les fichiers de données inchangés.
+
+## Conversion des fichiers locaux de la première démo
+
+Pour les fichiers locaux `airlines.json` et `routes.json` en version 1,
+le backend résout les anciens identifiants avec `airports.json` à la lecture.
+Le premier changement de chaque collection convertie écrit la version 2
+et sauvegarde la version 1 en `.bak`. Une référence introuvable bloque
+la conversion sans écriture. L’ancien index reste intact et ne dispose
+plus d’endpoint HTTP. Pour obtenir un export compatible à partir des
+anciennes données locales, les réexporter depuis la nouvelle version.
+Les seuls exports v1 de compagnies et de routes ne suffisent pas à
+reconstituer les codes et ne sont pas acceptés à l’import.
 
 ## Erreurs et récupération
 

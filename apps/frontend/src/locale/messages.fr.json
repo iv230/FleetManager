@@ -49,12 +49,11 @@
     "catalog.create": "Créer",
     "catalog.import": "Importer le JSON",
     "catalog.confirmDelete": "Supprimer {$INTERPOLATION} ? Cette action est irréversible.",
-    "catalog.confirmImport": "Remplacer tout le contenu de « {$INTERPOLATION} » par celui du fichier ({$INTERPOLATION_1} éléments) ?",
+    "catalog.confirmImport": "Le fichier contient {$INTERPOLATION} éléments. Seuls les nouveaux éléments seront ajoutés. Les éléments identiques sont ignorés. Un conflit annule tout l’import.",
     "catalog.none": "Aucune option disponible",
     "catalog.required": "Ce champ est obligatoire.",
-    "catalog.prepare": "Préparer le vol retour après l’enregistrement",
+    "catalog.prepare": "Créer le vol retour",
     "catalog.cancel": "Annuler",
-    "catalog.replace": "Tout remplacer",
     "catalog.save": "Enregistrer",
     "catalog.retry": "Recharger",
     "catalog.loading": "Chargement du catalogue…",
@@ -71,9 +70,7 @@
     "catalog.airlines": "Compagnies",
     "catalog.three": "Saisissez trois lettres, par exemple AFR.",
     "catalog.bases": "Bases",
-    "catalog.airports": "Aéroports",
     "catalog.four": "Saisissez quatre lettres, par exemple LFMN.",
-    "catalog.country": "Pays",
     "catalog.typeCode": "Saisissez 2 à 4 lettres ou chiffres, par exemple A320.",
     "catalog.networks": "Réseaux",
     "catalog.airframes": "Avions",
@@ -90,6 +87,11 @@
     "catalog.pairHint": "Utilisez le même identifiant dans les deux sens. Lettres, chiffres, tirets et traits de soulignement uniquement.",
     "catalog.all": "Tous les types du réseau",
     "catalog.badFile": "Sélectionnez un export JSON valide pour cette section (5 Mio maximum).",
-    "catalog.return": "Vol retour"
+    "catalog.return": "Vol retour",
+    "catalog.returnNumber": "Numéro du vol retour",
+    "catalog.invalidPair": "Saisissez un identifiant de paire valide.",
+    "catalog.importTitle": "Importer dans « {$INTERPOLATION} »",
+    "catalog.merge": "Ajouter les éléments",
+    "catalog.baseHint": "Codes ICAO uniques séparés par des virgules, par exemple LFMN, LFPG."
   }
 }

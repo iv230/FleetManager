@@ -18,7 +18,6 @@ import { dataDirectory } from './config/data-directory.ts';
 import { JsonStore } from './infrastructure/persistence/json/json-store.ts';
 
 import { CatalogStore } from './infrastructure/persistence/json/catalog-store.ts';
-import { airportsRouter } from './api/routes/airports.ts';
 import { airlinesRouter } from './api/routes/airlines.ts';
 import { aircraftTypesRouter } from './api/routes/aircraft-types.ts';
 import { networksRouter } from './api/routes/networks.ts';
@@ -71,7 +70,6 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
   app.use(icaoTestPath, icaoTestRouter(directory));
   app.use(settingsPath, settingsRouter(settings));
   const catalog = new CatalogStore(directory);
-  app.use(catalogResources.airports.path, airportsRouter(catalog));
   app.use(catalogResources.airlines.path, airlinesRouter(catalog));
   app.use(catalogResources.aircraftTypes.path, aircraftTypesRouter(catalog));
   app.use(catalogResources.networks.path, networksRouter(catalog));

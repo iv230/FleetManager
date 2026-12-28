@@ -10,22 +10,19 @@
       @case ('create') {
         <ng-container i18n="@@catalog.create">Create</ng-container>
       }
-      @case ('import') {
-        <ng-container i18n="@@catalog.import">Import JSON</ng-container>
-      }
     }
     · {{ group.title }}
   </h2>
   <mat-dialog-content>
     @if (action === 'delete') {
       <p i18n="@@catalog.confirmDelete">Delete {{ identity }}? This action cannot be undone.</p>
-    } @else if (action === 'import') {
-      <p i18n="@@catalog.confirmImport">
-        Replace all entries in {{ group.title }} with the contents of this file ({{ count }} entries)?
-      </p>
     }
     @for (field of fields; track field.key) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-form-field
+        [class.sector-code]="field.icao === 'airport'"
+        appearance="outline"
+        subscriptSizing="dynamic"
+      >
         <mat-label>{{ field.label }}</mat-label>
         @if (field.source) {
           <mat-select
@@ -39,11 +36,18 @@
               <mat-option disabled i18n="@@catalog.none">No options available</mat-option>
             }
           </mat-select>
+        } @else if (field.icao) {
+          <input
+            matInput
+            [appIcaoCode]="field.icao"
+            [formControlName]="field.key"
+            [placeholder]="field.hint ?? ''"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
         } @else {
-          <input matInput [formControlName]="field.key" autocomplete="off" />
-        }
-        @if (field.hint) {
-          <mat-hint>{{ field.hint }}</mat-hint>
+          <input matInput [formControlName]="field.key" [placeholder]="field.hint ?? ''" autocomplete="off" />
         }
         <mat-error>
           @if (field.hint) {
@@ -55,9 +59,19 @@
       </mat-form-field>
     }
     @if (canPrepare) {
-      <mat-checkbox [formControl]="prepareReturn" i18n="@@catalog.prepare">
-        Prepare the return flight after saving
-      </mat-checkbox>
+      <mat-checkbox [formControl]="prepareReturn" i18n="@@catalog.prepare">Create return flight</mat-checkbox>
+      @if (prepareReturn.value) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.returnNumber">Return flight number</mat-label>
+          <input matInput [formControl]="pair.controls.returnFlightNumber" autocomplete="off" />
+          <mat-error i18n="@@catalog.required">This field is required.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.pair">Return pair ID</mat-label>
+          <input matInput [formControl]="pair.controls.routePairId" autocomplete="off" />
+          <mat-error i18n="@@catalog.invalidPair">Enter a valid pair identifier.</mat-error>
+        </mat-form-field>
+      }
     }
     @if (error()) {
       <p role="alert" class="app-error">{{ error() }}</p>
@@ -72,9 +86,7 @@
         @case ('delete') {
           <ng-container i18n="@@catalog.delete">Delete</ng-container>
         }
-        @case ('import') {
-          <ng-container i18n="@@catalog.replace">Replace all</ng-container>
-        }
+
         @default {
           <ng-container i18n="@@catalog.save">Save</ng-container>
         }

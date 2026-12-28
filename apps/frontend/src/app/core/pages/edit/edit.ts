@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTableModule } from '@angular/material/table';
 import { catalogResources as resources } from '@fleet-manager/contracts';
 import { forkJoin } from 'rxjs';
@@ -20,15 +21,31 @@ import {
 import {
   CatalogDialog,
   type DialogData,
-  type DialogResult,
   type Operation,
 } from '../../../catalog/components/catalog-dialog/catalog-dialog';
+import {
+  ImportDialog,
+  type ImportData,
+} from '../../../catalog/components/import-dialog/import-dialog';
 import { AircraftTypeService } from '../../../catalog/services/aircraft-type.service';
 import { AirframeService } from '../../../catalog/services/airframe.service';
 import { AirlineService } from '../../../catalog/services/airline.service';
-import { AirportService } from '../../../catalog/services/airport.service';
 import { NetworkService } from '../../../catalog/services/network.service';
 import { RouteService } from '../../../catalog/services/route.service';
+
+const panelsKey = 'fleet-manager.edit.panels';
+
+function restoredPanels(): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(panelsKey) ?? 'null');
+
+    if (Array.isArray(stored) && stored.every((key) => typeof key === 'string')) return stored;
+  } catch {
+    // Storage may be disabled in the webview.
+  }
+
+  return ['airlines'];
+}
 
 const maxImportSize = 5 * 1024 * 1024;
 const name = { key: 'name', label: $localize`:@@catalog.name:Name` } as const;
@@ -48,7 +65,7 @@ const types = {
 @Component({
   selector: 'app-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatExpansionModule, MatIconModule, MatTableModule],
+  imports: [MatButtonModule, MatExpansionModule, MatIconModule, MatTableModule, MatTooltipModule],
   templateUrl: './edit.html',
   styleUrl: './edit.scss',
 })
@@ -56,40 +73,36 @@ export class Edit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly airlines = inject(AirlineService);
-  private readonly airports = inject(AirportService);
   private readonly aircraftTypes = inject(AircraftTypeService);
   private readonly networks = inject(NetworkService);
   private readonly airframes = inject(AirframeService);
   private readonly routes = inject(RouteService);
 
+  protected readonly expanded = signal(restoredPanels());
+  protected readonly importLabel = $localize`:@@catalog.import:Import JSON`;
+  protected readonly exportLabel = $localize`:@@catalog.export:Export JSON`;
+
   protected readonly sections = [
     section(this.airlines, resources.airlines, $localize`:@@catalog.airlines:Airlines`, [
       {
         ...icao,
-        pattern: /^[A-Za-z]{3}$/,
+        icao: 'airline',
+        pattern: /^[A-Z]{3}$/,
         hint: $localize`:@@catalog.three:Enter three letters, e.g. AFR.`,
       },
       name,
       {
-        key: 'baseAirportIds',
+        key: 'baseIcaos',
         label: $localize`:@@catalog.bases:Bases`,
-        source: 'airports',
-        multiple: true,
+        icao: 'bases',
+        hint: $localize`:@@catalog.baseHint:Unique ICAO codes separated by commas, e.g. LFMN, LFPG.`,
       },
-    ]),
-    section(this.airports, resources.airports, $localize`:@@catalog.airports:Airports`, [
-      {
-        ...icao,
-        pattern: /^[A-Za-z]{4}$/,
-        hint: $localize`:@@catalog.four:Enter four letters, e.g. LFMN.`,
-      },
-      name,
-      { key: 'country', label: $localize`:@@catalog.country:Country`, optional: true },
     ]),
     section(this.aircraftTypes, resources.aircraftTypes, types.label, [
       {
         ...icao,
-        pattern: /^[A-Za-z0-9]{2,4}$/,
+        icao: 'aircraft',
+        pattern: /^[A-Z0-9]{2,4}$/,
         hint: $localize`:@@catalog.typeCode:Enter 2 to 4 letters or digits, e.g. A320.`,
       },
       name,
@@ -117,11 +130,19 @@ export class Edit {
       { key: 'networkId', label: $localize`:@@catalog.network:Network`, source: 'networks' },
       { key: 'flightNumber', label: $localize`:@@catalog.flight:Flight number` },
       {
-        key: 'departureAirportId',
+        key: 'departureIcao',
         label: $localize`:@@catalog.departure:Departure`,
-        source: 'airports',
+        icao: 'airport',
+        pattern: /^[A-Z]{4}$/,
+        hint: $localize`:@@catalog.four:Enter four letters, e.g. LFMN.`,
       },
-      { key: 'arrivalAirportId', label: $localize`:@@catalog.arrival:Arrival`, source: 'airports' },
+      {
+        key: 'arrivalIcao',
+        label: $localize`:@@catalog.arrival:Arrival`,
+        icao: 'airport',
+        pattern: /^[A-Z]{4}$/,
+        hint: $localize`:@@catalog.four:Enter four letters, e.g. LFMN.`,
+      },
       {
         ...types,
         optional: true,
@@ -140,7 +161,6 @@ export class Edit {
 
   protected readonly lists = signal<Lists>({
     airlines: [],
-    airports: [],
     aircraftTypes: [],
     networks: [],
     airframes: [],
@@ -154,20 +174,37 @@ export class Edit {
     this.reload();
   }
 
-  protected reload(groups: Section[] = this.sections, afterLoad?: () => void): void {
+  protected remember(key: string, open: boolean): void {
+    const keys = new Set(this.expanded());
+
+    if (open) keys.add(key);
+    else keys.delete(key);
+
+    this.expanded.set([...keys]);
+
+    try {
+      localStorage.setItem(panelsKey, JSON.stringify([...keys]));
+    } catch {
+      // Continue with the in-memory state when storage is disabled.
+    }
+  }
+
+  protected reload(groups: Section[] = this.sections): void {
     this.loading.set(true);
     this.error.set('');
+
     forkJoin(groups.map((group) => group.list()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (results) => {
           const lists = { ...this.lists() };
+
           groups.forEach((group, index) => {
             lists[group.key] = results[index] ?? [];
           });
+
           this.lists.set(lists);
           this.loading.set(false);
-          afterLoad?.();
         },
         error: (error: unknown) => this.error.set(failure(error)),
       });
@@ -175,16 +212,23 @@ export class Edit {
 
   protected cell(row: Row, field: Field): string {
     const value = row[field.key];
+
     if (!value)
       return field.optional && field.multiple ? $localize`:@@catalog.all:All network types` : '—';
+
     if (field.key === 'routePairId') {
       const other = this.lists().routes.find(
         (route) => route.id !== row.id && route.routePairId === value,
       );
+
       return String(other?.flightNumber ?? '—');
     }
+
+    if (Array.isArray(value) && !field.source) return value.join(', ') || '—';
     if (!field.source) return String(value);
+
     const options = this.lists()[field.source];
+
     return (
       (Array.isArray(value) ? value : [value])
         .map((id) => {
@@ -197,6 +241,7 @@ export class Edit {
 
   protected actionLabel(action: 'edit' | 'delete', row: Row): string {
     const identity = label(row, this.lists());
+
     return action === 'edit'
       ? $localize`:@@catalog.editRow:Edit ${identity}:name:`
       : $localize`:@@catalog.deleteRow:Delete ${identity}:name:`;
@@ -206,13 +251,15 @@ export class Edit {
     const source = group.fields.find(
       (field) => field.source && !field.multiple && !this.lists()[field.source].length,
     )?.source;
+
     return this.sections.find((item) => item.key === source)?.title ?? '';
   }
 
   protected open(group: Section, operation: Operation): void {
     const data: DialogData = { group, ...operation, lists: this.lists() };
+
     this.dialog
-      .open<CatalogDialog, DialogData, DialogResult>(CatalogDialog, {
+      .open<CatalogDialog, DialogData, boolean>(CatalogDialog, {
         data,
         width: '480px',
         closeOnNavigation: true,
@@ -220,10 +267,7 @@ export class Edit {
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
-        if (!result) return;
-        this.reload([group], () => {
-          if (result.reverse) this.open(group, { action: 'create', row: result.reverse });
-        });
+        if (result) this.reload([group]);
       });
   }
 
@@ -236,12 +280,14 @@ export class Edit {
           const link = document.createElement('a');
           const options = { type: 'application/json' };
           const readable = new Blob([JSON.stringify(documentValue, null, 2)], options);
+
           // Keep the downloaded file within the server's import limit.
           link.href = URL.createObjectURL(
             readable.size <= maxImportSize
               ? readable
               : new Blob([JSON.stringify(documentValue)], options),
           );
+
           link.download = `${group.key}.json`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -252,29 +298,44 @@ export class Edit {
 
   protected upload(group: Section, input: HTMLInputElement): void {
     const file = input.files?.[0];
+
     input.value = '';
+
     if (!file) return;
+
     const invalid = () =>
       this.error.set(
         $localize`:@@catalog.badFile:Select a valid JSON export for this section (5 MiB maximum).`,
       );
+
     if (file.size > maxImportSize) {
       invalid();
       return;
     }
+
     const reader = new FileReader();
     reader.onerror = invalid;
     reader.onload = () => {
       if (this.destroyRef.destroyed) return;
+
       try {
-        this.open(group, {
-          action: 'import',
-          document: parseImport(group.key, String(reader.result)),
-        });
+        const document = parseImport(group.key, String(reader.result));
+
+        this.dialog
+          .open<ImportDialog, ImportData, boolean>(ImportDialog, {
+            data: { group, document },
+            width: '480px',
+          })
+          .afterClosed()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((saved) => {
+            if (saved) this.reload([group]);
+          });
       } catch {
         invalid();
       }
     };
+
     reader.readAsText(file);
   }
 }
