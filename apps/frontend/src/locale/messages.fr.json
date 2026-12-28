@@ -59,7 +59,6 @@
     "catalog.loading": "Chargement du catalogue…",
     "catalog.export": "Exporter le JSON",
     "catalog.prerequisite": "Ajoutez d’abord une entrée dans « {$INTERPOLATION} ».",
-    "catalog.actions": "Actions",
     "catalog.editRow": "Modifier {$name}",
     "catalog.deleteRow": "Supprimer {$name}",
     "catalog.empty": "Aucune entrée pour le moment.",
@@ -101,6 +100,19 @@
     "catalog.previousPage": "Page précédente",
     "catalog.nextPage": "Page suivante",
     "catalog.lastPage": "Dernière page",
-    "catalog.range": "{$range} sur {$total}"
+    "catalog.range": "{$range} sur {$total}",
+    "view.failure": "Impossible de charger le catalogue de routes.",
+    "view.empty": "Ajoutez une route dans Édition pour choisir un vol.",
+    "view.openEdit": "Ouvrir Édition",
+    "view.choose": "Choisir une route",
+    "view.base": "Base (facultatif)",
+    "view.any": "Toutes les bases",
+    "view.route": "Route",
+    "view.reset": "Réinitialiser",
+    "view.random": "Aléatoire",
+    "view.departure": "Départ",
+    "view.arrival": "Arrivée",
+    "view.flight": "Vol",
+    "view.selectedBase": "Base"
   }
 }

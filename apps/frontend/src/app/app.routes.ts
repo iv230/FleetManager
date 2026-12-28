@@ -1,9 +1,11 @@
 import type { Routes } from '@angular/router';
-import { View } from './core/pages/view/view';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'view' },
-  { path: 'view', component: View },
+  {
+    path: 'view',
+    loadComponent: () => import('./core/pages/view/view').then((module) => module.View),
+  },
   {
     path: 'edit',
     loadComponent: () => import('./core/pages/edit/edit').then((module) => module.Edit),

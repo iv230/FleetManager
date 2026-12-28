@@ -1,1 +1,82 @@
-<h1 i18n="@@view.title">View</h1>
+<h1 class="cdk-visually-hidden" i18n="@@view.title">View</h1>
+@if (status() === 'loading') {
+  <p role="status" i18n="@@catalog.loading">Loading catalog…</p>
+} @else if (status() === 'error') {
+  <p role="alert" class="app-error" i18n="@@view.failure">Could not load the route catalog.</p>
+  <button matButton type="button" (click)="load()" i18n="@@catalog.retry">Reload</button>
+} @else if (!options().length) {
+  <p role="status" i18n="@@view.empty">Add a route in Edit to choose a flight.</p>
+  <a matButton="filled" routerLink="/edit" i18n="@@view.openEdit">Open Edit</a>
+} @else {
+  <mat-expansion-panel expanded>
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon>route</mat-icon>
+        <ng-container i18n="@@view.choose">Choose a route</ng-container>
+      </mat-panel-title>
+    </mat-expansion-panel-header>
+    <form [formGroup]="form">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@catalog.airline">Airline</mat-label>
+        <mat-select
+          formControlName="airline"
+          panelClass="app-floating-panel"
+          (selectionChange)="changeAirline()"
+        >
+          @for (airline of airlines(); track airline.id) {
+            <mat-option [value]="airline.id">{{ airline.icaoCode }} · {{ airline.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@catalog.network">Network</mat-label>
+        <mat-select
+          formControlName="network"
+          panelClass="app-floating-panel"
+          (selectionChange)="changeNetwork()"
+        >
+          @for (network of networks(); track network.id) {
+            <mat-option [value]="network.id">{{ network.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@view.base">Base (optional)</mat-label>
+        <mat-select formControlName="base" panelClass="app-floating-panel" (selectionChange)="changeBase()">
+          <mat-option value="" i18n="@@view.any">Any base</mat-option>
+          @for (base of bases(); track base) {
+            <mat-option [value]="base">{{ base }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="route" appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@view.route">Route</mat-label>
+        <mat-select formControlName="route" panelClass="app-floating-panel" (selectionChange)="collapse()">
+          @for (item of candidates(); track item.route.id) {
+            <mat-option [value]="item.route.id">
+              {{ item.route.departureIcao }} → {{ item.route.arrivalIcao }} · {{ item.route.flightNumber }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="actions">
+        <button matButton type="button" (click)="reset()">
+          <mat-icon>restart_alt</mat-icon>
+          <ng-container i18n="@@view.reset">Reset</ng-container>
+        </button>
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="!!selected() || !candidates().length"
+          (click)="randomize()"
+        >
+          <mat-icon>shuffle</mat-icon>
+          <ng-container i18n="@@view.random">Random</ng-container>
+        </button>
+      </div>
+    </form>
+  </mat-expansion-panel>
+  @if (selected(); as item) {
+    <app-route-card [item]="item" [base]="form.controls.base.value" />
+  }
+}

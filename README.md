@@ -43,7 +43,16 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Cette page affiche pour l’instant son titre.
+L’application s’ouvre sur **Consultation** (`View`). Choisissez la compagnie, le réseau puis la route.
+Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
+Sans filtre, les vols entre deux escales restent disponibles.
+
+**Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
+Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
+celle d’arrivée si elle existe. La sélection replie le panneau et affiche la fiche du vol.
+Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
+pour repartir de zéro. Le bouton SimBrief est désactivé dans cette version.
+
 L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 

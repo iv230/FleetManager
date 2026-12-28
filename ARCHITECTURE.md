@@ -69,10 +69,15 @@ Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
 suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. La page de consultation fait partie du chargement initial.
-La page d’édition est chargée à la demande avec `loadComponent`.
+vers `/view`. Les pages de consultation et d’édition sont chargées à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
+
+À chaque ouverture, `View` lit les compagnies, les réseaux et les routes en parallèle
+avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
+à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
+filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
+sans requête supplémentaire. La sélection reste locale à la page.
 
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec

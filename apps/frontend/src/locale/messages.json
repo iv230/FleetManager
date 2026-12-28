@@ -17,7 +17,6 @@
     "catalog.save": "Save",
     "catalog.search": "Search",
     "catalog.clearSearch": "Clear search",
-    "catalog.actions": "Actions",
     "catalog.noResults": "No matching entries.",
     "catalog.empty": "No entries yet.",
     "catalog.all": "All network types",
@@ -81,6 +80,15 @@
     "catalog.pairHint": "Use the same ID for both directions. Letters, digits, hyphens and underscores only.",
     "catalog.badFile": "Select a valid JSON export for this section (5 MiB maximum).",
     "view.title": "View",
+    "view.failure": "Could not load the route catalog.",
+    "view.empty": "Add a route in Edit to choose a flight.",
+    "view.openEdit": "Open Edit",
+    "view.choose": "Choose a route",
+    "view.base": "Base (optional)",
+    "view.any": "Any base",
+    "view.route": "Route",
+    "view.reset": "Reset",
+    "view.random": "Random",
     "icao.title": "Local storage test",
     "icao.label": "ICAO code",
     "icao.placeholder": "4 letters, e.g. LFMN",
@@ -101,6 +109,10 @@
     "helloWorld.failed": "Connection failed",
     "helloWorld.unavailable": "Check that the local API is running and try again.",
     "helloWorld.retry": "Try again",
-    "helloWorld.check": "Check again"
+    "helloWorld.check": "Check again",
+    "view.departure": "Departure",
+    "view.arrival": "Arrival",
+    "view.flight": "Flight",
+    "view.selectedBase": "Base"
   }
 }

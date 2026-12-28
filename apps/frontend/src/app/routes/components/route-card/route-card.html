@@ -1,0 +1,47 @@
+@let flight = item();
+<article aria-live="polite">
+  <header>
+    <div>
+      <strong>{{ flight.airline.icaoCode }}</strong>
+      {{ flight.airline.name }}
+    </div>
+    <span>{{ flight.network.name }}</span>
+  </header>
+  <div class="sector">
+    <div>
+      <span i18n="@@view.departure">Departure</span>
+      <b>{{ flight.route.departureIcao }}</b>
+    </div>
+    <div class="path">
+      <svg viewBox="0 0 300 80" aria-hidden="true">
+        <path
+          d="M8 70 Q150 -22 292 70"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-dasharray="5 5"
+        />
+        <circle cx="8" cy="70" r="6" fill="currentColor" />
+        <circle cx="292" cy="70" r="6" fill="currentColor" />
+      </svg>
+      <mat-icon>flight</mat-icon>
+    </div>
+    <div>
+      <span i18n="@@view.arrival">Arrival</span>
+      <b>{{ flight.route.arrivalIcao }}</b>
+    </div>
+  </div>
+  <footer>
+    <div>
+      <span i18n="@@view.flight">Flight</span>
+      <strong>{{ flight.route.flightNumber }}</strong>
+    </div>
+    @if (base()) {
+      <div>
+        <span i18n="@@view.selectedBase">Base</span>
+        <strong>{{ base() }}</strong>
+      </div>
+    }
+    <button matButton="outlined" disabled type="button">SimBrief</button>
+  </footer>
+</article>
