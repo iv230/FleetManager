@@ -92,8 +92,8 @@
         </mat-form-field>
       }
     }
-    @if (error()) {
-      <p role="alert" class="app-error">{{ error() }}</p>
+    @if (error(); as problem) {
+      <app-catalog-error [error]="problem" />
     }
   </mat-dialog-content>
   <mat-dialog-actions align="end">

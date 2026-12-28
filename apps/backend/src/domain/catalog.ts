@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Catalog, Route } from '@fleet-manager/contracts';
+import type { Catalog, Network, Route } from '@fleet-manager/contracts';
 
 export class CatalogConflict extends Error {}
 export class ItemNotFound extends Error {}
@@ -17,6 +17,10 @@ function requireReference(ids: Set<string>, id: string, field: string) {
   if (!ids.has(id)) throw new CatalogConflict(`Unknown ${field}: ${id}`);
 }
 
+export function networkKey(network: Pick<Network, 'airlineId' | 'name'>): string {
+  return JSON.stringify([network.airlineId, network.name.normalize().toLowerCase()]);
+}
+
 export function validateCatalog(catalog: Catalog): void {
   for (const { entity, items } of Object.values(catalog)) {
     unique<{ id: string }>(items, (item) => item.id, `${entity}.id`);
@@ -26,11 +30,7 @@ export function validateCatalog(catalog: Catalog): void {
   unique(airlines.items, (a) => a.icaoCode, 'airlines.icaoCode');
   unique(aircraftTypes.items, (a) => a.icaoCode, 'aircraftTypes.icaoCode');
   unique(airframes.items, (a) => a.registration.toUpperCase(), 'airframes.registration');
-  unique(
-    networks.items,
-    (n) => `${n.airlineId}:${n.name.normalize().toLowerCase()}`,
-    'networks.name',
-  );
+  unique(networks.items, networkKey, 'networks.name');
 
   const airlineIds = new Set(airlines.items.map((a) => a.id));
   const typeIds = new Set(aircraftTypes.items.map((a) => a.id));
@@ -74,7 +74,7 @@ export function validateCatalog(catalog: Catalog): void {
 
 type CatalogItem = Catalog[keyof Catalog]['items'][number];
 
-function sectorKey(route: Route): string {
+export function sectorKey(route: Omit<Route, 'id'>): string {
   return JSON.stringify([
     route.networkId,
     route.departureIcao,

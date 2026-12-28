@@ -1,10 +1,8 @@
 <h1 i18n="@@edit.title">Edit</h1>
 
-@if (error()) {
-  <p role="alert" class="app-error">
-    {{ error() }}
-    <button matButton type="button" (click)="reload()" i18n="@@catalog.retry">Reload</button>
-  </p>
+@if (error(); as problem) {
+  <app-catalog-error [error]="problem" />
+  <button matButton type="button" (click)="reload()" i18n="@@catalog.retry">Reload</button>
 } @else if (loading()) {
   <p role="status" i18n="@@catalog.loading">Loading catalog…</p>
 }

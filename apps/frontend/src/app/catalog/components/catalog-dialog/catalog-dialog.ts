@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { CatalogError } from '../catalog-error/catalog-error';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -13,6 +14,7 @@ import { defer, type Observable } from 'rxjs';
 import { IcaoCodeDirective } from '../../../core/directives/icao-code.directive';
 import {
   failure,
+  type CatalogFailure,
   label,
   type Field,
   type Lists,
@@ -35,6 +37,7 @@ function splitBases(input: string): string[] {
   selector: 'app-catalog-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CatalogError,
     ReactiveFormsModule,
     MatDialogModule,
     MatAutocompleteModule,
@@ -81,7 +84,7 @@ export class CatalogDialog {
 
   protected readonly suggestions = signal<NameOption[]>([]);
   protected readonly busy = signal(false);
-  protected readonly error = signal('');
+  protected readonly error = signal<CatalogFailure | null>(null);
 
   constructor() {
     const initialValues = this.data.action === 'create' ? undefined : this.data.row;
@@ -210,7 +213,7 @@ export class CatalogDialog {
     }
 
     this.busy.set(true);
-    this.error.set('');
+    this.error.set(null);
     this.dialog.disableClose = true;
     this.form.disable({ emitEvent: false });
     this.pair.disable();

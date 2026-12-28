@@ -4,9 +4,16 @@ Les [contrats partagés](packages/contracts/src/catalog.ts) définissent les
 schémas Zod et les types TypeScript. Le [domaine](apps/backend/src/domain/catalog.ts)
 vérifie les relations entre collections. Voir aussi [l’API du catalogue](CATALOG_API.md).
 
+## Échanges entre installations
+
+Le [format JSON d’échange v3](CATALOG_API.md#import-et-export) identifie les
+compagnies et les types par code ICAO, les réseaux par compagnie et nom,
+les avions par immatriculation et les vols par réseau, trajet orienté et
+numéro. La version d’échange évolue indépendamment du stockage local.
+
 ## Entités
 
-Chaque objet possède un `id` stable, unique dans sa collection. Les autres
+Dans le stockage local et les opérations CRUD, chaque objet possède un `id` stable, unique dans sa collection. Les autres
 champs sont des chaînes, sauf les listes signalées par `[]`. Le suffixe
 `?` indique un champ facultatif à omettre lorsqu’il est inconnu.
 

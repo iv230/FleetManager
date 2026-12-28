@@ -345,6 +345,14 @@ données externe.
 
 ### Import et export JSON
 
+Les contrats distinguent le document local (`document`), le format
+d’échange v3 (`portable`) et les formats acceptés à l’import (`file`).
+Le backend traduit les références dans `catalog-exchange.ts`. À l’import,
+la résolution des codes ICAO et des réseaux se fait sous le même verrou
+que la validation et la sauvegarde. Aucun identifiant local n’est déduit
+côté Angular. Les formats acceptés et les clés de rapprochement figurent
+dans [l’API du catalogue](CATALOG_API.md#import-et-export).
+
 L'application propose l'import et l'export en masse des données des
 entités gérées par CRUD.
 

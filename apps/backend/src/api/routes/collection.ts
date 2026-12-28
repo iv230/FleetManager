@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { catalogIdSchema, catalogResources, type Catalog } from '@fleet-manager/contracts';
 import { Router, type Request, type Response } from 'express';
-import { ItemNotFound, mergeItems } from '../../domain/catalog.ts';
+import { exportCatalog, importPortable } from '../../domain/catalog-exchange.ts';
+import { CatalogConflict, ItemNotFound, mergeItems } from '../../domain/catalog.ts';
 import {
   type CatalogStore,
   maxDocumentBytes,
@@ -49,16 +50,26 @@ export function collectionRouter<K extends keyof Catalog>(store: CatalogStore, k
   });
 
   router.get('/export', async (_request, response) => {
-    response.json(await store.read(key));
+    const file = exportCatalog(await store.snapshot(), key);
+    let bytes = Buffer.byteLength(JSON.stringify({ ...file, items: [] }));
+    for (const item of file.items) {
+      bytes += Buffer.byteLength(JSON.stringify(item)) + 1;
+      if (bytes > maxDocumentBytes + 1)
+        throw new CatalogConflict('Export exceeds the 5 MiB import limit');
+    }
+    response.json(file);
   });
 
   router.put('/import', ...importBody, async (request, response) => {
-    const parsed = resource.document.safeParse(request.body);
+    const parsed = resource.file.safeParse(request.body);
 
     if (!parsed.success) return invalid(response, parsed.error.issues);
 
-    await store.update(key, (document) => {
-      return mergeItems(document.items, parsed.data.items);
+    const file = parsed.data;
+    await store.update(key, (document, catalog) => {
+      return file.schemaVersion === 3
+        ? importPortable(catalog, file)
+        : mergeItems(document.items, file.items);
     });
 
     response.status(204).end();

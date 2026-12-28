@@ -1,0 +1,20 @@
+<div role="alert" class="app-error">
+  @if (error().detail; as detail) {
+    <button
+      matButton
+      type="button"
+      [matTooltip]="detail"
+      [matTooltipDisabled]="expanded()"
+      [attr.aria-expanded]="expanded()"
+      (click)="toggle()"
+    >
+      <mat-icon>{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      {{ error().message }}
+    </button>
+    @if (expanded()) {
+      <div class="detail">{{ detail }}</div>
+    }
+  } @else {
+    {{ error().message }}
+  }
+</div>

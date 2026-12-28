@@ -31,6 +31,7 @@
     "catalog.range": "{$range} of {$total}",
     "catalog.importTitle": "Import into {$INTERPOLATION}",
     "catalog.confirmImport": " The file contains {$INTERPOLATION} entries. Only new entries will be added. Identical entries are skipped. A conflict cancels the entire import. ",
+    "catalog.legacy": "This file uses local IDs. To share data between installations, export it again from the updated source application.",
     "catalog.merge": " Add entries ",
     "settings.title": "Settings",
     "settings.loadError": " Could not load preferences. Check the local API and settings.json. ",

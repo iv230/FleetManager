@@ -34,6 +34,17 @@ Les icônes de transfert de chaque volet donnent accès à l’[import et à l�
 L’import ajoute les nouveautés, ignore les entrées identiques et annule
 toute l’opération en cas de conflit. Il conserve les entrées absentes du fichier.
 
+Pour partager une flotte, mettre à jour les deux installations puis **refaire
+l’export depuis l’installation d’origine**. Les nouveaux fichiers utilisent
+les codes ICAO des compagnies et des types. Si ces deux références existent
+déjà sur la cible, seul le fichier des avions est nécessaire. Sinon, importer
+d’abord les compagnies et les types manquants. Pour les routes, ajouter
+aussi les réseaux avant l’import.
+
+En cas d’erreur, survoler le message pour voir le détail ou cliquer dessus
+pour le garder affiché et le copier. Les anciens fichiers restent utilisables
+avec leurs identifiants locaux d’origine.
+
 **Pour les essais antérieurs de la MR 4**, conserver `data/airports.json`
 avec les autres fichiers. Il permet de convertir les anciennes références
 en codes ICAO. L’application le laisse intact.
