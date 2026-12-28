@@ -176,6 +176,15 @@ describe('IcaoTest', () => {
     expect(status.textContent).toContain('Code read from JSON: EDDP');
   });
 
+  it('cancels the readback when the component is destroyed', () => {
+    read(null);
+    submit('LFMN');
+    http.expectOne({ method: 'PUT', url: icaoTestPath }).flush(null);
+    const pending = http.expectOne({ method: 'GET', url: icaoTestPath });
+    fixture.destroy();
+    expect(pending.cancelled).toBe(true);
+  });
+
   it('rejects an invalid read after a successful write', () => {
     read(null);
     submit('LFMN');

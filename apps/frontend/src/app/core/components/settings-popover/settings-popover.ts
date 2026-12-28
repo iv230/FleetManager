@@ -7,16 +7,21 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  type ElementRef,
+  DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import type { Settings } from '@fleet-manager/contracts';
+import { catchError, concatMap, EMPTY, filter, map, of, tap } from 'rxjs';
 import { SettingsService } from '../../services/settings.service';
 
 @Component({
@@ -24,6 +29,7 @@ import { SettingsService } from '../../services/settings.service';
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
+    MatCardModule,
     CdkConnectedOverlay,
     MatFormFieldModule,
     MatSelectModule,
@@ -33,6 +39,7 @@ import { SettingsService } from '../../services/settings.service';
   styleUrl: './settings-popover.scss',
 })
 export class SettingsPopover {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly settingsService = inject(SettingsService);
 
@@ -40,7 +47,9 @@ export class SettingsPopover {
 
   readonly closed = output<void>();
 
-  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private readonly title = viewChild.required('title', { read: ElementRef<HTMLElement> });
+
+  private latest?: Settings;
 
   protected readonly positions: ConnectedPosition[] = [
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 16 },
@@ -57,6 +66,30 @@ export class SettingsPopover {
 
   constructor() {
     afterNextRender(() => this.title().nativeElement.focus());
+
+    this.form.valueChanges
+      .pipe(
+        filter(() => this.form.valid && !this.hasLoadError()),
+        map(() => this.form.getRawValue()),
+        tap((settings) => {
+          this.latest = settings;
+          this.settingsService.preview(settings.theme);
+        }),
+        concatMap((settings) => {
+          // Skip selections superseded while a previous write was in flight.
+          if (settings !== this.latest) return EMPTY;
+
+          return this.settingsService.save(settings).pipe(
+            catchError(() => of(null)),
+            filter(() => settings === this.latest),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((response) => {
+        this.settingsService.finishSave(response === null);
+        if (this.saveFailed()) this.resetForm();
+      });
   }
 
   protected close(restoreFocus = true): void {
@@ -66,15 +99,14 @@ export class SettingsPopover {
     if (restoreFocus) this.origin().elementRef.nativeElement.focus();
   }
 
-  protected async retry(): Promise<void> {
-    await this.settingsService.load();
-    this.form.reset(this.settingsService.settings());
+  protected retry(): void {
+    this.settingsService
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.resetForm());
   }
 
-  protected async save(): Promise<void> {
-    if (!this.form.valid || this.hasLoadError()) return;
-
-    await this.settingsService.save(this.form.getRawValue());
-    if (this.saveFailed()) this.form.reset(this.settingsService.settings());
+  private resetForm(): void {
+    this.form.reset(this.settingsService.settings(), { emitEvent: false });
   }
 }

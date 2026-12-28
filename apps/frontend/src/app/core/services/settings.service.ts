@@ -7,7 +7,7 @@ import {
   type Settings,
   type SettingsResponse,
 } from '@fleet-manager/contracts';
-import { firstValueFrom } from 'rxjs';
+import { catchError, defer, EMPTY, finalize, map, type Observable, tap } from 'rxjs';
 import { ThemeService } from './theme.service';
 
 const reopenKey = 'fleet-manager.reopen-settings';
@@ -24,8 +24,7 @@ export class SettingsService {
   private readonly saveFailed = signal(false);
   private readonly busy = signal(false);
 
-  private pending: Settings | undefined;
-  private writing: Promise<void> | undefined;
+  private confirmed?: SettingsResponse;
 
   readonly isBusy = this.busy.asReadonly();
   readonly settings = this.current.asReadonly();
@@ -45,61 +44,53 @@ export class SettingsService {
     }
   }
 
-  async load(): Promise<void> {
-    this.busy.set(true);
-    try {
-      const response = await firstValueFrom(
-        this.http.get<unknown>(settingsPath, { timeout: 5000 }),
-      );
-      this.apply(settingsResponseSchema.parse(response), false);
-      this.loadFailed.set(false);
-    } catch {
-      this.loadFailed.set(true);
-      this.themeService.apply(this.current().theme);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  save(settings: Settings): Promise<void> {
-    this.saveFailed.set(false);
-    this.themeService.apply(settings.theme);
-    this.pending = settings;
-    this.writing ??= this.savePending();
-    return this.writing;
-  }
-
-  private async savePending(): Promise<void> {
-    this.busy.set(true);
-    let confirmed: SettingsResponse | undefined;
-    try {
-      // Only the latest selection needs to follow an in-flight write.
-      while (this.pending) {
-        const next = this.pending;
-        this.pending = undefined;
-        try {
-          const response = await firstValueFrom(
-            this.http.put<unknown>(settingsPath, next, { timeout: 5000 }),
-          );
-          confirmed = settingsResponseSchema.parse(response);
-        } catch {
-          if (!this.pending) this.saveFailed.set(true);
-        }
-      }
-
-      if (confirmed) {
-        this.apply(confirmed, true);
-      } else {
+  load(): Observable<SettingsResponse> {
+    return defer(() => {
+      this.busy.set(true);
+      return this.http.get<unknown>(settingsPath, { timeout: 5000 });
+    }).pipe(
+      map((value) => settingsResponseSchema.parse(value)),
+      tap((response) => {
+        this.loadFailed.set(false);
+        this.apply(response, false);
+      }),
+      catchError(() => {
+        this.loadFailed.set(true);
         this.themeService.apply(this.current().theme);
-      }
-    } finally {
-      this.writing = undefined;
-      this.busy.set(false);
+        return EMPTY;
+      }),
+      finalize(() => this.busy.set(false)),
+    );
+  }
+
+  preview(theme: Settings['theme']): void {
+    this.busy.set(true);
+    this.saveFailed.set(false);
+    this.themeService.apply(theme);
+  }
+
+  save(settings: Settings): Observable<SettingsResponse> {
+    return this.http.put<unknown>(settingsPath, settings, { timeout: 5000 }).pipe(
+      map((value) => settingsResponseSchema.parse(value)),
+      tap((response) => {
+        this.confirmed = response;
+      }),
+    );
+  }
+
+  finishSave(failed: boolean): void {
+    this.busy.set(false);
+    this.saveFailed.set(failed);
+    if (this.confirmed) {
+      this.apply(this.confirmed, true);
+    } else {
+      this.themeService.apply(this.current().theme);
     }
   }
 
   private apply(response: SettingsResponse, reopen: boolean): void {
     const { language, theme, resolvedLanguage } = response;
+    this.confirmed = response;
     this.current.set({ language, theme });
 
     this.themeService.apply(theme);

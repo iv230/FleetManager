@@ -74,6 +74,11 @@ import destructif ; - absence de modification partielle en cas d'erreur
 -   En revue, vérifier que les pseudo-modules sont directement sous
     `app/` et que les écrans et composants sont regroupés respectivement
     sous `pages/` et `components/`.
+-   Vérifier que les méthodes HTTP du frontend renvoient des
+    `Observable` RxJS de la réponse validée. Aucune requête ne doit
+    partir avant l’abonnement du composant ou de l’initialiseur Angular.
+    Vérifier la libération des abonnements à la destruction du composant
+    et l’absence de conversion en `Promise`.
 -   Vérifier que les services injectés sont privés et que les templates
     et liaisons `host` ne les référencent jamais. Tester le résultat
     d’une action depuis la vue et la mise à jour des données affichées

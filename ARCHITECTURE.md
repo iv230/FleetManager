@@ -69,7 +69,9 @@ Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
 suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. Le troisième onglet charge `/hello-world` à la demande.
+vers `/view`. Les deux pages légères font partie du chargement initial.
+Le troisième onglet utilise `loadComponent` pour charger la démonstration
+temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec
@@ -78,12 +80,16 @@ accessible sans voile. Chaque sélection de l’utilisateur déclenche
 l’enregistrement du formulaire valide. L’ouverture du panneau et la
 réinitialisation des contrôles ne déclenchent aucune écriture.
 
-`SettingsService` charge les préférences avant le démarrage d’Angular.
-Il applique immédiatement le thème via `ThemeService`, qui définit
+Au démarrage, la fonction passée à `provideAppInitializer` renvoie le flux de
+`SettingsService.load()` à Angular, qui attend sa fin avant d’afficher
+la page. Le service applique le thème via `ThemeService`, qui définit
 `color-scheme` sur la racine du document pour inclure les menus et les
-dialogues. Pendant une écriture, le service conserve la dernière
-sélection pour la requête suivante. Une réponse intermédiaire ne doit
-ni rétablir un ancien thème ni provoquer un changement de langue.
+dialogues. `SettingsPopover` écoute `form.valueChanges` et applique le
+thème immédiatement. Il sérialise les écritures avec `concatMap` et
+ignore les sélections intermédiaires en attente. Le service conserve
+la dernière réponse confirmée pour pouvoir restaurer les préférences.
+Une réponse intermédiaire ne doit ni rétablir un ancien thème ni
+provoquer un changement de langue.
 En cas d’échec de la dernière écriture, le thème et le formulaire
 retrouvent les dernières valeurs confirmées par le backend.
 
@@ -96,9 +102,13 @@ la fonctionnalité se trouvent dans son dossier `services/`.
 
 **Tous les appels HTTP du frontend passent par des services Angular.**
 Le service choisit l’URL, effectue la requête et valide la réponse avec
-le contrat partagé. Le composant présente l’état et transmet les actions
-de l’utilisateur. Il n’utilise directement ni `HttpClient`, ni
-`httpResource`, ni `fetch`.
+le contrat partagé. Il renvoie un `Observable<T>` RxJS de la réponse.
+Le composant s’abonne avec `takeUntilDestroyed`. Les deux peuvent
+composer les opérations avec `pipe()`. Le service ne s’abonne pas et
+aucune requête HTTP du frontend ne passe par une `Promise`.
+Le composant présente l’état et transmet les actions de
+l’utilisateur. Il n’utilise directement ni `HttpClient`, ni `httpResource`,
+ni `fetch`.
 
 Les services injectés restent privés. Le template et les liaisons
 `host` lisent les signaux du composant et appellent ses méthodes.
@@ -108,8 +118,8 @@ l’état. Les actions de l’utilisateur passent par le composant, qui
 délègue les opérations au service.
 
 Dans le prototype, la page `HelloWorld` fournit `HelloWorldService` à
-son échelle. La ressource HTTP suit le cycle de vie de l’écran et reste
-privée dans le service. La page relaie les signaux `message`, `isLoading`
+son échelle. La page s’abonne au flux de `load()` à l’ouverture et
+lors d’un rafraîchissement. Elle relaie les signaux `message`, `isLoading`
 et `hasError`. Son bouton appelle la méthode `reload()` de la page.
 Le service `ThemeService` est partagé à l’échelle de l’application.
 
@@ -120,8 +130,9 @@ la mise à jour du contrôle. Elle conserve au maximum quatre lettres de
 A à Z et les passe en majuscules. Le champ reste obligatoire et utilise
 le motif du contrat partagé. Le composant traite
 `ngSubmit` et transmet les valeurs valides à son service privé
-`IcaoTestService`. Le service enchaîne l’écriture et la relecture.
-Le composant relaie les signaux de lecture `state` et `isBusy`.
+`IcaoTestService`. Le service enchaîne l’écriture et la relecture avec
+`switchMap` et renvoie la réponse de la relecture. Le composant
+s’abonne et relaie les signaux de lecture `state` et `isBusy`.
 La valeur saisie et le résultat lu restent indépendants.
 
 | Élément | Emplacement dans `apps/frontend/src/app/` |

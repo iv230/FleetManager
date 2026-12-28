@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { settingsPath } from '@fleet-manager/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -16,6 +17,7 @@ describe('SettingsPopover', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
+      imports: [MatIconTestingModule],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(App);
@@ -50,11 +52,6 @@ describe('SettingsPopover', () => {
     TestBed.tick();
   }
 
-  async function settle(): Promise<void> {
-    await expect.poll(() => service.isBusy()).toBe(false);
-    await fixture.whenStable();
-  }
-
   it('opens a non-modal panel and restores focus on Escape', async () => {
     await open();
     expect(document.querySelector('[aria-modal="true"]')).toBeNull();
@@ -81,10 +78,10 @@ describe('SettingsPopover', () => {
   });
 
   it('applies the theme immediately and keeps the panel open after saving', async () => {
-    const loading = service.load();
+    service.load().subscribe();
     http.expectOne(settingsPath).flush(settings);
-    await loading;
     await open();
+    expect(document.querySelectorAll('[role="dialog"] form mat-select')).toHaveLength(2);
     expect(document.querySelector('[role="dialog"] button')).toBeNull();
     expect(document.documentElement.style.colorScheme).toBe('dark');
 
@@ -93,7 +90,7 @@ describe('SettingsPopover', () => {
     const save = http.expectOne({ method: 'PUT', url: settingsPath });
     expect(save.request.body).toEqual({ theme: 'light', language: 'auto' });
     save.flush({ ...settings, theme: 'light' });
-    await settle();
+    TestBed.tick();
     expect(service.settings().theme).toBe('light');
     expect(gear.getAttribute('aria-expanded')).toBe('true');
     document.body.click();
@@ -112,12 +109,11 @@ describe('SettingsPopover', () => {
     expect(document.documentElement.style.colorScheme).toBe('light');
 
     first.flush(settings);
-    await Promise.resolve();
     const last = http.expectOne({ method: 'PUT', url: settingsPath });
     expect(last.request.body).toEqual({ theme: 'light', language: 'en' });
     expect(document.documentElement.style.colorScheme).toBe('light');
     last.flush({ ...settings, theme: 'light', language: 'en' });
-    await settle();
+    TestBed.tick();
     expect(service.settings()).toEqual({ theme: 'light', language: 'en' });
     expect(service.isBusy()).toBe(false);
   });
@@ -128,11 +124,10 @@ describe('SettingsPopover', () => {
     const first = http.expectOne(settingsPath);
     select(0, 'Light');
     first.flush(null, { status: 500, statusText: 'Error' });
-    await Promise.resolve();
     const last = http.expectOne(settingsPath);
     expect(last.request.body).toEqual({ theme: 'light', language: 'auto' });
     last.flush({ ...settings, theme: 'light' });
-    await settle();
+    TestBed.tick();
     expect(service.settings().theme).toBe('light');
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
@@ -143,9 +138,8 @@ describe('SettingsPopover', () => {
     const first = http.expectOne(settingsPath);
     select(0, 'Dark');
     first.flush({ ...settings, language: 'en', theme: 'system' });
-    await Promise.resolve();
     http.expectOne(settingsPath).flush(null, { status: 500, statusText: 'Error' });
-    await settle();
+    TestBed.tick();
     expect(service.settings()).toEqual({ theme: 'system', language: 'en' });
     expect(document.documentElement.style.colorScheme).toBe('light dark');
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Could not save');
@@ -155,10 +149,10 @@ describe('SettingsPopover', () => {
     await open();
     select(0, 'Dark');
     http.expectOne(settingsPath).flush(settings);
-    await settle();
+    TestBed.tick();
     select(0, 'Light');
     http.expectOne(settingsPath).flush('secret', { status: 500, statusText: 'Error' });
-    await settle();
+    TestBed.tick();
     expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(document.querySelector('[role="combobox"]')?.textContent).toContain('Dark');
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Could not save');
@@ -168,20 +162,19 @@ describe('SettingsPopover', () => {
     const next = http.expectOne(settingsPath);
     expect(next.request.body).toEqual({ theme: 'dark', language: 'en' });
     next.flush({ ...settings, language: 'en' });
-    await settle();
+    TestBed.tick();
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('offers a retry instead of overwriting unreadable settings', async () => {
-    const load = service.load();
+    service.load().subscribe();
     http.expectOne(settingsPath).flush({ theme: 'unknown' });
-    await load;
     await open();
     expect(document.querySelector('[role="combobox"]')).toBeNull();
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
     document.querySelector<HTMLButtonElement>('[role="dialog"] button')?.click();
     http.expectOne({ method: 'GET', url: settingsPath }).flush(settings);
-    await settle();
+    TestBed.tick();
     expect(document.querySelectorAll('[role="combobox"]')).toHaveLength(2);
     http.expectNone(settingsPath);
   });

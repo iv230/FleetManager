@@ -53,7 +53,26 @@ pour le travail délégué à un agent IA.
     ajouter de traduction dynamique runtime.
 -   Tester les changements visuels dans les deux thèmes.
 
+### Requêtes HTTP et RxJS
+
+Chaque méthode d’accès à l’API renvoie un `Observable<T>` qui émet la
+réponse validée. Le service peut utiliser `pipe()` pour valider la réponse,
+enchaîner des requêtes ou mettre à jour ses signaux. Le composant
+s’abonne et lie la durée de vie du flux à la sienne avec
+`takeUntilDestroyed`. Il peut lui aussi utiliser `pipe()`. Placer la
+gestion de la destruction après les opérateurs qui ouvrent d’autres flux.
+
+Ne pas appeler `subscribe()` dans un service HTTP. Ne pas utiliser
+`Promise`, `async/await`, `firstValueFrom` ou `lastValueFrom` pour
+ces échanges. Au démarrage, retourner directement le flux à
+`provideAppInitializer`. Angular s’y abonne et attend sa fin.
+
 ### Formulaires réactifs
+
+Regrouper les champs dans un élément `<form [formGroup]="form">`.
+Pour une sauvegarde automatique, écouter `valueChanges` sur le groupe
+et vérifier sa validité. Utiliser `{ emitEvent: false }` lors d’une
+restauration pour éviter une nouvelle écriture.
 
 Injecter `FormBuilder` dans un champ privé `fb`. Dans `fb.group()`,
 déclarer chaque contrôle explicitement avec `this.fb.control()`.
@@ -74,8 +93,9 @@ les autres conditions de désactivation, par exemple une requête en cours.
 Réutiliser la même condition dans le gestionnaire de soumission pour
 couvrir aussi la touche Entrée et les soumissions programmatiques.
 
-Traiter `ngSubmit` dans le composant. Séparer par une ligne vide les
-gardes, la validation et la transmission au service. Un exemple de saisie
+Pour une validation explicite, traiter `ngSubmit` dans le composant.
+Séparer par une ligne vide les gardes, la validation et la transmission
+au service. Un exemple de saisie
 peut apparaître dans le champ vide au focus avec un `placeholder` traduit.
 Conserver un libellé et des messages de validation explicites.
 
@@ -92,11 +112,13 @@ rafraîchissement, à titre illustratif.
 
 ```ts
 export class AirframeList {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly airframeService = inject(AirframeService);
+
   protected readonly airframes = this.airframeService.airframes;
 
   protected reload(): void {
-    this.airframeService.reload();
+    this.airframeService.reload().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 }
 ```

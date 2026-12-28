@@ -24,6 +24,12 @@ describe('HelloWorld', () => {
 
   afterEach(() => http.verify());
 
+  it('cancels the greeting request when the page is destroyed', () => {
+    const pending = http.expectOne('/api/hello');
+    fixture.destroy();
+    expect(pending.cancelled).toBe(true);
+  });
+
   it('displays the actual API response after loading', async () => {
     expect(root.textContent).toContain('Connecting');
     http.expectOne({ method: 'GET', url: '/api/hello' }).flush({ message: 'Test greeting' });

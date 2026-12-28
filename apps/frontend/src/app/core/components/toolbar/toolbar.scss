@@ -6,20 +6,12 @@ mat-toolbar {
 }
 
 nav {
-  margin-inline-start: 20px;
   @include mat.tabs-overrides(
     (
       divider-height: 0,
+      container-height: var(--mat-toolbar-standard-height, 64px),
     )
   );
-
-  @media (min-width: 681px) {
-    @include mat.tabs-overrides(
-      (
-        container-height: var(--mat-toolbar-standard-height, 64px),
-      )
-    );
-  }
 }
 
 button {
@@ -35,10 +27,14 @@ button {
   }
 
   nav {
+    @include mat.tabs-overrides(
+      (
+        container-height: 48px,
+      )
+    );
     order: 1;
     width: 100%;
     min-width: 0;
-    margin: 0;
   }
 }
 

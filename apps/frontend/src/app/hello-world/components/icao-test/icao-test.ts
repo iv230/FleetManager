@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -24,6 +25,7 @@ import { IcaoTestService } from '../../services/icao-test.service';
   styleUrl: './icao-test.scss',
 })
 export class IcaoTest {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly icaoTestService = inject(IcaoTestService);
 
@@ -33,6 +35,10 @@ export class IcaoTest {
 
   protected readonly state = this.icaoTestService.state;
   protected readonly isBusy = this.icaoTestService.isBusy;
+
+  constructor() {
+    this.icaoTestService.load().pipe(takeUntilDestroyed()).subscribe();
+  }
 
   protected isCodeMissing(): boolean {
     return this.form.controls.icaoCode.hasError('required');
@@ -48,6 +54,9 @@ export class IcaoTest {
       return;
     }
 
-    this.icaoTestService.save(this.form.getRawValue());
+    this.icaoTestService
+      .save(this.form.getRawValue())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 }
