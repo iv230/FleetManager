@@ -1,7 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { settingsPath } from '@fleet-manager/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,7 +16,6 @@ describe('SettingsPopover', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [MatIconTestingModule],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(App);

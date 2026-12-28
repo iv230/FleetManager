@@ -21,8 +21,7 @@
             "browser": "src/main.ts",
             "polyfills": ["@angular/localize/init"],
             "tsConfig": "tsconfig.app.json",
-            "assets": [{ "glob": "**/*", "input": "src/assets", "output": "assets" }],
-            "styles": ["src/styles.scss"],
+            "styles": ["node_modules/material-icons/iconfont/filled.css", "src/styles.scss"],
             "i18nMissingTranslation": "error"
           },
           "configurations": {

@@ -1,7 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
@@ -15,7 +14,7 @@ describe('Application navigation', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [App, MatIconTestingModule],
+      imports: [App],
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(App);
