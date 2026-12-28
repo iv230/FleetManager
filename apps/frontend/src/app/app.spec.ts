@@ -28,6 +28,10 @@ describe('Application navigation', () => {
 
   it('starts on View and navigates to Edit through the second tab without loading the demo', async () => {
     await router.navigateByUrl('/');
+    TestBed.tick();
+    for (const resource of ['airlines', 'networks', 'routes']) {
+      http.expectOne(`/api/${resource}`).flush([]);
+    }
     await fixture.whenStable();
     const tabs = root.querySelectorAll<HTMLAnchorElement>('nav a');
     expect(Array.from(tabs, (link) => link.textContent?.trim())).toEqual([
@@ -60,6 +64,10 @@ describe('Application navigation', () => {
     expect(root.querySelector('main h1')?.textContent).toBe('Test greeting');
 
     await router.navigateByUrl('/unknown');
+    TestBed.tick();
+    for (const resource of ['airlines', 'networks', 'routes']) {
+      http.expectOne(`/api/${resource}`).flush([]);
+    }
     await fixture.whenStable();
     expect(router.url).toBe('/view');
     expect(root.querySelector('main h1')?.textContent).toBe('View');

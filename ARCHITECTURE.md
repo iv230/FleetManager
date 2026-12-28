@@ -69,10 +69,37 @@ Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
 suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. La page de consultation fait partie du chargement initial.
-La page d’édition est chargée à la demande avec `loadComponent`.
+vers `/view`. Les pages de consultation et d’édition sont chargées à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
+
+À chaque ouverture, `View` lit les compagnies, les réseaux et les routes en parallèle
+avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
+à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
+filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
+sans requête supplémentaire. La sélection reste locale à la page.
+
+Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
+Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
+dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_code`
+correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est
+un tableau contenant le nom (`name`) puis la commune (`municipality`) si celle-ci est
+renseignée et absente du nom, sans distinction de casse. Formater avec Prettier.
+La ressource est livrée avec la page de consultation. Elle ne modifie ni les données
+utilisateur ni leur validation et ne nécessite aucune requête externe.
+
+Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
+aux noms proposés par le formulaire. Ce sont des suggestions hors ligne,
+sans incidence sur les contrôles du backend, les imports ou les données déjà enregistrées.
+
+- `airline-names.json` reprend les libellés anglais de [Wikidata, P230](https://www.wikidata.org/wiki/Property:P230)
+  sans date de dissolution (P576). Seuls les codes de trois lettres avec un seul
+  libellé distinct sont retenus. Les [codes d’Aviation Shop](https://github.com/AviationShop/airline-codes)
+  complètent les entrées absentes ou ambiguës.
+- `aircraft-names.json` associe les colonnes `ICAO_Code` et `Model_FAA` de la
+  [base FAA d’octobre 2024](https://www.faa.gov/airports/engineering/aircraft_char_database).
+  Les [libellés d’Aviation Shop](https://github.com/AviationShop/aircraft-type-designators)
+  sont prioritaires lorsqu’ils existent. Le code A306 désigne la famille Airbus A300-600.
 
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec

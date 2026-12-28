@@ -17,6 +17,12 @@ Le port peut changer au redémarrage de l’application Windows.
    Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
    identifiant de paire modifiables. Une seule validation enregistre les deux vols.
 
+Dans les formulaires **Compagnies** et **Types d’avions**, un code ICAO connu
+propose un nom modifiable. Vous pouvez aussi rechercher par nom ou code dans
+le champ **Nom** et choisir une suggestion pour remplir les deux champs.
+Les suggestions sont disponibles hors ligne. Un code absent du répertoire reste
+utilisable avec un nom saisi à la main. Les imports conservent leurs propres noms.
+
 Chaque tableau affiche 20 lignes par défaut. Le sélecteur permet de choisir
 10, 20, 50 ou 100 lignes. La recherche porte sur les colonnes affichées
 de toutes les pages du volet, sans distinction de casse ni d’accents.
@@ -43,7 +49,25 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Cette page affiche pour l’instant son titre.
+L’application s’ouvre sur **Consultation** (`View`). Choisissez la compagnie, le réseau puis la route.
+Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
+Sans filtre, les vols entre deux escales restent disponibles.
+
+Dans **Route**, recherchez un numéro de vol, un code ICAO, le nom d’un aéroport ou sa ville.
+Les termes peuvent être combinés sans tenir compte des majuscules ni des accents.
+Par exemple, `nice heathrow` affiche les vols entre les deux aéroports dans les deux sens.
+Sélectionnez une proposition au clic ou au clavier. **Aléatoire** tient compte de la recherche.
+Les noms proviennent d’un extrait local du [répertoire OurAirports](https://ourairports.com/data/).
+Un code absent de cet extrait reste utilisable et s’affiche seul.
+
+**Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
+Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
+celle d’arrivée si elle existe. La sélection replie le panneau et affiche la fiche du vol.
+Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
+affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
+Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
+pour repartir de zéro. Le bouton SimBrief est désactivé dans cette version.
+
 L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 

@@ -1,0 +1,60 @@
+@let flight = item();
+<article aria-live="polite">
+  <header>
+    <div class="flight">
+      <span i18n="@@view.flight">Flight</span>
+      <strong>{{ flight.route.flightNumber }}</strong>
+    </div>
+    <div class="company">
+      <strong>{{ flight.airline.icaoCode }}</strong>
+      · {{ flight.airline.name }}
+      <span>{{ flight.network.name }}</span>
+    </div>
+  </header>
+  <div class="sector">
+    <div>
+      <span i18n="@@view.departure">Departure</span>
+      <b>{{ flight.route.departureIcao }}</b>
+      <small>{{ flight.departureName }}</small>
+    </div>
+    <div class="path">
+      <svg viewBox="0 0 300 80" aria-hidden="true">
+        <path
+          d="M8 70 Q150 -22 292 70"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-dasharray="5 5"
+        />
+        <circle cx="8" cy="70" r="6" fill="currentColor" />
+        <circle cx="292" cy="70" r="6" fill="currentColor" />
+      </svg>
+      <mat-icon>flight</mat-icon>
+    </div>
+    <div>
+      <span i18n="@@view.arrival">Arrival</span>
+      <b>{{ flight.route.arrivalIcao }}</b>
+      <small>{{ flight.arrivalName }}</small>
+    </div>
+  </div>
+  <footer>
+    @if (canSwap()) {
+      <button
+        matIconButton
+        type="button"
+        [attr.aria-label]="swapLabel"
+        [matTooltip]="swapLabel"
+        (click)="swap.emit()"
+      >
+        <mat-icon>swap_horiz</mat-icon>
+      </button>
+    }
+    @if (base()) {
+      <div>
+        <span i18n="@@view.selectedBase">Base</span>
+        <strong>{{ base() }}</strong>
+      </div>
+    }
+    <button matButton="outlined" disabled type="button">SimBrief</button>
+  </footer>
+</article>

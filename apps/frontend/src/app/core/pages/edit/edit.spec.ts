@@ -70,6 +70,56 @@ describe('Catalog editing', () => {
     expect(root.textContent).toContain('Transavia');
   });
 
+  it('follows the airline code until the suggested name is customized', async () => {
+    const { inputs, submit } = await open('.tools button');
+    const code = inputs.item(0);
+    const name = inputs.item(1);
+
+    fill(code, 'tvf');
+    await fixture.whenStable();
+    expect(name.value).toBe('Transavia France');
+    fill(code, 'zzz');
+    await fixture.whenStable();
+    expect(name.value).toBe('');
+    expect(submit.disabled).toBe(true);
+    fill(code, 'ccm');
+    await fixture.whenStable();
+    expect(name.value).toBe('Air Corsica');
+    fill(name, 'My virtual airline');
+    fill(code, 'bcs');
+    await fixture.whenStable();
+    expect(name.value).toBe('My virtual airline');
+  });
+
+  it('fills both aircraft fields from a name and submits the actual name', async () => {
+    root.querySelectorAll<HTMLElement>('mat-expansion-panel-header').item(1).click();
+    await fixture.whenStable();
+    const { inputs, submit } = await open('mat-expansion-panel:nth-of-type(2) .tools button');
+    const code = inputs.item(0);
+    const name = inputs.item(1);
+
+    fill(code, 'a306');
+    await fixture.whenStable();
+    expect(name.value).toBe('Airbus A300-600');
+    name.focus();
+    fill(name, 'airbus 350-900');
+    await fixture.whenStable();
+    const panel = document.getElementById(name.getAttribute('aria-controls') ?? '');
+    const option = panel?.querySelector<HTMLElement>('mat-option');
+
+    expect(option?.textContent).toContain('A359');
+    option?.click();
+    await fixture.whenStable();
+    expect(code.value).toBe('A359');
+    expect(name.value).toBe('Airbus A350-900');
+    submit.click();
+    const post = http.expectOne({ method: 'POST', url: '/api/aircraft-types' });
+    expect(post.request.body).toEqual({ icaoCode: 'A359', name: 'Airbus A350-900' });
+    post.flush({ id: 'a359', ...post.request.body }, { status: 201, statusText: 'Created' });
+    await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
+    http.expectOne('/api/aircraft-types').flush([]);
+  });
+
   it('pre-fills edits and keeps the dialog open on a conflict', async () => {
     const { modal, inputs, submit } = await open('[aria-label^="Edit AFR"]');
     expect(inputs.item(0).value).toBe('AFR');

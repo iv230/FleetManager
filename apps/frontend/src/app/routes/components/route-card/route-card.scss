@@ -1,0 +1,147 @@
+@use '@angular/material' as mat;
+
+article {
+  container-type: inline-size;
+  margin-top: 20px;
+  padding: clamp(16px, 4vw, 36px);
+  border-radius: var(--mat-sys-corner-large);
+  border: 1px solid #33495f;
+  background:
+    radial-gradient(ellipse at 50% 120%, #154861, transparent 70%),
+    radial-gradient(#8fc9fa20 1px, transparent 1px) center / 18px 18px,
+    #0b182a;
+  color: #f3f8ff;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+header,
+footer,
+.sector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+header,
+footer {
+  flex-wrap: wrap;
+  border-color: #9dcff73d;
+  border-style: solid;
+}
+
+header {
+  padding-bottom: 20px;
+  border-width: 0 0 1px;
+
+  .flight strong {
+    display: block;
+    font-size: clamp(26px, 4cqw, 36px);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    color: #76e3ef;
+  }
+
+  .company {
+    margin-left: auto;
+    text-align: right;
+
+    span {
+      display: block;
+    }
+  }
+}
+
+span {
+  color: #b6cce2;
+  font: var(--mat-sys-label-large);
+}
+
+.sector {
+  padding: clamp(32px, 8cqw, 72px) 0;
+  text-align: center;
+  gap: 2cqw;
+  align-items: flex-start;
+
+  > div:not(.path) {
+    width: 30%;
+  }
+
+  small {
+    display: block;
+    color: #b6cce2;
+    font-size: clamp(12px, 2cqw, 16px);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  span {
+    text-transform: uppercase;
+    font-size: clamp(10px, 2cqw, 13px);
+    letter-spacing: 0.14em;
+  }
+
+  b {
+    display: block;
+    font:
+      600 9cqw/1.2 'Segoe UI',
+      sans-serif;
+    letter-spacing: 0.02em;
+  }
+}
+
+.path {
+  flex: 1;
+  margin-top: 20px;
+  position: relative;
+  color: #76e3ef;
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  mat-icon {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
+    font-size: clamp(20px, 5cqw, 44px);
+    width: 1em;
+    height: 1em;
+    color: white;
+    filter: drop-shadow(0 0 8px #52d8ff99);
+  }
+}
+
+footer {
+  padding-top: 20px;
+  border-width: 1px 0 0;
+  justify-content: flex-start;
+  column-gap: 5cqw;
+
+  strong {
+    display: block;
+    letter-spacing: 0.06em;
+  }
+
+  button[matIconButton] {
+    background: #76e3ef1a;
+    @include mat.icon-button-overrides(
+      (
+        icon-color: #76e3ef,
+      )
+    );
+  }
+
+  button[matButton] {
+    margin-left: auto;
+    @include mat.button-overrides(
+      (
+        outlined-disabled-label-text-color: #a4b8cb,
+        outlined-disabled-outline-color: #57778d,
+      )
+    );
+  }
+}
