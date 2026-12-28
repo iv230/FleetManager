@@ -3,24 +3,28 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { View } from './view';
+import { Dispatch } from './dispatch';
 
 describe('Route selection', () => {
-  let fixture: ComponentFixture<View>;
+  let fixture: ComponentFixture<Dispatch>;
   let http: HttpTestingController;
   let root: HTMLElement;
 
   beforeEach(() => {
+    localStorage.removeItem('fleet-manager.dispatch');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
-    fixture = TestBed.createComponent(View);
+    fixture = TestBed.createComponent(Dispatch);
     root = fixture.nativeElement;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    localStorage.removeItem('fleet-manager.dispatch');
+    http.verify();
+  });
 
   async function load(fleetError = false) {
     http.expectOne('/api/aircraft-types').flush([
@@ -119,6 +123,133 @@ describe('Route selection', () => {
     option.click();
     await fixture.whenStable();
   }
+
+  async function reopen(fleetError = false) {
+    fixture.destroy();
+    fixture = TestBed.createComponent(Dispatch);
+    root = fixture.nativeElement;
+    fixture.detectChanges();
+    await load(fleetError);
+  }
+
+  it('restores a flight, base, aircraft and panel state and forgets them on reset', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    await choose('base', 'FMEE');
+    await choose('route', '013');
+    await choose('airframeId', 'F-LONG');
+    const before = dispatch().href;
+
+    await reopen();
+    expect(dispatch().href).toBe(before);
+    expect(root.querySelector('footer strong')?.textContent).toBe('FMEE');
+    expect(root.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    expect(root.querySelector('[formControlName=airframeId]')?.textContent).toContain('F-LONG');
+    await click('mat-expansion-panel-header');
+    await reopen();
+    expect(root.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    await click('.actions button:first-child');
+    await reopen();
+    expect(root.querySelector('article')).toBeNull();
+    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
+    expect(localStorage.getItem('fleet-manager.dispatch')).toBeNull();
+  });
+
+  it('keeps partial filters and free text distinct from a selected route', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await reopen();
+    await choose('network', 'Regional');
+    const input = root.querySelector<HTMLInputElement>('input[formControlName=route]');
+    if (!input) throw new Error('Missing airport search');
+
+    input.value = 'paris nice';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    await reopen();
+    expect(root.querySelector<HTMLInputElement>('input[formControlName=route]')?.value).toBe(
+      'paris nice',
+    );
+    expect(root.querySelector('article')).toBeNull();
+    await click('.actions button:last-child');
+    await reopen();
+    expect(dispatch().searchParams.get('fltnum')).toBe('012');
+  });
+
+  it('retains the return flight but drops an unavailable aircraft', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    await choose('route', '013');
+    await choose('airframeId', 'F-LONG');
+    await reopen(true);
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+    await reopen();
+    expect(dispatch().searchParams.get('reg')).toBe('F-LONG');
+    await click('article button');
+    await reopen();
+    expect(dispatch().searchParams.get('fltnum')).toBe('009X');
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+  });
+
+  it('revalidates aircraft restrictions and removed routes against the latest catalog', async () => {
+    const saved = {
+      airline: 'afr',
+      network: 'short',
+      base: 'FMEE',
+      routeId: 'return',
+      airframeId: 'b',
+      query: '',
+      expanded: false,
+    };
+    localStorage.setItem('fleet-manager.dispatch', JSON.stringify(saved));
+    await load();
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+    expect(dispatch().searchParams.get('fltnum')).toBe('009X');
+
+    localStorage.setItem(
+      'fleet-manager.dispatch',
+      JSON.stringify({ ...saved, routeId: 'deleted' }),
+    );
+    await reopen();
+    expect(root.querySelector('article')).toBeNull();
+    expect(root.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    expect(root.querySelector('[formControlName=base]')?.textContent).toContain('FMEE');
+    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(false);
+  });
+
+  it('saves the last change when a reload starts before the next render', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    const input = root.querySelector<HTMLInputElement>('input[formControlName=route]');
+    if (!input) throw new Error('Missing airport search');
+
+    input.value = 'heathrow';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    window.dispatchEvent(new Event('pagehide'));
+    await reopen();
+    expect(root.querySelector<HTMLInputElement>('input[formControlName=route]')?.value).toBe(
+      'heathrow',
+    );
+  });
+
+  it('ignores malformed local state', async () => {
+    localStorage.setItem('fleet-manager.dispatch', '{');
+    await load();
+    await choose('airline', 'BCS');
+    await choose('network', 'Freight');
+    await choose('route', 'EGLL');
+    await reopen();
+    expect(root.querySelector('article')?.textContent).toContain('BCS42');
+  });
 
   it('filters by both airport names, city, ICAO and flight without selecting free text', async () => {
     await load();

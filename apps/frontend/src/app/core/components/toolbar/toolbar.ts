@@ -30,7 +30,7 @@ export class Toolbar {
 
   readonly panel = input.required<MatTabNavPanel>();
 
-  protected readonly viewActive = isActive('/view', this.router);
+  protected readonly dispatchActive = isActive('/dispatch', this.router);
   protected readonly editActive = isActive('/edit', this.router);
   protected readonly helloActive = isActive('/hello-world', this.router);
 

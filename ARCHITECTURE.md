@@ -67,17 +67,27 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
-suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
-deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. Les pages de consultation et d’édition sont chargées à la demande avec `loadComponent`.
+suivent l’état du routeur. Les chemins `/dispatch` et `/edit` affichent les
+deux écrans parents. Le chemin vide, l’ancien chemin `/view` et les chemins inconnus
+redirigent vers `/dispatch`. Les pages Dispatch et Édition sont chargées à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
-À chaque ouverture, `View` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
+À chaque ouverture, `Dispatch` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
 avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
 à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
 filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
-sans requête supplémentaire. La sélection reste locale à la page.
+sans requête supplémentaire. La page enregistre les identifiants de compagnie, réseau,
+route et avion, le code de base, la recherche libre et l’état du volet dans
+`localStorage` sous la clé `fleet-manager.dispatch`. Les versions compilées
+française et anglaise partagent cette origine. Comme pour les volets d’Édition,
+la mémoire est limitée à cette origine, qui peut changer au redémarrage de Tauri.
+
+La restauration attend le chargement du catalogue. Elle valide chaque filtre
+dans l’ordre et retrouve le secteur parmi les candidats actuels. La page
+recalcule les avions compatibles et le lien SimBrief. Elle ne stocke ni copie
+du catalogue ni URL. Si le stockage est inaccessible, le formulaire reste
+utilisable. La réinitialisation supprime la clé.
 
 Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
 Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
@@ -85,7 +95,7 @@ dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_co
 correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est
 un tableau contenant le nom (`name`) puis la commune (`municipality`) si celle-ci est
 renseignée et absente du nom, sans distinction de casse. Formater avec Prettier.
-La ressource est livrée avec la page de consultation. Elle ne modifie ni les données
+La ressource est livrée avec la page Dispatch. Elle ne modifie ni les données
 utilisateur ni leur validation et ne nécessite aucune requête externe.
 
 Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
@@ -167,7 +177,7 @@ La valeur saisie et le résultat lu restent indépendants.
 | --- | --- |
 | Composant racine | `app.ts` et fichiers associés |
 | Routes Angular | `app.routes.ts` |
-| Consultation et édition | `core/pages/view/` et `core/pages/edit/` |
+| Dispatch et édition | `core/pages/dispatch/` et `core/pages/edit/` |
 | Paramètres | `core/components/settings-popover/` |
 | Préférences | `core/services/settings.service.ts` |
 | Barre d’outils | `core/components/toolbar/` |
@@ -520,8 +530,9 @@ de cette démo.
 
 ### SimBrief
 
-Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol et la
-flotte de `View`. Si le chargement des avions ou des types échoue, l’utilisateur
+Le composant Angular `simbrief/components/dispatch-panel` reçoit de `Dispatch` le vol, la liste
+des avions compatibles, l’état de chargement de la flotte et l’identifiant
+de l’avion choisi. Il remonte les changements de sélection à la page. Si le chargement des avions ou des types échoue, l’utilisateur
 peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
 filtre la flotte sans dépendre de SimBrief.
 

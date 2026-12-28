@@ -3,32 +3,35 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
+  linkedSignal,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { AircraftTypeService } from '../../../catalog/services/aircraft-type.service';
 import { AirframeService } from '../../../catalog/services/airframe.service';
-import type { Fleet } from '../../../routes/compatible-aircraft';
+import { compatibleAircraft, type Aircraft, type Fleet } from '../../../routes/compatible-aircraft';
 import { DispatchPanel } from '../../../simbrief/components/dispatch-panel/dispatch-panel';
 import { AirlineService } from '../../../catalog/services/airline.service';
 import { NetworkService } from '../../../catalog/services/network.service';
 import { RouteService } from '../../../catalog/services/route.service';
 import { RouteCard } from '../../../routes/components/route-card/route-card';
+import { readDispatch, saveDispatch } from './dispatch-state';
 import { routeOptions, searchRoutes, type RouteOption } from '../../../routes/route-options';
 
 @Component({
-  selector: 'app-view',
+  selector: 'app-dispatch',
+  host: { '(window:pagehide)': 'remember()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
@@ -42,10 +45,10 @@ import { routeOptions, searchRoutes, type RouteOption } from '../../../routes/ro
     DispatchPanel,
     RouterLink,
   ],
-  templateUrl: './view.html',
-  styleUrl: './view.scss',
+  templateUrl: './dispatch.html',
+  styleUrl: './dispatch.scss',
 })
-export class View {
+export class Dispatch {
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly destroyRef = inject(DestroyRef);
   private readonly airlineService = inject(AirlineService);
@@ -54,7 +57,7 @@ export class View {
   private readonly aircraftTypeService = inject(AircraftTypeService);
   private readonly routeService = inject(RouteService);
 
-  private readonly panel = viewChild.required(MatExpansionPanel);
+  protected readonly expanded = signal(true);
 
   protected readonly form = this.fb.group({
     airline: this.fb.control(''),
@@ -112,6 +115,19 @@ export class View {
     return typeof value === 'object' ? value : undefined;
   });
 
+  protected readonly choices = computed(() => {
+    const fleet = this.fleet();
+    const item = this.selected();
+
+    return fleet && item ? compatibleAircraft(fleet, item.network, item.route) : [];
+  });
+
+  protected readonly airframeId = linkedSignal<Aircraft[], string>({
+    source: this.choices,
+    computation: (choices, previous) =>
+      choices.find((item) => item.airframe.id === previous?.value)?.airframe.id ?? '',
+  });
+
   protected readonly reverseRoute = computed(() => {
     const route = this.selected()?.route;
 
@@ -129,6 +145,24 @@ export class View {
 
   constructor() {
     this.load();
+
+    effect(() => this.remember());
+  }
+
+  protected remember(): void {
+    if (this.status() !== 'ready') return;
+
+    const { airline, network, base, route } = this.filters();
+
+    saveDispatch({
+      airline: airline ?? '',
+      network: network ?? '',
+      base: base ?? '',
+      routeId: this.selected()?.route.id ?? '',
+      query: typeof route === 'string' ? route : '',
+      airframeId: this.airframeId(),
+      expanded: this.expanded(),
+    });
   }
 
   protected load(): void {
@@ -148,10 +182,42 @@ export class View {
         next: ({ airlines, networks, routes, fleet }) => {
           this.fleet.set(fleet);
           this.options.set(routeOptions(airlines, networks, routes));
+          this.restore();
           this.status.set('ready');
         },
         error: () => this.status.set('error'),
       });
+  }
+
+  private restore(): void {
+    const saved = readDispatch();
+
+    if (!saved || !this.options().length) return;
+
+    const controls = this.form.controls;
+    this.setExpanded(saved.expanded || !!saved.routeId);
+
+    if (!this.airlines().some((item) => item.id === saved.airline)) return;
+
+    controls.airline.setValue(saved.airline);
+    this.changeAirline();
+
+    if (!this.networks().some((item) => item.id === saved.network)) return;
+
+    controls.network.setValue(saved.network);
+    this.changeNetwork();
+
+    if (this.bases().includes(saved.base)) controls.base.setValue(saved.base);
+
+    const flight = this.candidates().find((item) => item.route.id === saved.routeId);
+    controls.route.setValue(flight ?? saved.query);
+
+    if (flight) this.setExpanded(saved.expanded);
+    if (
+      flight &&
+      (!this.fleet() || this.choices().some((item) => item.airframe.id === saved.airframeId))
+    )
+      this.chooseAirframe(saved.airframeId);
   }
 
   protected changeAirline(): void {
@@ -173,8 +239,12 @@ export class View {
     return typeof value === 'string' ? value : (value?.label ?? '');
   }
 
-  protected collapse(): void {
-    this.panel().close();
+  protected setExpanded(expanded: boolean): void {
+    this.expanded.set(expanded);
+  }
+
+  protected chooseAirframe(id: string): void {
+    this.airframeId.set(id);
   }
 
   protected swap(): void {
@@ -183,7 +253,7 @@ export class View {
     if (!reverse) return;
 
     this.form.controls.route.setValue(reverse);
-    this.collapse();
+    this.setExpanded(false);
   }
 
   protected randomize(): void {
@@ -202,7 +272,7 @@ export class View {
 
     if (!this.bases().length) this.form.controls.base.disable();
 
-    this.collapse();
+    this.setExpanded(false);
   }
 
   protected reset(): void {
@@ -210,6 +280,6 @@ export class View {
     this.form.controls.network.disable();
     this.form.controls.base.disable();
     this.form.controls.route.disable();
-    this.panel().open();
+    this.setExpanded(true);
   }
 }

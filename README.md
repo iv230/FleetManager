@@ -60,7 +60,7 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Choisissez la compagnie, le réseau puis la route.
+L’application s’ouvre sur **Dispatch** (`/dispatch`). Choisissez la compagnie, le réseau puis la route.
 Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
 Sans filtre, les vols entre deux escales restent disponibles.
 
@@ -78,6 +78,13 @@ Si les deux vols partagent le même identifiant de paire, le bouton d’inversio
 affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
 Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
 pour repartir de zéro.
+
+Dispatch mémorise la compagnie, le réseau, la base, la recherche ou le vol choisi,
+l’avion et l’état du panneau dans le stockage local de l’origine courante.
+Vous pouvez passer par **Édition** ou changer de langue et reprendre votre sélection.
+Au retour, les informations du vol et de l’avion sont relues dans le catalogue.
+Si l’avion n’est plus compatible, le vol reste sélectionné et le choix de l’avion
+redevient libre. **Réinitialiser** efface aussi la sélection mémorisée.
 
 **Préparer le vol dans SimBrief**
 
@@ -119,12 +126,12 @@ message d’erreur apparaît.
   (du navigateur en développement), avec l’anglais en dernier recours.
   Choisir **Français** ou **Anglais** pour forcer une langue.
   Un changement de langue effective recharge l’interface sur le même
-  onglet et rouvre les paramètres. Enregistrer toute saisie en cours
-  avant de changer de langue.
+  onglet et rouvre les paramètres. Enregistrer les modifications en cours dans les
+  formulaires d’Édition avant de changer de langue.
 
 Les préférences sont enregistrées dans `%APPDATA%\FleetManager\settings.json`.
 Pour les vérifier, changer de thème et de langue depuis **Édition**,
-puis fermer et relancer l’application. Elle revient sur **Consultation**
+puis fermer et relancer l’application. Elle revient sur **Dispatch**
 avec les préférences enregistrées. Si le fichier est invalide, le corriger
 ou le déplacer puis choisir **Réessayer** dans les paramètres.
 

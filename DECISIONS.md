@@ -82,7 +82,7 @@ de contrats sans publication externe. Express sert l’API HTTP locale.
 Les imports nommés de `zod/mini` fournissent les contrôles à l’exécution
 et les types TypeScript inférés en limitant le code embarqué dans Angular.
 
-La page **Consultation** s’ouvre par défaut. **Édition** est une route
+La page **Dispatch** s’ouvre par défaut. **Édition** est une route
 distincte. L’onglet **Hello World** reste temporaire. La roue crantée
 ouvre les paramètres sans quitter la page active.
 
