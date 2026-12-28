@@ -57,7 +57,8 @@
           (click)="remove.emit(row)"
           [attr.aria-label]="actionLabel('delete', row)"
         >
-          <mat-icon>delete</mat-icon>
+          <!-- Material Icons delete (U+E872) works even when font ligatures are disabled. -->
+          <mat-icon>&#xe872;</mat-icon>
         </button>
       </td>
     </ng-container>
