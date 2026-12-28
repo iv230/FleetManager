@@ -149,6 +149,19 @@ La valeur saisie et le résultat lu restent indépendants.
 | Formulaire de test ICAO | `hello-world/components/icao-test/` |
 | Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
 
+Les services du [catalogue](CATALOG_API.md) se trouvent dans
+`app/catalog/services/`. Chaque ressource possède un service injectable
+distinct (`AirportService`, `AirlineService`, `AircraftTypeService`,
+`NetworkService`, `AirframeService`, `RouteService`). Leur classe abstraite
+`CatalogService` regroupe `list()`, `get(id)`, `create(input)`,
+`update(id, input)`, `delete(id)`, `exportJson()` et `importJson(value)`.
+
+Chaque abonnement déclenche sa propre requête. Les services ne gardent
+aucune copie du catalogue. Ils valident les réponses et le document à
+importer avec les contrats partagés. Les erreurs de validation et les
+erreurs HTTP remontent à l’abonné. La suppression et l’import émettent
+une valeur `void` à réception du statut 204.
+
 Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
 de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
 et `resolvers/` uniquement lorsqu’ils contiennent du code.
