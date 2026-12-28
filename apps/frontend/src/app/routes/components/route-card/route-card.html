@@ -1,11 +1,15 @@
 @let flight = item();
 <article aria-live="polite">
   <header>
-    <div>
-      <strong>{{ flight.airline.icaoCode }}</strong>
-      {{ flight.airline.name }}
+    <div class="flight">
+      <span i18n="@@view.flight">Flight</span>
+      <strong>{{ flight.route.flightNumber }}</strong>
     </div>
-    <span>{{ flight.network.name }}</span>
+    <div class="company">
+      <strong>{{ flight.airline.icaoCode }}</strong>
+      · {{ flight.airline.name }}
+      <span>{{ flight.network.name }}</span>
+    </div>
   </header>
   <div class="sector">
     <div>
@@ -32,10 +36,17 @@
     </div>
   </div>
   <footer>
-    <div>
-      <span i18n="@@view.flight">Flight</span>
-      <strong>{{ flight.route.flightNumber }}</strong>
-    </div>
+    @if (canSwap()) {
+      <button
+        matIconButton
+        type="button"
+        [attr.aria-label]="swapLabel"
+        [matTooltip]="swapLabel"
+        (click)="swap.emit()"
+      >
+        <mat-icon>swap_horiz</mat-icon>
+      </button>
+    }
     @if (base()) {
       <div>
         <span i18n="@@view.selectedBase">Base</span>

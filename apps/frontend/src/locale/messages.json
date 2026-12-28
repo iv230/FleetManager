@@ -110,9 +110,10 @@
     "helloWorld.unavailable": "Check that the local API is running and try again.",
     "helloWorld.retry": "Try again",
     "helloWorld.check": "Check again",
+    "view.flight": "Flight",
     "view.departure": "Departure",
     "view.arrival": "Arrival",
-    "view.flight": "Flight",
-    "view.selectedBase": "Base"
+    "view.selectedBase": "Base",
+    "view.swap": "Swap departure and arrival"
   }
 }

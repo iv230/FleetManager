@@ -43,11 +43,28 @@ describe('Route selection', () => {
         id: 'out',
         networkId: 'short',
         flightNumber: '013',
+        routePairId: 'reunion',
         departureIcao: 'FMEE',
         arrivalIcao: 'YSSY',
       },
       {
+        id: 'unlinked',
+        networkId: 'short',
+        flightNumber: '014',
+        departureIcao: 'YSSY',
+        arrivalIcao: 'FMEE',
+      },
+      {
+        id: 'return',
+        networkId: 'short',
+        flightNumber: '009X',
+        routePairId: 'reunion',
+        departureIcao: 'YSSY',
+        arrivalIcao: 'FMEE',
+      },
+      {
         id: 'other',
+        routePairId: 'orphan',
         networkId: 'cargo',
         flightNumber: 'BCS42',
         departureIcao: 'EDDP',
@@ -108,10 +125,46 @@ describe('Route selection', () => {
     expect(root.querySelector('article')?.textContent).toContain('Air France');
   });
 
+  it('switches both ways using the stored pair and keeps the selected base', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    await choose('base', 'FMEE');
+    await choose('route', '013');
+
+    const swap = 'article button[aria-label="Swap departure and arrival"]';
+    await click(swap);
+    expect(root.querySelector('header .flight')?.textContent).toContain('009X');
+    expect(Array.from(root.querySelectorAll('.sector b'), (code) => code.textContent)).toEqual([
+      'YSSY',
+      'FMEE',
+    ]);
+    expect(root.querySelector('footer strong')?.textContent).toBe('FMEE');
+    expect(root.querySelector('mat-select[formControlName=route]')?.textContent).toContain('009X');
+
+    await click(swap);
+    expect(root.querySelector('header .flight')?.textContent).toContain('013');
+    expect(root.querySelector('.sector b')?.textContent).toBe('FMEE');
+  });
+
+  it('hides swap for an unpaired reverse sector and a missing partner', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    await choose('route', '014');
+    expect(root.querySelector('article button[aria-label]')).toBeNull();
+
+    await click('mat-expansion-panel-header');
+    await choose('airline', 'BCS');
+    await choose('network', 'Freight');
+    await choose('route', 'BCS42');
+    expect(root.querySelector('article button[aria-label]')).toBeNull();
+  });
+
   it('fills all missing fields from a real sector', async () => {
     await load();
     await click('.actions button:last-child');
-    expect(root.querySelector('article')?.textContent).toMatch(/012|013|BCS42/);
+    expect(root.querySelector('article')?.textContent).toMatch(/012|013|014|009X|BCS42/);
   });
 
   it('offers a retry on failure and links to Edit for an empty catalog', async () => {

@@ -50,6 +50,8 @@ Sans filtre, les vols entre deux escales restent disponibles.
 **Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
 Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
 celle d’arrivée si elle existe. La sélection replie le panneau et affiche la fiche du vol.
+Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
+affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
 Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
 pour repartir de zéro. Le bouton SimBrief est désactivé dans cette version.
 

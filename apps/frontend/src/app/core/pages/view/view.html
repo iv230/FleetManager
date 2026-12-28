@@ -77,6 +77,11 @@
     </form>
   </mat-expansion-panel>
   @if (selected(); as item) {
-    <app-route-card [item]="item" [base]="form.controls.base.value" />
+    <app-route-card
+      [item]="item"
+      [base]="form.controls.base.value"
+      [canSwap]="!!reverseRoute()"
+      (swap)="swap()"
+    />
   }
 }

@@ -112,6 +112,7 @@
     "view.random": "Aléatoire",
     "view.departure": "Départ",
     "view.arrival": "Arrivée",
+    "view.swap": "Inverser le départ et l’arrivée",
     "view.flight": "Vol",
     "view.selectedBase": "Base"
   }

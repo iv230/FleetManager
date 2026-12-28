@@ -90,6 +90,21 @@ export class View {
     this.candidates().find((item) => item.route.id === this.filters().route),
   );
 
+  protected readonly reverseRoute = computed(() => {
+    const route = this.selected()?.route;
+
+    if (!route?.routePairId) return undefined;
+
+    return this.candidates().find(
+      ({ route: other }) =>
+        other.id !== route.id &&
+        other.routePairId === route.routePairId &&
+        other.networkId === route.networkId &&
+        other.departureIcao === route.arrivalIcao &&
+        other.arrivalIcao === route.departureIcao,
+    )?.route;
+  });
+
   constructor() {
     this.load();
   }
@@ -129,6 +144,15 @@ export class View {
 
   protected collapse(): void {
     this.panel().close();
+  }
+
+  protected swap(): void {
+    const reverse = this.reverseRoute();
+
+    if (!reverse) return;
+
+    this.form.controls.route.setValue(reverse.id);
+    this.collapse();
   }
 
   protected randomize(): void {

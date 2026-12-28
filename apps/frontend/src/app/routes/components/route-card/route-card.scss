@@ -35,9 +35,21 @@ header {
   padding-bottom: 20px;
   border-width: 0 0 1px;
 
-  strong {
+  .flight strong {
+    display: block;
+    font-size: clamp(26px, 4cqw, 36px);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
     color: #76e3ef;
-    margin-right: 8px;
+  }
+
+  .company {
+    margin-left: auto;
+    text-align: right;
+
+    span {
+      display: block;
+    }
   }
 }
 
@@ -100,7 +112,16 @@ footer {
     letter-spacing: 0.06em;
   }
 
-  button {
+  button[matIconButton] {
+    background: #76e3ef1a;
+    @include mat.icon-button-overrides(
+      (
+        icon-color: #76e3ef,
+      )
+    );
+  }
+
+  button[matButton] {
     margin-left: auto;
     @include mat.button-overrides(
       (
