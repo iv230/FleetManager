@@ -63,7 +63,7 @@
     "view.base": "Base (optional)",
     "view.any": "Any base",
     "view.route": "Route",
-    "view.search": "Airport, ICAO code or flight number",
+    "view.search": "Airport, ICAO/IATA code or flight number",
     "view.reset": "Reset",
     "view.random": "Random",
     "edit.title": "Edit",

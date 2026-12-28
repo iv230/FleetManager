@@ -280,6 +280,31 @@ describe('Route selection', () => {
     expect(root.querySelector('.sector')?.textContent).toContain('Nice');
   });
 
+  it('searches by IATA and displays local flags and an airline logo while retaining ICAO for dispatch', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    const input = root.querySelector<HTMLInputElement>('input[formControlName=route]');
+    if (!input) throw new Error('Missing airport search');
+
+    input.value = 'cdg NCE';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    await click('.actions button:last-child');
+
+    expect(Array.from(root.querySelectorAll('.sector .iata'), (el) => el.textContent)).toEqual([
+      'CDG',
+      'NCE',
+    ]);
+    expect(root.querySelector('.company .logo')?.getAttribute('src')).toBe(
+      'airlines/air-france/icon.svg',
+    );
+    expect(root.querySelector('.company .flag')?.getAttribute('alt')).toBe('France');
+    expect(root.querySelectorAll('article img[src="flags/FR.svg"]')).toHaveLength(3);
+    expect(dispatch().searchParams.get('orig')).toBe('LFPG');
+    expect(dispatch().searchParams.get('dest')).toBe('LFMN');
+  });
+
   it('respects an arrival base, collapses and resets all fields', async () => {
     await load();
     await choose('airline', 'AFR');
@@ -305,7 +330,11 @@ describe('Route selection', () => {
     await choose('route', 'EGLL');
     expect(root.querySelector('article')?.textContent).toContain('BCS42');
     expect(root.querySelector('.sector b')?.textContent).toBe('ZZZZ');
-    expect(root.querySelector('.sector small')?.textContent).toBe('');
+    expect(root.querySelector('.sector small')?.textContent?.trim()).toBe('');
+    expect(root.querySelector('.airport:first-child .iata')).toBeNull();
+    expect(root.querySelector('.airport:first-child .flag')).toBeNull();
+    expect(root.querySelector('.company .flag')?.getAttribute('src')).toBe('flags/DE.svg');
+    expect(root.querySelector('.company .logo')?.getAttribute('src')).toBe('airlines/BCS.png');
     await click('mat-expansion-panel-header');
     await choose('airline', 'AFR');
     expect(root.querySelector('article')).toBeNull();
@@ -321,7 +350,15 @@ describe('Route selection', () => {
     await choose('route', '013');
 
     const swap = 'article button[aria-label="Swap departure and arrival"]';
+    expect(root.querySelector('.sector .iata')?.textContent).toBe('RUN');
     await click(swap);
+    expect(Array.from(root.querySelectorAll('.sector .iata'), (el) => el.textContent)).toEqual([
+      'SYD',
+      'RUN',
+    ]);
+    expect(
+      Array.from(root.querySelectorAll('.sector .flag'), (el) => el.getAttribute('src')),
+    ).toEqual(['flags/AU.svg', 'flags/RE.svg']);
     expect(root.querySelector('header .flight')?.textContent).toContain('009X');
     expect(Array.from(root.querySelectorAll('.sector b'), (code) => code.textContent)).toEqual([
       'YSSY',

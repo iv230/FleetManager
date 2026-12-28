@@ -6,36 +6,67 @@
       <strong>{{ flight.route.flightNumber }}</strong>
     </div>
     <div class="company">
-      <strong>{{ flight.airline.icaoCode }}</strong>
-      · {{ flight.airline.name }}
-      <span>{{ flight.network.name }}</span>
+      <div>
+        @if (brand().country; as code) {
+          <img
+            class="flag"
+            [src]="'flags/' + code + '.svg'"
+            [alt]="countryName(code)"
+            [matTooltip]="countryName(code)"
+          />
+        }
+        <strong>{{ flight.airline.icaoCode }}</strong>
+        · {{ flight.airline.name }}
+        <span>{{ flight.network.name }}</span>
+      </div>
+      @if (brand().logo; as logo) {
+        <img class="logo" [src]="'airlines/' + logo" alt="" />
+      }
     </div>
   </header>
   <div class="sector">
-    <div>
-      <span i18n="@@view.departure">Departure</span>
-      <b>{{ flight.route.departureIcao }}</b>
-      <small>{{ flight.departureName }}</small>
-    </div>
-    <div class="path">
-      <svg viewBox="0 0 300 80" aria-hidden="true">
-        <path
-          d="M8 70 Q150 -22 292 70"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-dasharray="5 5"
-        />
-        <circle cx="8" cy="70" r="6" fill="currentColor" />
-        <circle cx="292" cy="70" r="6" fill="currentColor" />
-      </svg>
-      <mat-icon>flight</mat-icon>
-    </div>
-    <div>
-      <span i18n="@@view.arrival">Arrival</span>
-      <b>{{ flight.route.arrivalIcao }}</b>
-      <small>{{ flight.arrivalName }}</small>
-    </div>
+    @for (airport of [flight.departure, flight.arrival]; track $index) {
+      @if (!$first) {
+        <div class="path">
+          <svg viewBox="0 0 300 80" aria-hidden="true">
+            <path
+              d="M8 70 Q150 -22 292 70"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-dasharray="5 5"
+            />
+            <circle cx="8" cy="70" r="6" fill="currentColor" />
+            <circle cx="292" cy="70" r="6" fill="currentColor" />
+          </svg>
+          <mat-icon>flight</mat-icon>
+        </div>
+      }
+      <div class="airport">
+        <div class="codes">
+          @if ($first) {
+            <span i18n="@@view.departure">Departure</span>
+          } @else {
+            <span i18n="@@view.arrival">Arrival</span>
+          }
+          @if (airport.iata) {
+            <strong class="iata">{{ airport.iata }}</strong>
+          }
+        </div>
+        <b>{{ airport.icao }}</b>
+        <small>
+          @if (airport.country; as code) {
+            <img
+              class="flag"
+              [src]="'flags/' + code + '.svg'"
+              [alt]="countryName(code)"
+              [matTooltip]="countryName(code)"
+            />
+          }
+          {{ airport.name }}
+        </small>
+      </div>
+    }
   </div>
   @if (canSwap() || base()) {
     <footer>

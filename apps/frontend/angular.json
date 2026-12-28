@@ -21,6 +21,25 @@
             "browser": "src/main.ts",
             "polyfills": ["@angular/localize/init"],
             "tsConfig": "tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "*.svg",
+                "input": "node_modules/country-flag-icons/3x2",
+                "output": "flags"
+              },
+              {
+                "glob": "*/{icon,logo}.svg",
+                "input": "node_modules/soaring-symbols/dist/airlines",
+                "output": "airlines"
+              },
+              { "glob": "**/*", "input": "src/assets", "output": "." },
+              { "glob": "LICENSE", "input": "node_modules/country-flag-icons", "output": "flags" },
+              {
+                "glob": "{LICENSE,DISCLAIMER.md}",
+                "input": "node_modules/soaring-symbols",
+                "output": "airlines"
+              }
+            ],
             "styles": ["node_modules/material-icons/iconfont/filled.css", "src/styles.scss"],
             "i18nMissingTranslation": "error"
           },

@@ -92,11 +92,36 @@ utilisable. La réinitialisation supprime la clé.
 Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
 Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
 dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_code`
-correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est
-un tableau contenant le nom (`name`) puis la commune (`municipality`) si celle-ci est
-renseignée et absente du nom, sans distinction de casse. Formater avec Prettier.
-La ressource est livrée avec la page Dispatch. Elle ne modifie ni les données
-utilisateur ni leur validation et ne nécessite aucune requête externe.
+correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est un tableau de
+quatre chaînes `[name, municipality, iata_code, iso_country]`. Laisser une
+chaîne vide pour un champ absent, une commune déjà présente dans le nom
+(sans distinction de casse) ou un territoire sans drapeau. Formater avec
+Prettier. La recherche inclut l’IATA. Le stockage, les filtres de base et
+la transmission à SimBrief utilisent toujours les codes ICAO.
+
+Le fichier `app/routes/data/airline-brands.json` associe un code ICAO de
+compagnie à un tableau `[pays, logo?]`. Le pays est un code ISO à deux
+lettres. Le chemin du logo est relatif au répertoire local `airlines/`.
+Ces données sont indépendantes des bases et des libellés choisis dans Édition.
+
+- Le catalogue [Soaring Symbols](https://soaringsymbols.org/) fournit le
+  pays et les images de marque. Privilégier `icon.svg` puis `logo.svg`.
+  Pour un code partagé, retenir la marque principale. TVF utilise le
+  logo Transavia avec le pays FR, EZS et EJU celui d’easyJet avec CH et AT.
+- Le [répertoire de la FAA](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+  complète les pays manquants après conversion en codes ISO. Pour BER,
+  réattribué, conserver uniquement le pays du nouvel opérateur.
+- Les images PNG de BCS, CCM, CRL, FBU, HOP et REU dans `src/assets/airlines`
+  proviennent du répertoire [FlightAware](https://www.flightaware.com/images/airline_logos/90p/CCM.png)
+  (fichiers nommés selon le code ICAO). Les logos servent à identifier
+  les compagnies et restent la propriété de leurs titulaires.
+
+La compilation Angular copie les drapeaux SVG 3:2 de
+[country-flag-icons](https://www.npmjs.com/package/country-flag-icons),
+les logos et les notices dans chaque version linguistique. Le carton
+utilise des chemins relatifs à la langue active. Le nom du pays vient
+de `Intl.DisplayNames` dans cette langue. Aucune requête externe ni
+police emoji n’est nécessaire. Une donnée absente est omise.
 
 Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
 aux noms proposés par le formulaire. Ce sont des suggestions hors ligne,

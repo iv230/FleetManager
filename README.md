@@ -64,12 +64,19 @@ L’application s’ouvre sur **Dispatch** (`/dispatch`). Choisissez la compagni
 Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
 Sans filtre, les vols entre deux escales restent disponibles.
 
-Dans **Route**, recherchez un numéro de vol, un code ICAO, le nom d’un aéroport ou sa ville.
+Dans **Route**, recherchez un numéro de vol, un code ICAO ou IATA, le nom d’un aéroport ou sa ville.
 Les termes peuvent être combinés sans tenir compte des majuscules ni des accents.
 Par exemple, `nice heathrow` affiche les vols entre les deux aéroports dans les deux sens.
 Sélectionnez une proposition au clic ou au clavier. **Aléatoire** tient compte de la recherche.
 Les noms proviennent d’un extrait local du [répertoire OurAirports](https://ourairports.com/data/).
-Un code absent de cet extrait reste utilisable et s’affiche seul.
+La fiche affiche le code ICAO en grand et le code IATA à côté de **Départ**
+ou **Arrivée** quand il est connu. Par exemple, `NCE LHR` permet de rechercher
+un vol entre Nice et Londres Heathrow. Le lien SimBrief conserve les codes ICAO.
+
+Le drapeau accompagne le nom de l’aéroport. Survolez-le pour lire le nom
+du pays ou du territoire. En haut à droite, le drapeau et le logo sont
+liés au code ICAO de la compagnie. L’affichage fonctionne hors ligne.
+Un code absent du référentiel reste utilisable, sans image de remplacement.
 
 **Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
 Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
