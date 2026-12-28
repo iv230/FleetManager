@@ -22,13 +22,37 @@ describe('Route selection', () => {
 
   afterEach(() => http.verify());
 
-  async function load() {
+  async function load(fleetError = false) {
+    http.expectOne('/api/aircraft-types').flush([
+      { id: '320', icaoCode: 'A320', name: 'Airbus A320' },
+      { id: '359', icaoCode: 'A359', name: 'Airbus A350-900' },
+      { id: '388', icaoCode: 'A388', name: 'Airbus A380' },
+    ]);
+    const frames = http.expectOne('/api/airframes');
+
+    if (fleetError) {
+      frames.flush(null, { status: 500, statusText: 'Server error' });
+    } else {
+      frames.flush([
+        { id: 'a', airlineId: 'afr', aircraftTypeId: '320', registration: 'F-TEST' },
+        {
+          id: 'b',
+          airlineId: 'afr',
+          aircraftTypeId: '359',
+          registration: 'F-LONG',
+          simBriefAirframeId: '123_456',
+        },
+        { id: 'c', airlineId: 'bcs', aircraftTypeId: '359', registration: 'D-TEST' },
+        { id: 'd', airlineId: 'afr', aircraftTypeId: '388', registration: 'F-OUT' },
+      ]);
+    }
+
     http.expectOne('/api/airlines').flush([
       { id: 'afr', icaoCode: 'AFR', name: 'Air France', baseIcaos: ['LFMN', 'FMEE'] },
       { id: 'bcs', icaoCode: 'BCS', name: 'Cargo', baseIcaos: [] },
     ]);
     http.expectOne('/api/networks').flush([
-      { id: 'short', airlineId: 'afr', name: 'Regional', aircraftTypeIds: [] },
+      { id: 'short', airlineId: 'afr', name: 'Regional', aircraftTypeIds: ['320', '359'] },
       { id: 'cargo', airlineId: 'bcs', name: 'Freight', aircraftTypeIds: [] },
     ]);
     http.expectOne('/api/routes').flush([
@@ -58,6 +82,7 @@ describe('Route selection', () => {
         id: 'return',
         networkId: 'short',
         flightNumber: '009X',
+        aircraftTypeIds: ['320'],
         routePairId: 'reunion',
         departureIcao: 'YSSY',
         arrivalIcao: 'FMEE',
@@ -131,7 +156,7 @@ describe('Route selection', () => {
     await choose('base', 'LFMN');
     await click('.actions button:last-child');
     expect(root.querySelector('article')?.textContent).toContain('012');
-    expect(root.querySelector('article button')?.hasAttribute('disabled')).toBe(true);
+    expect(dispatch().searchParams.get('fltnum')).toBe('012');
     expect(root.querySelector('mat-expansion-panel-header')?.getAttribute('aria-expanded')).toBe(
       'false',
     );
@@ -195,6 +220,49 @@ describe('Route selection', () => {
     expect(root.querySelector('article button[aria-label]')).toBeNull();
   });
 
+  function dispatch(): URL {
+    const link = root.querySelector<HTMLAnchorElement>('app-dispatch-panel a');
+
+    if (!link) throw new Error('Missing SimBrief link');
+
+    return new URL(link.href);
+  }
+
+  it('offers compatible aircraft only and drops an incompatible one on return', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    await choose('route', '013');
+    expect(dispatch().searchParams.has('type')).toBe(false);
+    await click('app-dispatch-panel mat-select');
+    const select = root.querySelector('app-dispatch-panel mat-select');
+    const panel = document.getElementById(select?.getAttribute('aria-controls') ?? '');
+    const options = panel?.querySelectorAll<HTMLElement>('mat-option');
+    expect(options).toHaveLength(3);
+    expect(panel?.textContent).not.toContain('D-TEST');
+    expect(panel?.textContent).not.toContain('F-OUT');
+    options?.item(2).click();
+    await fixture.whenStable();
+    expect(dispatch().searchParams.get('type')).toBe('123_456');
+    expect(dispatch().searchParams.get('reg')).toBe('F-LONG');
+    await click('article button');
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+    expect(dispatch().searchParams.get('orig')).toBe('YSSY');
+    await choose('airframeId', 'F-TEST');
+    expect(dispatch().searchParams.get('type')).toBe('A320');
+    await click('article button');
+    expect(dispatch().searchParams.get('reg')).toBe('F-TEST');
+  });
+
+  it('keeps dispatch available when fleet data cannot be loaded', async () => {
+    await load(true);
+    await click('.actions button:last-child');
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+    expect(root.querySelector('app-dispatch-panel mat-hint')?.textContent).toContain(
+      'Fleet unavailable',
+    );
+  });
+
   it('fills all missing fields from a real sector', async () => {
     await load();
     await click('.actions button:last-child');
@@ -204,11 +272,13 @@ describe('Route selection', () => {
   it('offers a retry on failure and links to Edit for an empty catalog', async () => {
     http.expectOne('/api/airlines').flush([]);
     http.expectOne('/api/networks').flush([]);
+    http.expectOne('/api/airframes').flush([]);
+    http.expectOne('/api/aircraft-types').flush([]);
     http.expectOne('/api/routes').flush(null, { status: 500, statusText: 'Server error' });
     await fixture.whenStable();
     expect(root.querySelector('[role=alert]')).toBeTruthy();
     await click('button');
-    for (const resource of ['airlines', 'networks', 'routes']) {
+    for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
       http.expectOne(`/api/${resource}`).flush([]);
     }
     await fixture.whenStable();

@@ -29,7 +29,7 @@ describe('Application navigation', () => {
   it('starts on View and navigates to Edit through the second tab without loading the demo', async () => {
     await router.navigateByUrl('/');
     TestBed.tick();
-    for (const resource of ['airlines', 'networks', 'routes']) {
+    for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
       http.expectOne(`/api/${resource}`).flush([]);
     }
     await fixture.whenStable();
@@ -65,7 +65,7 @@ describe('Application navigation', () => {
 
     await router.navigateByUrl('/unknown');
     TestBed.tick();
-    for (const resource of ['airlines', 'networks', 'routes']) {
+    for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
       http.expectOne(`/api/${resource}`).flush([]);
     }
     await fixture.whenStable();

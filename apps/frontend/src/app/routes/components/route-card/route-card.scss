@@ -134,14 +134,14 @@ footer {
       )
     );
   }
+}
 
-  button[matButton] {
-    margin-left: auto;
-    @include mat.button-overrides(
-      (
-        outlined-disabled-label-text-color: #a4b8cb,
-        outlined-disabled-outline-color: #57778d,
-      )
-    );
+@media (max-height: 800px) {
+  article {
+    padding-block: 20px;
+  }
+
+  .sector {
+    padding-block: 24px;
   }
 }

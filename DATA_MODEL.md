@@ -21,7 +21,7 @@ champs sont des chaînes, sauf les listes signalées par `[]`. Le suffixe
 Les codes ICAO de compagnie et de type sont uniques par collection. Les textes sont non vides,
 sans espaces en début ou fin. Les listes de références ne contiennent
 aucun doublon. Chaque référence doit pointer vers un objet existant.
-Les champs inconnus sont refusés. Aucun appel à SimBrief n’est effectué.
+Les champs inconnus sont refusés. L’identifiant facultatif `simBriefAirframeId` correspond à l’Internal ID complet du profil enregistré. Le backend ne contacte pas SimBrief.
 
 ## Réseaux, bases et flotte
 

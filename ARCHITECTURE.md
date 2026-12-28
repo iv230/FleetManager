@@ -73,7 +73,7 @@ vers `/view`. Les pages de consultation et d’édition sont chargées à la dem
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
-À chaque ouverture, `View` lit les compagnies, les réseaux et les routes en parallèle
+À chaque ouverture, `View` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
 avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
 à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
 filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
@@ -203,7 +203,7 @@ importer avec les contrats partagés. Les erreurs de validation et les
 erreurs HTTP remontent à l’abonné. La suppression et l’import émettent
 une valeur `void` à réception du statut 204.
 
-Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
+Les pseudo-modules `routes/` et `simbrief/` se trouvent à côté
 de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
 et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
@@ -283,7 +283,6 @@ apps/backend/src/
   infrastructure/
     persistence/
       json/
-    simbrief/
   config/
   app.ts
   server.ts
@@ -293,8 +292,6 @@ apps/backend/src/
     système de fichiers.
 -   `api` adapte les requêtes HTTP aux cas d'utilisation.
 -   `infrastructure/persistence/json` implémente la persistance JSON.
--   `infrastructure/simbrief` contiendra l'adaptateur SimBrief lorsqu'il
-    sera développé.
 -   `config` centralise la résolution des chemins et la configuration
     locale.
 
@@ -511,15 +508,31 @@ La persistance couvre les préférences, le test ICAO et le catalogue. La signat
 automatiques restent hors du périmètre
 de cette démo.
 
-## 7. Intégrations futures
+## 7. Intégrations
 
 ### SimBrief
 
-Chaque avion pourra référencer un Saved Airframe SimBrief via son
-identifiant. Depuis une route, l'application pourra préparer une URL de
-planification avec les informations pertinentes. Les paramètres exacts
-devront être vérifiés dans la documentation SimBrief au moment de
-l'implémentation.
+Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol et la
+flotte de `View`. Si le chargement des avions ou des types échoue, l’utilisateur
+peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
+filtre la flotte sans dépendre de SimBrief.
+
+`simbrief/dispatch-url.ts` construit un lien vers
+`https://dispatch.simbrief.com/options/custom` avec `URLSearchParams`.
+Les paramètres `airline`, `fltnum`, `orig` et `dest` suivent le
+[guide de redirection](https://forum.navigraph.com/t/dispatch-redirect-guide/5299).
+Le préfixe ICAO de la compagnie est retiré du numéro s’il est déjà présent.
+Le paramètre `route` est réservé à un itinéraire détaillé, absent du catalogue.
+Avec un avion, `reg` contient son immatriculation et `type` son
+[Internal ID](https://forum.navigraph.com/t/directly-call-dispatch-url-and-set-specific-aircraft/7315)
+ou, à défaut, le type ICAO. Aucun appel de génération ni authentification dans l’application.
+
+La navigation de la fenêtre Tauri reste limitée à l’origine locale.
+Pour une demande de nouvelle fenêtre, `apps/desktop/src/dispatch.rs` accepte
+uniquement le préfixe HTTPS exact de cette page de planification avec sa requête.
+`ShellExecuteW` ouvre ce lien dans le navigateur par défaut, sans interpréteur
+de commandes. La création d’une seconde fenêtre WebView2 reste refusée.
+Les liaisons Windows utilisent `windows-sys`, déjà présent dans le verrou Cargo.
 
 ### efbX
 

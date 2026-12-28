@@ -37,24 +37,25 @@
       <small>{{ flight.arrivalName }}</small>
     </div>
   </div>
-  <footer>
-    @if (canSwap()) {
-      <button
-        matIconButton
-        type="button"
-        [attr.aria-label]="swapLabel"
-        [matTooltip]="swapLabel"
-        (click)="swap.emit()"
-      >
-        <mat-icon>swap_horiz</mat-icon>
-      </button>
-    }
-    @if (base()) {
-      <div>
-        <span i18n="@@view.selectedBase">Base</span>
-        <strong>{{ base() }}</strong>
-      </div>
-    }
-    <button matButton="outlined" disabled type="button">SimBrief</button>
-  </footer>
+  @if (canSwap() || base()) {
+    <footer>
+      @if (canSwap()) {
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="swapLabel"
+          [matTooltip]="swapLabel"
+          (click)="swap.emit()"
+        >
+          <mat-icon>swap_horiz</mat-icon>
+        </button>
+      }
+      @if (base()) {
+        <div>
+          <span i18n="@@view.selectedBase">Base</span>
+          <strong>{{ base() }}</strong>
+        </div>
+      }
+    </footer>
+  }
 </article>

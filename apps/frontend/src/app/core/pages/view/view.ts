@@ -16,7 +16,11 @@ import { MatExpansionModule, MatExpansionPanel } from '@angular/material/expansi
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
+import { AircraftTypeService } from '../../../catalog/services/aircraft-type.service';
+import { AirframeService } from '../../../catalog/services/airframe.service';
+import type { Fleet } from '../../../routes/compatible-aircraft';
+import { DispatchPanel } from '../../../simbrief/components/dispatch-panel/dispatch-panel';
 import { AirlineService } from '../../../catalog/services/airline.service';
 import { NetworkService } from '../../../catalog/services/network.service';
 import { RouteService } from '../../../catalog/services/route.service';
@@ -35,6 +39,7 @@ import { routeOptions, searchRoutes, type RouteOption } from '../../../routes/ro
     MatIconModule,
     MatSelectModule,
     RouteCard,
+    DispatchPanel,
     RouterLink,
   ],
   templateUrl: './view.html',
@@ -45,6 +50,8 @@ export class View {
   private readonly destroyRef = inject(DestroyRef);
   private readonly airlineService = inject(AirlineService);
   private readonly networkService = inject(NetworkService);
+  private readonly airframeService = inject(AirframeService);
+  private readonly aircraftTypeService = inject(AircraftTypeService);
   private readonly routeService = inject(RouteService);
 
   private readonly panel = viewChild.required(MatExpansionPanel);
@@ -57,6 +64,7 @@ export class View {
   });
 
   private readonly filters = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly fleet = signal<Fleet | null>(null);
   protected readonly options = signal<RouteOption[]>([]);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
 
@@ -130,10 +138,15 @@ export class View {
       airlines: this.airlineService.list(),
       networks: this.networkService.list(),
       routes: this.routeService.list(),
+      fleet: forkJoin({
+        airframes: this.airframeService.list(),
+        types: this.aircraftTypeService.list(),
+      }).pipe(catchError(() => of(null))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ airlines, networks, routes }) => {
+        next: ({ airlines, networks, routes, fleet }) => {
+          this.fleet.set(fleet);
           this.options.set(routeOptions(airlines, networks, routes));
           this.status.set('ready');
         },

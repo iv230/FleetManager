@@ -58,8 +58,8 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
                                      avec type et immatriculation
 
   SimBrief                           Identifiant Saved Airframe associé
-                                     à chaque avion, intégration
-                                     ultérieure
+                                     à chaque avion et lien de
+                                     préparation dans le navigateur
 
   efbX                               Pas d'intégration V1 ; seulement
                                      conserver une architecture qui ne

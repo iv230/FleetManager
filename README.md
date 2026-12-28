@@ -66,7 +66,31 @@ celle d’arrivée si elle existe. La sélection replie le panneau et affiche la
 Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
 affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
 Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
-pour repartir de zéro. Le bouton SimBrief est désactivé dans cette version.
+pour repartir de zéro.
+
+**Préparer le vol dans SimBrief**
+
+Sous la fiche, choisissez éventuellement un avion puis cliquez sur **SimBrief**.
+La liste propose les immatriculations de la compagnie dont le type est autorisé
+sur le secteur ou, en l’absence de restriction, sur le réseau. En inversant
+le vol, un avion incompatible est désélectionné.
+
+SimBrief s’ouvre dans le navigateur par défaut sous Windows ou dans un nouvel
+onglet en développement. Connectez-vous à SimBrief si nécessaire. Vérifiez
+la compagnie, le numéro de vol, le départ et l’arrivée. Pour `AFR0259`,
+Fleet Manager transmet `AFR` et `0259` séparément. Le catalogue ne stocke
+pas les points de passage. Choisissez l’itinéraire et générez le vol dans SimBrief.
+
+- Sans avion, choisissez le type directement dans SimBrief.
+- Avec un avion, Fleet Manager transmet l’immatriculation et le code ICAO du type.
+- Pour charger une variante précise, ouvrez le profil dans **Saved Airframes**
+  et copiez son **Internal ID** complet (par exemple `123456_1582090020`)
+  dans **Édition → Avions → Identifiant de l’avion SimBrief**. Cet identifiant
+  remplace le type ICAO dans le lien. Si le profil est supprimé, corrigez ou
+  effacez l’identifiant local.
+
+Aucun identifiant pilote ni mot de passe n’est requis dans les paramètres de
+Fleet Manager. Les valeurs transmises au clic apparaissent dans l’URL du navigateur.
 
 L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.

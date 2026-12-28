@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 
+mod dispatch;
+
 use std::{
     io::{BufRead, BufReader},
     os::windows::process::CommandExt,
@@ -35,6 +37,10 @@ fn main() {
                 .title("Fleet Manager")
                 .inner_size(1024.0, 720.0)
                 .on_navigation(move |next| next.origin() == origin)
+                .on_new_window(|url, _| {
+                    dispatch::open(&url);
+                    tauri::webview::NewWindowResponse::Deny
+                })
                 .build()?;
             Ok(())
         })
