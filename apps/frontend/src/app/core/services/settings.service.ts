@@ -35,9 +35,12 @@ export class SettingsService {
     try {
       const storage = this.document.defaultView?.sessionStorage;
       const request = storage?.getItem(reopenKey);
+
       storage?.removeItem(reopenKey);
+
       const language = this.locale.split('-')[0];
       this.saveFailed.set(request === `${language}-error`);
+
       return request === language || this.saveFailed();
     } catch {
       return false;
@@ -81,6 +84,7 @@ export class SettingsService {
   finishSave(failed: boolean): void {
     this.busy.set(false);
     this.saveFailed.set(failed);
+
     if (this.confirmed) {
       this.apply(this.confirmed, true);
     } else {
@@ -90,10 +94,11 @@ export class SettingsService {
 
   private apply(response: SettingsResponse, reopen: boolean): void {
     const { language, theme, resolvedLanguage } = response;
+
     this.confirmed = response;
     this.current.set({ language, theme });
-
     this.themeService.apply(theme);
+
     if (this.locale.split('-')[0] === resolvedLanguage) return;
 
     if (reopen) {
@@ -107,6 +112,7 @@ export class SettingsService {
 
     const location = this.document.location;
     const route = location.pathname.replace(/^\/(en|fr)(?=\/|$)/, '');
+
     location.replace(`/${resolvedLanguage}${route}${location.search}${location.hash}`);
   }
 }
