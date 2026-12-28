@@ -5,19 +5,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatTableModule } from '@angular/material/table';
+import { CatalogTable } from '../../../catalog/components/catalog-table/catalog-table';
 import { catalogResources as resources } from '@fleet-manager/contracts';
 import { forkJoin } from 'rxjs';
-import {
-  failure,
-  label,
-  parseImport,
-  section,
-  type Field,
-  type Lists,
-  type Row,
-  type Section,
-} from '../../../catalog/catalog';
+import { failure, parseImport, section, type Lists, type Section } from '../../../catalog/catalog';
 import {
   CatalogDialog,
   type DialogData,
@@ -65,7 +56,7 @@ const types = {
 @Component({
   selector: 'app-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatExpansionModule, MatIconModule, MatTableModule, MatTooltipModule],
+  imports: [MatButtonModule, MatExpansionModule, MatIconModule, CatalogTable, MatTooltipModule],
   templateUrl: './edit.html',
   styleUrl: './edit.scss',
 })
@@ -208,43 +199,6 @@ export class Edit {
         },
         error: (error: unknown) => this.error.set(failure(error)),
       });
-  }
-
-  protected cell(row: Row, field: Field): string {
-    const value = row[field.key];
-
-    if (!value)
-      return field.optional && field.multiple ? $localize`:@@catalog.all:All network types` : '—';
-
-    if (field.key === 'routePairId') {
-      const other = this.lists().routes.find(
-        (route) => route.id !== row.id && route.routePairId === value,
-      );
-
-      return String(other?.flightNumber ?? '—');
-    }
-
-    if (Array.isArray(value) && !field.source) return value.join(', ') || '—';
-    if (!field.source) return String(value);
-
-    const options = this.lists()[field.source];
-
-    return (
-      (Array.isArray(value) ? value : [value])
-        .map((id) => {
-          const match = options.find((item) => item.id === id);
-          return match ? String(match.icaoCode ?? label(match, this.lists())) : id;
-        })
-        .join(', ') || '—'
-    );
-  }
-
-  protected actionLabel(action: 'edit' | 'delete', row: Row): string {
-    const identity = label(row, this.lists());
-
-    return action === 'edit'
-      ? $localize`:@@catalog.editRow:Edit ${identity}:name:`
-      : $localize`:@@catalog.deleteRow:Delete ${identity}:name:`;
   }
 
   protected missing(group: Section): string {

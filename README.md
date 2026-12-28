@@ -17,6 +17,12 @@ Le port peut changer au redémarrage de l’application Windows.
    Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
    identifiant de paire modifiables. Une seule validation enregistre les deux vols.
 
+Chaque tableau affiche 20 lignes par défaut. Le sélecteur permet de choisir
+10, 20, 50 ou 100 lignes. La recherche porte sur les colonnes affichées
+de toutes les pages du volet, sans distinction de casse ni d’accents.
+Elle revient à la première page et ne modifie pas les autres volets.
+L’export JSON conserve la collection complète, même après filtrage.
+
 La suppression demande confirmation et reste bloquée pour une entrée référencée.
 Les icônes de transfert de chaque volet donnent accès à l’[import et à l’export JSON](CATALOG_API.md).
 L’import ajoute les nouveautés, ignore les entrées identiques et annule

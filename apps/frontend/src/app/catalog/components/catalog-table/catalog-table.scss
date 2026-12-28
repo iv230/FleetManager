@@ -1,0 +1,52 @@
+@use '@angular/material' as mat;
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.mat-column-actions {
+  white-space: nowrap;
+  width: 1%;
+}
+
+td[colspan] {
+  padding: 16px;
+}
+
+form {
+  margin-inline-start: auto;
+  width: min(100%, 300px);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+tr[mat-row]:is(:hover, :focus-within) {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.edit {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--mat-sys-primary),
+    )
+  );
+}
+
+.delete {
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--mat-sys-error),
+    )
+  );
+}

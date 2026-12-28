@@ -92,6 +92,15 @@
     "catalog.invalidPair": "Saisissez un identifiant de paire valide.",
     "catalog.importTitle": "Importer dans « {$INTERPOLATION} »",
     "catalog.merge": "Ajouter les éléments",
-    "catalog.baseHint": "Codes ICAO uniques séparés par des virgules, par exemple LFMN, LFPG."
+    "catalog.baseHint": "Codes ICAO uniques séparés par des virgules, par exemple LFMN, LFPG.",
+    "catalog.search": "Rechercher",
+    "catalog.clearSearch": "Effacer la recherche",
+    "catalog.noResults": "Aucun résultat pour cette recherche.",
+    "catalog.pageSize": "Lignes par page",
+    "catalog.firstPage": "Première page",
+    "catalog.previousPage": "Page précédente",
+    "catalog.nextPage": "Page suivante",
+    "catalog.lastPage": "Dernière page",
+    "catalog.range": "{$range} sur {$total}"
   }
 }
