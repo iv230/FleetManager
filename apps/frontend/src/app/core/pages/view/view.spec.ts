@@ -67,7 +67,7 @@ describe('Route selection', () => {
         routePairId: 'orphan',
         networkId: 'cargo',
         flightNumber: 'BCS42',
-        departureIcao: 'EDDP',
+        departureIcao: 'ZZZZ',
         arrivalIcao: 'EGLL',
       },
     ]);
@@ -84,7 +84,7 @@ describe('Route selection', () => {
   }
 
   async function choose(field: string, label: string) {
-    await click(`mat-select[formControlName="${field}"]`);
+    await click(`[formControlName="${field}"]`);
     const option = Array.from(document.querySelectorAll<HTMLElement>('mat-option')).find((item) =>
       item.textContent?.includes(label),
     );
@@ -94,6 +94,35 @@ describe('Route selection', () => {
     option.click();
     await fixture.whenStable();
   }
+
+  it('filters by both airport names, city, ICAO and flight without selecting free text', async () => {
+    await load();
+    await choose('airline', 'AFR');
+    await choose('network', 'Regional');
+    const input = root.querySelector<HTMLInputElement>('input[formControlName=route]');
+
+    if (!input) throw new Error('Missing airport search');
+
+    input.focus();
+    await fixture.whenStable();
+    input.value = 'paris COTE lfpg 012';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    const panel = document.getElementById(input.getAttribute('aria-controls') ?? '');
+
+    if (!panel) throw new Error('Missing airport suggestions');
+
+    const options = panel.querySelectorAll<HTMLElement>('mat-option');
+    expect(options).toHaveLength(1);
+    expect(options.item(0).textContent).toContain('Charles de Gaulle');
+    expect(options.item(0).textContent).toContain('Nice');
+    expect(root.querySelector('article')).toBeNull();
+
+    options.item(0).click();
+    await fixture.whenStable();
+    expect(root.querySelector('.sector small')?.textContent).toContain('Charles de Gaulle');
+    expect(root.querySelector('.sector')?.textContent).toContain('Nice');
+  });
 
   it('respects an arrival base, collapses and resets all fields', async () => {
     await load();
@@ -109,7 +138,8 @@ describe('Route selection', () => {
     await click('mat-expansion-panel-header');
     await click('.actions button:first-child');
     expect(root.querySelector('article')).toBeNull();
-    expect(root.querySelectorAll('mat-select[aria-disabled=true]')).toHaveLength(3);
+    expect(root.querySelectorAll('mat-select[aria-disabled=true]')).toHaveLength(2);
+    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
   });
 
   it('allows manual selection without a base and clears dependent fields on airline change', async () => {
@@ -118,6 +148,8 @@ describe('Route selection', () => {
     await choose('network', 'Freight');
     await choose('route', 'EGLL');
     expect(root.querySelector('article')?.textContent).toContain('BCS42');
+    expect(root.querySelector('.sector b')?.textContent).toBe('ZZZZ');
+    expect(root.querySelector('.sector small')?.textContent).toBe('');
     await click('mat-expansion-panel-header');
     await choose('airline', 'AFR');
     expect(root.querySelector('article')).toBeNull();
@@ -140,7 +172,9 @@ describe('Route selection', () => {
       'FMEE',
     ]);
     expect(root.querySelector('footer strong')?.textContent).toBe('FMEE');
-    expect(root.querySelector('mat-select[formControlName=route]')?.textContent).toContain('009X');
+    expect(root.querySelector<HTMLInputElement>('input[formControlName=route]')?.value).toContain(
+      '009X',
+    );
 
     await click(swap);
     expect(root.querySelector('header .flight')?.textContent).toContain('013');

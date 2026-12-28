@@ -79,6 +79,15 @@ avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque sect
 filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
 sans requête supplémentaire. La sélection reste locale à la page.
 
+Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
+Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
+dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_code`
+correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est
+un tableau contenant le nom (`name`) puis la commune (`municipality`) si celle-ci est
+renseignée et absente du nom, sans distinction de casse. Formater avec Prettier.
+La ressource est livrée avec la page de consultation. Elle ne modifie ni les données
+utilisateur ni leur validation et ne nécessite aucune requête externe.
+
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec
 `CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page

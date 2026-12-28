@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,13 +21,15 @@ import { AirlineService } from '../../../catalog/services/airline.service';
 import { NetworkService } from '../../../catalog/services/network.service';
 import { RouteService } from '../../../catalog/services/route.service';
 import { RouteCard } from '../../../routes/components/route-card/route-card';
-import { routeOptions, type RouteOption } from '../../../routes/route-options';
+import { routeOptions, searchRoutes, type RouteOption } from '../../../routes/route-options';
 
 @Component({
   selector: 'app-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    MatAutocompleteModule,
+    MatInputModule,
     MatButtonModule,
     MatExpansionModule,
     MatIconModule,
@@ -49,7 +53,7 @@ export class View {
     airline: this.fb.control(''),
     network: this.fb.control({ value: '', disabled: true }),
     base: this.fb.control({ value: '', disabled: true }),
-    route: this.fb.control({ value: '', disabled: true }),
+    route: this.fb.control<string | RouteOption>({ value: '', disabled: true }),
   });
 
   private readonly filters = toSignal(this.form.valueChanges, { initialValue: this.form.value });
@@ -86,9 +90,19 @@ export class View {
     return this.networkRoutes().filter((item) => !base || item.bases.includes(base));
   });
 
-  protected readonly selected = computed(() =>
-    this.candidates().find((item) => item.route.id === this.filters().route),
-  );
+  protected readonly matches = computed(() => {
+    const value = this.filters().route;
+
+    return typeof value === 'string' && value
+      ? searchRoutes(this.candidates(), value)
+      : this.candidates();
+  });
+
+  protected readonly selected = computed(() => {
+    const value = this.filters().route;
+
+    return typeof value === 'object' ? value : undefined;
+  });
 
   protected readonly reverseRoute = computed(() => {
     const route = this.selected()?.route;
@@ -102,7 +116,7 @@ export class View {
         other.networkId === route.networkId &&
         other.departureIcao === route.arrivalIcao &&
         other.arrivalIcao === route.departureIcao,
-    )?.route;
+    );
   });
 
   constructor() {
@@ -142,6 +156,10 @@ export class View {
     this.form.controls.route.reset();
   }
 
+  protected displayRoute(value: string | RouteOption | null): string {
+    return typeof value === 'string' ? value : (value?.label ?? '');
+  }
+
   protected collapse(): void {
     this.panel().close();
   }
@@ -151,12 +169,12 @@ export class View {
 
     if (!reverse) return;
 
-    this.form.controls.route.setValue(reverse.id);
+    this.form.controls.route.setValue(reverse);
     this.collapse();
   }
 
   protected randomize(): void {
-    const choices = this.candidates();
+    const choices = this.matches();
     const item = choices[Math.floor(Math.random() * choices.length)];
 
     if (!item || this.selected()) return;
@@ -166,7 +184,7 @@ export class View {
       airline: item.airline.id,
       network: item.network.id,
       base: this.form.controls.base.value || item.bases[0] || '',
-      route: item.route.id,
+      route: item,
     });
 
     if (!this.bases().length) this.form.controls.base.disable();

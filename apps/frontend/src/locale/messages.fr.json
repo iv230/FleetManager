@@ -107,6 +107,7 @@
     "view.choose": "Choisir une route",
     "view.base": "Base (facultatif)",
     "view.any": "Toutes les bases",
+    "view.search": "Aéroport, code ICAO ou numéro de vol",
     "view.route": "Route",
     "view.reset": "Réinitialiser",
     "view.random": "Aléatoire",

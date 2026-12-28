@@ -61,7 +61,20 @@ span {
 .sector {
   padding: clamp(32px, 8cqw, 72px) 0;
   text-align: center;
-  gap: 3cqw;
+  gap: 2cqw;
+  align-items: flex-start;
+
+  > div:not(.path) {
+    width: 30%;
+  }
+
+  small {
+    display: block;
+    color: #b6cce2;
+    font-size: clamp(12px, 2cqw, 16px);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
 
   span {
     text-transform: uppercase;
@@ -80,6 +93,7 @@ span {
 
 .path {
   flex: 1;
+  margin-top: 20px;
   position: relative;
   color: #76e3ef;
 

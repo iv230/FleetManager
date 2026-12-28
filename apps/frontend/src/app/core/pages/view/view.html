@@ -51,13 +51,40 @@
       </mat-form-field>
       <mat-form-field class="route" appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@view.route">Route</mat-label>
-        <mat-select formControlName="route" panelClass="app-floating-panel" (selectionChange)="collapse()">
-          @for (item of candidates(); track item.route.id) {
-            <mat-option [value]="item.route.id">
-              {{ item.route.departureIcao }} → {{ item.route.arrivalIcao }} · {{ item.route.flightNumber }}
-            </mat-option>
+        <mat-icon matIconPrefix>search</mat-icon>
+        <input
+          #query
+          matInput
+          formControlName="route"
+          [matAutocomplete]="routes"
+          placeholder="Airport, ICAO code or flight number"
+          i18n-placeholder="@@view.search"
+          (focus)="query.select()"
+        />
+        @if (form.controls.route.value) {
+          <button
+            type="button"
+            matIconButton
+            matIconSuffix
+            aria-label="Clear search"
+            i18n-aria-label="@@catalog.clearSearch"
+            (click)="form.controls.route.reset(); query.focus()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+        <mat-autocomplete
+          #routes="matAutocomplete"
+          class="app-floating-panel"
+          [displayWith]="displayRoute"
+          (optionSelected)="collapse()"
+        >
+          @for (item of matches(); track item.route.id) {
+            <mat-option [value]="item">{{ item.label }}</mat-option>
+          } @empty {
+            <mat-option disabled i18n="@@catalog.noResults">No matching entries.</mat-option>
           }
-        </mat-select>
+        </mat-autocomplete>
       </mat-form-field>
       <div class="actions">
         <button matButton type="button" (click)="reset()">
@@ -67,7 +94,7 @@
         <button
           matButton="filled"
           type="button"
-          [disabled]="!!selected() || !candidates().length"
+          [disabled]="!!selected() || !matches().length"
           (click)="randomize()"
         >
           <mat-icon>shuffle</mat-icon>
