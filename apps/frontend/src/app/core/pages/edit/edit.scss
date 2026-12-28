@@ -1,0 +1,15 @@
+@use '@angular/material' as mat;
+
+:host {
+  align-self: start;
+  width: min(100%, 1200px);
+}
+
+.create {
+  @include mat.button-overrides(
+    (
+      filled-container-color: light-dark(#216c38, #92dba3),
+      filled-label-text-color: light-dark(white, #003917),
+    )
+  );
+}

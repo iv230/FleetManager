@@ -42,6 +42,11 @@ describe('Application navigation', () => {
     tabs[1]?.click();
     await fixture.whenStable();
     expect(router.url).toBe('/edit');
+    for (const resource of ['airlines', 'aircraft-types', 'networks', 'airframes', 'routes']) {
+      http.expectOne(`/api/${resource}`).flush([]);
+    }
+    await fixture.whenStable();
+    expect(root.querySelectorAll('mat-expansion-panel')).toHaveLength(5);
     expect(root.querySelector('main h1')?.textContent).toBe('Edit');
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
   });

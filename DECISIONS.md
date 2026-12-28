@@ -97,22 +97,20 @@ Node.js. Le frontend utilise le lanceur Angular avec Vitest et jsdom.
 Biome analyse le TypeScript et Prettier prend en charge le formatage,
 y compris les templates Angular et les feuilles de style SCSS.
 
-## Choix de conception recommandés, non encore définitivement validés
+## Catalogue
 
--   Sauvegardes automatiques, écriture atomique et documents JSON
-    versionnés.
--   Paire aller/retour persistée par un identifiant partagé ou une
-    entité dédiée.
--   Formats d'import/export versionnés ; comportement de fusion ou
-    remplacement explicite pour chaque import.
+- Les bases et les extrémités des routes sont des codes ICAO. Chaque réseau appartient à
+  une compagnie et sélectionne ses types dans un référentiel commun.
+- Une route référence sa compagnie via son réseau. Deux secteurs
+  inverses peuvent partager un `routePairId`.
+- Une suppression qui laisserait une référence orpheline est refusée.
+- Chaque [import JSON](CATALOG_API.md) complète une seule collection
+  versionnée, après validation du [modèle](DATA_MODEL.md). Le stockage
+  conserve une sauvegarde et remplace chaque fichier de façon atomique.
 
 ## À trancher
 
--   Validation sur Windows de l’installation, du lancement dans
-    WebView2 et de l’arrêt du processus Node compagnon.
--   Schéma final des données.
--   Entité `RoutePair` dédiée ou simple `routePairId`.
--   Modèle précis des types/flottes cibles.
--   Comportement des suppressions et références orphelines.
--   Stratégie de migration des fichiers JSON si le schéma évolue.
--   Contrat JSON d'import/export et comportement de fusion/remplacement.
+- Validation sur Windows de l’installation, du lancement dans
+  WebView2 et de l’arrêt du processus Node compagnon.
+- Règles de numérotation des vols par compagnie.
+- Stratégie de migration des fichiers JSON si le schéma évolue.

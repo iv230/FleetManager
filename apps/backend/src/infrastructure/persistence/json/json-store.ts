@@ -6,10 +6,10 @@ export class InvalidJsonDocument extends Error {}
 export class JsonStore<T> {
   private readonly directory: string;
   private readonly file: string;
-  private readonly parse: (value: unknown) => T;
+  private readonly parse: (value: unknown) => T | Promise<T>;
   private pending = Promise.resolve();
 
-  constructor(directory: string, filename: string, parse: (value: unknown) => T) {
+  constructor(directory: string, filename: string, parse: (value: unknown) => T | Promise<T>) {
     this.directory = directory;
     this.file = join(directory, filename);
     this.parse = parse;
@@ -25,7 +25,7 @@ export class JsonStore<T> {
     }
 
     try {
-      return this.parse(JSON.parse(content));
+      return await this.parse(JSON.parse(content));
     } catch {
       throw new InvalidJsonDocument();
     }
@@ -39,7 +39,7 @@ export class JsonStore<T> {
   }
 
   private async replace(value: T): Promise<void> {
-    const document = this.parse(value);
+    const document = await this.parse(value);
     await mkdir(this.directory, { recursive: true });
 
     // An exclusive temporary file also protects against a second desktop instance.

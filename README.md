@@ -1,7 +1,36 @@
 # Fleet Manager
 
 Application desktop Windows destinée à gérer des compagnies aériennes,
-des aéroports, des avions et des routes pour Microsoft Flight Simulator.
+des réseaux, des avions et des routes pour Microsoft Flight Simulator.
+
+## Catalogue
+
+L’onglet **Édition** présente les cinq entités du [modèle](DATA_MODEL.md).
+Il mémorise les volets ouverts dans le stockage local de l’origine courante.
+Le port peut changer au redémarrage de l’application Windows.
+
+1. Créer une compagnie. Saisir ses bases en codes ICAO séparés par des virgules
+   (par exemple `LFMN, FMEE`) ou laisser le champ vide.
+2. Ajouter les types d’avions, puis créer les réseaux de chaque compagnie.
+3. Enregistrer les avions avec leur immatriculation et leur éventuel identifiant SimBrief.
+4. Saisir les codes ICAO de départ et d’arrivée directement dans la route.
+   Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
+   identifiant de paire modifiables. Une seule validation enregistre les deux vols.
+
+Chaque tableau affiche 20 lignes par défaut. Le sélecteur permet de choisir
+10, 20, 50 ou 100 lignes. La recherche porte sur les colonnes affichées
+de toutes les pages du volet, sans distinction de casse ni d’accents.
+Elle revient à la première page et ne modifie pas les autres volets.
+L’export JSON conserve la collection complète, même après filtrage.
+
+La suppression demande confirmation et reste bloquée pour une entrée référencée.
+Les icônes de transfert de chaque volet donnent accès à l’[import et à l’export JSON](CATALOG_API.md).
+L’import ajoute les nouveautés, ignore les entrées identiques et annule
+toute l’opération en cas de conflit. Il conserve les entrées absentes du fichier.
+
+**Pour les essais antérieurs de la MR 4**, conserver `data/airports.json`
+avec les autres fichiers. Il permet de convertir les anciennes références
+en codes ICAO. L’application le laisse intact.
 
 ## Tester la démo Windows x64
 
@@ -14,9 +43,8 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Les onglets
-**Consultation** et **Édition** (`Edit`) affichent pour l’instant le titre
-de la page. Le troisième onglet, **Hello World**, conserve les tests de
+L’application s’ouvre sur **Consultation** (`View`). Cette page affiche pour l’instant son titre.
+L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
 
 La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le

@@ -1,1 +1,74 @@
 <h1 i18n="@@edit.title">Edit</h1>
+
+@if (error()) {
+  <p role="alert" class="app-error">
+    {{ error() }}
+    <button matButton type="button" (click)="reload()" i18n="@@catalog.retry">Reload</button>
+  </p>
+} @else if (loading()) {
+  <p role="status" i18n="@@catalog.loading">Loading catalog…</p>
+}
+
+<mat-accordion multi>
+  @for (group of sections; track group.key) {
+    @let rows = lists()[group.key];
+    <mat-expansion-panel
+      [expanded]="expanded().includes(group.key)"
+      (expandedChange)="remember(group.key, $event)"
+    >
+      <mat-expansion-panel-header>
+        <mat-panel-title>{{ group.title }} ({{ rows.length }})</mat-panel-title>
+      </mat-expansion-panel-header>
+
+      <ng-template matExpansionPanelContent>
+        @let prerequisite = missing(group);
+        <app-catalog-table
+          [group]="group"
+          [lists]="lists()"
+          [loading]="loading()"
+          (edit)="open(group, { action: 'edit', row: $event })"
+          (remove)="open(group, { action: 'delete', row: $event })"
+        >
+          <button
+            matButton="filled"
+            class="create"
+            type="button"
+            [disabled]="loading() || !!prerequisite"
+            (click)="open(group, { action: 'create' })"
+          >
+            <mat-icon>add</mat-icon>
+            <ng-container i18n="@@catalog.create">Create</ng-container>
+          </button>
+
+          <input #file hidden type="file" accept=".json,application/json" (change)="upload(group, file)" />
+
+          <button
+            matIconButton
+            type="button"
+            [disabled]="loading()"
+            (click)="file.click()"
+            [matTooltip]="importLabel"
+            [attr.aria-label]="importLabel"
+          >
+            <mat-icon>upload</mat-icon>
+          </button>
+
+          <button
+            matIconButton
+            type="button"
+            [disabled]="loading()"
+            (click)="download(group)"
+            [matTooltip]="exportLabel"
+            [attr.aria-label]="exportLabel"
+          >
+            <mat-icon>download</mat-icon>
+          </button>
+
+          @if (prerequisite) {
+            <p i18n="@@catalog.prerequisite">First add an entry in {{ prerequisite }}.</p>
+          }
+        </app-catalog-table>
+      </ng-template>
+    </mat-expansion-panel>
+  }
+</mat-accordion>

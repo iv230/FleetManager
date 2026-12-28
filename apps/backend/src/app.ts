@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
 import { resolve } from 'node:path';
 import {
+  catalogResources,
   defaultSettings,
   helloPath,
   helloResponseSchema,
@@ -15,6 +16,13 @@ import { resolveSettings, settingsRouter } from './api/routes/settings.ts';
 import { icaoTestRouter } from './api/routes/icao-test.ts';
 import { dataDirectory } from './config/data-directory.ts';
 import { JsonStore } from './infrastructure/persistence/json/json-store.ts';
+
+import { CatalogStore } from './infrastructure/persistence/json/catalog-store.ts';
+import { airlinesRouter } from './api/routes/airlines.ts';
+import { aircraftTypesRouter } from './api/routes/aircraft-types.ts';
+import { networksRouter } from './api/routes/networks.ts';
+import { airframesRouter } from './api/routes/airframes.ts';
+import { routesRouter } from './api/routes/routes.ts';
 
 const host = '127.0.0.1';
 const frontendOrigin = 'http://127.0.0.1:4200';
@@ -32,7 +40,8 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
     const validHost = webRoot ? request.get('host') === localAddress : request.hostname === host;
     if (
       !validHost ||
-      ((origin !== undefined || request.method === 'PUT') && origin !== allowedOrigin)
+      ((origin !== undefined || ['POST', 'PUT', 'DELETE', 'PATCH'].includes(request.method)) &&
+        origin !== allowedOrigin)
     ) {
       response.status(403).json({ error: 'Forbidden' });
       return;
@@ -60,6 +69,12 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
 
   app.use(icaoTestPath, icaoTestRouter(directory));
   app.use(settingsPath, settingsRouter(settings));
+  const catalog = new CatalogStore(directory);
+  app.use(catalogResources.airlines.path, airlinesRouter(catalog));
+  app.use(catalogResources.aircraftTypes.path, aircraftTypesRouter(catalog));
+  app.use(catalogResources.networks.path, networksRouter(catalog));
+  app.use(catalogResources.airframes.path, airframesRouter(catalog));
+  app.use(catalogResources.routes.path, routesRouter(catalog));
   app.use(jsonErrorHandler);
 
   if (webRoot) {

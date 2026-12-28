@@ -53,6 +53,10 @@ pour le travail délégué à un agent IA.
     ajouter de traduction dynamique runtime.
 -   Tester les changements visuels dans les deux thèmes.
 
+Séparer par une ligne vide les étapes logiques des méthodes, y compris
+dans les boucles. Regrouper les déclarations, isoler les gardes et
+distinguer la préparation des valeurs de leur utilisation.
+
 ### Requêtes HTTP et RxJS
 
 Chaque méthode d’accès à l’API renvoie un `Observable<T>` qui émet la

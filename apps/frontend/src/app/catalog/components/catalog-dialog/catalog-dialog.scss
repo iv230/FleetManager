@@ -1,0 +1,22 @@
+form {
+  border-radius: var(--mat-sys-corner-extra-large);
+}
+
+mat-dialog-content {
+  display: grid;
+  gap: 16px;
+}
+
+mat-form-field:first-child {
+  margin-top: 12px;
+}
+
+@media (min-width: 520px) {
+  mat-dialog-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  mat-dialog-content > :not(.sector-code) {
+    grid-column: 1 / -1;
+  }
+}

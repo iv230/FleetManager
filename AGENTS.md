@@ -176,7 +176,8 @@ uniquement lorsqu'ils sont réellement nécessaires.
 
 ## Règles métier connues
 
--   Les aéroports sont identifiés par leur code ICAO.
+-   Les bases, départs et arrivées sont des codes ICAO de quatre lettres.
+    Ne pas recréer une entité aéroport pour les saisir.
 -   Un aéroport appartient automatiquement au réseau dès qu'au moins une
     route l'utilise ; ne pas maintenir un booléen réseau redondant.
 -   Un aéroport peut être une base d'une compagnie indépendamment de son

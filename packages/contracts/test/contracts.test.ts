@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  aircraftSchema,
+  aircraftTypeSchema,
+  airframeSchema,
+  networkSchema,
   airlineSchema,
-  airportSchema,
   helloResponseSchema,
   routeSchema,
 } from '../src/index.ts';
@@ -17,23 +18,43 @@ test('a greeting requires a non-empty message and no extra fields', () => {
 });
 
 test('catalog models accept the documented fields and reject unexpected ones', () => {
-  const airport = { id: 'a', icaoCode: 'LFMN', name: 'Nice' };
-  const airline = { id: 'b', code: 'AFR', name: 'Air France', baseAirportIds: ['a'] };
-  const aircraft = { id: 'c', airlineId: 'b', aircraftType: 'A320', registration: 'F-TEST' };
-  assert.deepEqual(airportSchema.parse(airport), airport);
+  const airline = { id: 'b', icaoCode: 'AFR', name: 'Air France', baseIcaos: ['LFMN'] };
+  const aircraft = { id: 'c', airlineId: 'b', aircraftTypeId: 'type', registration: 'F-TEST' };
   assert.deepEqual(airlineSchema.parse(airline), airline);
-  assert.deepEqual(aircraftSchema.parse(aircraft), aircraft);
-  assert.equal(airportSchema.safeParse({ ...airport, inNetwork: true }).success, false);
+  assert.deepEqual(airframeSchema.parse(aircraft), aircraft);
 });
 
 test('flight numbers are strings and retain leading zeros', () => {
   const route = {
     id: 'r',
-    airlineId: 'b',
-    departureAirportId: 'a',
-    arrivalAirportId: 'd',
+    networkId: 'network',
+    departureIcao: 'LFMN',
+    arrivalIcao: 'LFPG',
     flightNumber: '0012',
   };
+  assert.equal(routeSchema.safeParse({ ...route, aircraftTypeIds: [] }).success, false);
+  assert.equal(routeSchema.safeParse({ ...route, arrivalIcao: 'CDG' }).success, false);
   assert.equal(routeSchema.parse(route).flightNumber, '0012');
   assert.equal(routeSchema.safeParse({ ...route, flightNumber: 12 }).success, false);
+});
+
+test('catalog identifiers, codes and references are validated', () => {
+  const airline = { id: 'a', icaoCode: 'AFR', name: 'Air France', baseIcaos: [] };
+  airlineSchema.parse(airline);
+  for (const patch of [
+    { id: 'EXPORT' },
+    { id: 'import' },
+    { id: '../x' },
+    { icaoCode: 'AF' },
+    { name: ' ' },
+    { baseIcaos: ['LFPG', 'LFPG'] },
+  ]) {
+    assert.equal(airlineSchema.safeParse({ ...airline, ...patch }).success, false);
+  }
+  const type = { id: 't', icaoCode: 'A320', name: 'Airbus A320' };
+  aircraftTypeSchema.parse(type);
+  assert.equal(aircraftTypeSchema.safeParse({ ...type, icaoCode: 'A-320' }).success, false);
+  const network = { id: 'n', airlineId: 'a', name: 'Cargo', aircraftTypeIds: ['t'] };
+  networkSchema.parse(network);
+  assert.equal(networkSchema.safeParse({ ...network, aircraftTypeIds: ['t', 't'] }).success, false);
 });

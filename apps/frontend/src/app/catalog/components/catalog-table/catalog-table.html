@@ -1,0 +1,87 @@
+<div class="tools">
+  <ng-content select="button,input" />
+
+  <form [formGroup]="form" role="search" [attr.aria-label]="group().title">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@catalog.search">Search</mat-label>
+      <mat-icon matIconPrefix>search</mat-icon>
+      <input #query matInput formControlName="search" autocomplete="off" />
+
+      @if (form.controls.search.value) {
+        <button
+          matIconButton
+          matIconSuffix
+          type="button"
+          aria-label="Clear search"
+          i18n-aria-label="@@catalog.clearSearch"
+          (click)="clear(); query.focus()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+  </form>
+</div>
+
+<ng-content />
+
+<div class="table-container">
+  <table mat-table [dataSource]="source" [attr.aria-label]="group().title">
+    @for (field of group().fields; track field.key) {
+      <ng-container [matColumnDef]="field.key">
+        <th mat-header-cell *matHeaderCellDef>{{ field.column ?? field.label }}</th>
+        <td mat-cell *matCellDef="let row">{{ cell(row, field) }}</td>
+      </ng-container>
+    }
+
+    <ng-container matColumnDef="actions" stickyEnd>
+      <th mat-header-cell *matHeaderCellDef>&nbsp;</th>
+
+      <td mat-cell *matCellDef="let row">
+        <button
+          matIconButton
+          type="button"
+          [disabled]="loading()"
+          class="edit"
+          (click)="edit.emit(row)"
+          [attr.aria-label]="actionLabel('edit', row)"
+        >
+          <mat-icon>edit</mat-icon>
+        </button>
+
+        <button
+          matIconButton
+          type="button"
+          [disabled]="loading()"
+          class="delete"
+          (click)="remove.emit(row)"
+          [attr.aria-label]="actionLabel('delete', row)"
+        >
+          <mat-icon>delete_forever</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="group().columns"></tr>
+
+    <tr mat-row *matRowDef="let row; columns: group().columns"></tr>
+
+    <tr *matNoDataRow>
+      <td [attr.colspan]="group().columns.length">
+        @if (lists()[group().key].length) {
+          <ng-container i18n="@@catalog.noResults">No matching entries.</ng-container>
+        } @else {
+          <ng-container i18n="@@catalog.empty">No entries yet.</ng-container>
+        }
+      </td>
+    </tr>
+  </table>
+</div>
+
+<mat-paginator
+  [attr.aria-label]="group().title"
+  [pageSize]="20"
+  [pageSizeOptions]="[10, 20, 50, 100]"
+  [selectConfig]="{ panelClass: 'app-floating-panel' }"
+  showFirstLastButtons
+/>

@@ -69,7 +69,8 @@ Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
 suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
 deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. Les deux pages légères font partie du chargement initial.
+vers `/view`. La page de consultation fait partie du chargement initial.
+La page d’édition est chargée à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
@@ -149,13 +150,39 @@ La valeur saisie et le résultat lu restent indépendants.
 | Formulaire de test ICAO | `hello-world/components/icao-test/` |
 | Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
 
+La page `Edit` charge les cinq collections avec `forkJoin`, puis relit la
+collection modifiée après chaque opération réussie. Chaque volet utilise
+`mat-expansion-panel` et un `mat-table` dont les colonnes suivent les
+champs de sa ressource. `catalog/components/catalog-dialog/` réutilise
+un formulaire réactif (`FormBuilder.record`) en création et en modification.
+Le dialogue d’édition confirme aussi la suppression. Le composant
+`ImportDialog` confirme séparément la fusion JSON sans écrasement.
+La directive `core/directives/icao-code.directive.ts` normalise les codes
+pendant la saisie dans la démo et le catalogue. Le stockage local du
+navigateur conserve les clés des volets ouverts lors de la navigation.
+Les sélections affichent les libellés, mais envoient les identifiants stables.
+Le service de routes envoie l’aller et le retour ensemble à `POST /api/routes/pair`.
+
+Les services du [catalogue](CATALOG_API.md) se trouvent dans
+`app/catalog/services/`. Chaque ressource possède un service injectable
+distinct (`AirlineService`, `AircraftTypeService`,
+`NetworkService`, `AirframeService`, `RouteService`). Leur classe abstraite
+`CatalogService` regroupe `list()`, `get(id)`, `create(input)`,
+`update(id, input)`, `delete(id)`, `exportJson()` et `importJson(value)`.
+
+Chaque abonnement déclenche sa propre requête. Les services ne gardent
+aucune copie du catalogue. Ils valident les réponses et le document à
+importer avec les contrats partagés. Les erreurs de validation et les
+erreurs HTTP remontent à l’abonné. La suppression et l’import émettent
+une valeur `void` à réception du statut 204.
+
 Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
 de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
 et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
 `routes` est la première fonctionnalité métier centrale. `simbrief` est
 isolée afin que l'intégration externe ne contamine pas le cœur de
-gestion des routes. Les écrans ou fonctionnalités autonomes `airports`,
+gestion des routes. Les écrans ou fonctionnalités autonomes
 `airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
 
 Au sein d'une classe, on sépare les différents membres de classe par
@@ -225,10 +252,7 @@ apps/backend/src/
     routes/
     middleware/
   domain/
-    airports/
-    airlines/
-    aircraft/
-    routes/
+    catalog.ts
   infrastructure/
     persistence/
       json/
@@ -273,12 +297,12 @@ Répertoire cible :
 ``` text
 %APPDATA%/FleetManager/
   data/
-    airports.json
     airlines.json
-    aircraft.json
+    aircraft-types.json
+    networks.json
+    airframes.json
     routes.json
   settings.json
-  backups/
 ```
 
 Le backend résout `%APPDATA%` à l'exécution. Aucun chemin absolu propre
@@ -422,9 +446,18 @@ affiche une erreur traduite et propose de relancer la requête.
   en charge une réponse 415 et une erreur d’accès au disque une réponse
   500. L’API ne divulgue aucun chemin local.
 
-Les schémas `Airport`, `Airline`, `Aircraft` et `Route` suivent les
-structures proposées dans [DATA_MODEL.md](DATA_MODEL.md). Ils ne
-définissent ni les règles métier ni un format de stockage ou d’import.
+### Catalogue
+
+Chaque [entité](DATA_MODEL.md) possède son routeur Express dans
+`api/routes/`. Le routeur commun `collection.ts` applique le même
+[contrat HTTP](CATALOG_API.md) aux cinq ressources. Les chemins et les
+schémas Zod sont définis dans `packages/contracts/src/catalog.ts`.
+
+`CatalogStore` sérialise les écritures et prend un verrou exclusif
+`data/catalog.lock` entre instances. Il charge les cinq collections et
+appelle `validateCatalog` avant et après mutation. Seul le fichier de
+la collection visée est remplacé par `JsonStore`, avec sauvegarde
+adjacente `.bak`. Une lecture simple ne charge que la collection demandée.
 
 ## 6. Packaging Windows
 
@@ -447,8 +480,8 @@ WebView2, avec l’anglais par défaut. Express sert le document Angular
 de la langue concernée lors du rechargement d’un chemin de navigation. La
 fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
 
-La persistance couvre les préférences et le test ICAO. La signature, les mises à jour
-automatiques et les fonctionnalités métier restent hors du périmètre
+La persistance couvre les préférences, le test ICAO et le catalogue. La signature et les mises à jour
+automatiques restent hors du périmètre
 de cette démo.
 
 ## 7. Intégrations futures
