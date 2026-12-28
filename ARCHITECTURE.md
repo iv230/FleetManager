@@ -88,6 +88,19 @@ renseignée et absente du nom, sans distinction de casse. Formater avec Prettier
 La ressource est livrée avec la page de consultation. Elle ne modifie ni les données
 utilisateur ni leur validation et ne nécessite aucune requête externe.
 
+Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
+aux noms proposés par le formulaire. Ce sont des suggestions hors ligne,
+sans incidence sur les contrôles du backend, les imports ou les données déjà enregistrées.
+
+- `airline-names.json` reprend les libellés anglais de [Wikidata, P230](https://www.wikidata.org/wiki/Property:P230)
+  sans date de dissolution (P576). Seuls les codes de trois lettres avec un seul
+  libellé distinct sont retenus. Les [codes d’Aviation Shop](https://github.com/AviationShop/airline-codes)
+  complètent les entrées absentes ou ambiguës.
+- `aircraft-names.json` associe les colonnes `ICAO_Code` et `Model_FAA` de la
+  [base FAA d’octobre 2024](https://www.faa.gov/airports/engineering/aircraft_char_database).
+  Les [libellés d’Aviation Shop](https://github.com/AviationShop/aircraft-type-designators)
+  sont prioritaires lorsqu’ils existent. Le code A306 désigne la famille Airbus A300-600.
+
 La roue crantée charge `SettingsPopover` à la demande. Le panneau
 non modal reste ancré sous le bouton, en haut à droite, avec
 `CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page

@@ -17,6 +17,12 @@ Le port peut changer au redémarrage de l’application Windows.
    Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
    identifiant de paire modifiables. Une seule validation enregistre les deux vols.
 
+Dans les formulaires **Compagnies** et **Types d’avions**, un code ICAO connu
+propose un nom modifiable. Vous pouvez aussi rechercher par nom ou code dans
+le champ **Nom** et choisir une suggestion pour remplir les deux champs.
+Les suggestions sont disponibles hors ligne. Un code absent du répertoire reste
+utilisable avec un nom saisi à la main. Les imports conservent leurs propres noms.
+
 Chaque tableau affiche 20 lignes par défaut. Le sélecteur permet de choisir
 10, 20, 50 ou 100 lignes. La recherche porte sur les colonnes affichées
 de toutes les pages du volet, sans distinction de casse ni d’accents.

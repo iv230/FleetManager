@@ -46,6 +46,25 @@
             autocapitalize="characters"
             spellcheck="false"
           />
+        } @else if (field.key === 'name' && directory) {
+          <input
+            #nameInput
+            matInput
+            [formControlName]="field.key"
+            [matAutocomplete]="names"
+            placeholder="Search by name or ICAO code"
+            i18n-placeholder="@@catalog.searchNames"
+            (input)="searchNames(nameInput.value)"
+          />
+          <mat-autocomplete
+            #names="matAutocomplete"
+            class="app-floating-panel"
+            (optionSelected)="selectName($event.option.value)"
+          >
+            @for (option of suggestions(); track option.code) {
+              <mat-option [value]="option.code">{{ option.code }} · {{ option.name }}</mat-option>
+            }
+          </mat-autocomplete>
         } @else {
           <input matInput [formControlName]="field.key" [placeholder]="field.hint ?? ''" autocomplete="off" />
         }

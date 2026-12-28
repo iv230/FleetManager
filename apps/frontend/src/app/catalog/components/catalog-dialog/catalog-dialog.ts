@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -19,6 +20,7 @@ import {
   type Section,
   type Values,
 } from '../../catalog';
+import { nameDirectory, type NameOption, suggestNames } from '../../name-suggestions';
 import { suggestPairId, suggestReturnNumber } from '../../route-pair';
 import { RouteService } from '../../services/route.service';
 
@@ -35,6 +37,7 @@ function splitBases(input: string): string[] {
   imports: [
     ReactiveFormsModule,
     MatDialogModule,
+    MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -54,6 +57,7 @@ export class CatalogDialog {
 
   protected readonly group = this.data.group;
   protected readonly action = this.data.action;
+  protected readonly directory = nameDirectory(this.group.key);
   protected readonly canPrepare = this.action === 'create' && this.group.key === 'routes';
 
   protected readonly fields =
@@ -75,6 +79,7 @@ export class CatalogDialog {
     returnFlightNumber: this.fb.control('', [Validators.required, Validators.pattern(/\S/)]),
   });
 
+  protected readonly suggestions = signal<NameOption[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
@@ -97,6 +102,24 @@ export class CatalogDialog {
       this.form.addControl(field.key, this.fb.control<string | string[]>(value, rules));
     }
 
+    const { icaoCode, name } = this.form.controls;
+    const directory = this.directory;
+
+    if (directory && icaoCode && name) {
+      let previous = directory[String(icaoCode.value)];
+
+      icaoCode.valueChanges.pipe(takeUntilDestroyed()).subscribe((code) => {
+        this.suggestions.set([]);
+
+        const next = directory[String(code)];
+        if (!name.value || (name.pristine && name.value === previous)) {
+          name.reset(next ?? '');
+        }
+
+        previous = next;
+      });
+    }
+
     this.form.controls.baseIcaos?.addValidators((control) => {
       const codes = splitBases(control.value);
       return new Set(codes).size === codes.length ? null : { duplicate: true };
@@ -116,6 +139,19 @@ export class CatalogDialog {
         .subscribe(() => this.suggestPair());
       this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.suggestPair());
     }
+  }
+
+  protected searchNames(query: string): void {
+    if (this.directory) this.suggestions.set(suggestNames(this.directory, query));
+  }
+
+  protected selectName(code: string): void {
+    const name = this.directory?.[code];
+
+    if (!name) return;
+
+    this.form.controls.icaoCode?.setValue(code);
+    this.form.controls.name?.reset(name);
   }
 
   private suggestPair(): void {

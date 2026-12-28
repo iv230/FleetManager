@@ -62,6 +62,7 @@
     "catalog.editRow": "Modifier {$name}",
     "catalog.deleteRow": "Supprimer {$name}",
     "catalog.empty": "Aucune entrée pour le moment.",
+    "catalog.searchNames": "Rechercher par nom ou code ICAO",
     "catalog.name": "Nom",
     "catalog.code": "Code ICAO",
     "catalog.airline": "Compagnie",

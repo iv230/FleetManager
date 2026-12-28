@@ -8,6 +8,7 @@
     "catalog.create": "Create",
     "catalog.confirmDelete": "Delete {$INTERPOLATION}? This action cannot be undone.",
     "catalog.none": "No options available",
+    "catalog.searchNames": "Search by name or ICAO code",
     "catalog.required": "This field is required.",
     "catalog.prepare": "Create return flight",
     "catalog.returnNumber": "Return flight number",
