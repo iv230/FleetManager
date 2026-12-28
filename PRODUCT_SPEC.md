@@ -39,9 +39,10 @@ n'impose pas nécessairement un écran autonome dès la première itération.
 
 ### Compagnies
 
-Une compagnie possède notamment : - un code ; - un nom ; - une ou
-plusieurs bases ; - des règles de numérotation des vols ; - une flotte
-autorisée ou cible.
+Une compagnie possède un code ICAO, un nom et une liste de bases
+qui peut rester vide pendant la configuration. Elle organise ses routes
+en réseaux nommés librement. Chaque réseau référence les types d’avions
+autorisés dans le catalogue commun.
 
 Les règles doivent être définies par le modèle métier de l'application
 et rester adaptées aux besoins de l'utilisateur. Ne pas imposer
@@ -62,17 +63,16 @@ avions peuvent partager le même type.
 
 ### Routes / secteurs
 
-Une route représente un secteur entre deux aéroports : - compagnie ; -
-aéroport de départ ; - aéroport d'arrivée ; - numéro de vol ; - type(s)
-d'avion ou flotte cible selon le modèle retenu.
+Chaque secteur référence un réseau, un aéroport de départ, un aéroport
+d’arrivée et un numéro de vol. Le réseau détermine la compagnie et les
+types d’avions admissibles. Une route peut restreindre cette liste.
 
 Une route aller et une route retour sont deux secteurs distincts.
 L'interface doit proposer de créer le retour en même temps que l'aller.
 Les numéros peuvent être consécutifs lorsque les règles de la compagnie
 le permettent.
 
-Le lien entre les deux secteurs pourra être conservé pour identifier la
-paire, selon le modèle de données retenu.
+Les deux secteurs peuvent partager un `routePairId` facultatif.
 
 ## 4. Import et export JSON
 

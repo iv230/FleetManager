@@ -225,10 +225,7 @@ apps/backend/src/
     routes/
     middleware/
   domain/
-    airports/
-    airlines/
-    aircraft/
-    routes/
+    catalog.ts
   infrastructure/
     persistence/
       json/
@@ -275,10 +272,11 @@ Répertoire cible :
   data/
     airports.json
     airlines.json
-    aircraft.json
+    aircraft-types.json
+    networks.json
+    airframes.json
     routes.json
   settings.json
-  backups/
 ```
 
 Le backend résout `%APPDATA%` à l'exécution. Aucun chemin absolu propre
@@ -422,9 +420,18 @@ affiche une erreur traduite et propose de relancer la requête.
   en charge une réponse 415 et une erreur d’accès au disque une réponse
   500. L’API ne divulgue aucun chemin local.
 
-Les schémas `Airport`, `Airline`, `Aircraft` et `Route` suivent les
-structures proposées dans [DATA_MODEL.md](DATA_MODEL.md). Ils ne
-définissent ni les règles métier ni un format de stockage ou d’import.
+### Catalogue
+
+Chaque [entité](DATA_MODEL.md) possède son routeur Express dans
+`api/routes/`. Le routeur commun `collection.ts` applique le même
+[contrat HTTP](CATALOG_API.md) aux six ressources. Les chemins et les
+schémas Zod sont définis dans `packages/contracts/src/catalog.ts`.
+
+`CatalogStore` sérialise les écritures et prend un verrou exclusif
+`data/catalog.lock` entre instances. Il charge les six collections et
+appelle `validateCatalog` avant et après mutation. Seul le fichier de
+la collection visée est remplacé par `JsonStore`, avec sauvegarde
+adjacente `.bak`. Une lecture simple ne charge que la collection demandée.
 
 ## 6. Packaging Windows
 
@@ -447,8 +454,8 @@ WebView2, avec l’anglais par défaut. Express sert le document Angular
 de la langue concernée lors du rechargement d’un chemin de navigation. La
 fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
 
-La persistance couvre les préférences et le test ICAO. La signature, les mises à jour
-automatiques et les fonctionnalités métier restent hors du périmètre
+La persistance couvre les préférences, le test ICAO et le catalogue. La signature, les mises à jour
+automatiques et les écrans de gestion du catalogue restent hors du périmètre
 de cette démo.
 
 ## 7. Intégrations futures

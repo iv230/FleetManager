@@ -3,6 +3,10 @@
 Application desktop Windows destinée à gérer des compagnies aériennes,
 des aéroports, des avions et des routes pour Microsoft Flight Simulator.
 
+## Catalogue
+
+Les six entités du [modèle](DATA_MODEL.md) sont disponibles via l’[API locale](CATALOG_API.md), avec un exemple de test sans Angular. Leur édition dans l’interface reste à développer.
+
 ## Tester la démo Windows x64
 
 Exécuter l’installateur `*-setup.exe` puis ouvrir

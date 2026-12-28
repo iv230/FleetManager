@@ -1,164 +1,55 @@
-# Modèle de données initial
+# Catalogue de Fleet Manager — version 1
 
-Ce document décrit un modèle de départ. Il ne constitue pas encore un
-schéma final.
+Les [contrats partagés](packages/contracts/src/catalog.ts) définissent les
+schémas Zod et les types TypeScript. Le [domaine](apps/backend/src/domain/catalog.ts)
+vérifie les relations entre collections. Voir aussi [l’API du catalogue](CATALOG_API.md).
 
-## Principes
+## Entités
 
--   Les noms d'entités, propriétés, identifiants et exemples de code
-    sont en anglais.
+Chaque objet possède un `id` stable, unique dans sa collection. Les autres
+champs sont des chaînes, sauf les listes signalées par `[]`. Le suffixe
+`?` indique un champ facultatif à omettre lorsqu’il est inconnu.
 
--   Les propriétés des documents JSON et les contrats API restent en
-    anglais, indépendamment de la langue de l'interface.
+| Entité | Champs en plus de `id` | Règles |
+| --- | --- | --- |
+| `Airport` | `icaoCode`, `name`, `country?` | Code de 4 lettres majuscules |
+| `Airline` | `icaoCode`, `name`, `baseAirportIds[]` | Code de 3 lettres majuscules. Zéro à plusieurs bases |
+| `AircraftType` | `icaoCode`, `name` | Code de 2 à 4 lettres majuscules ou chiffres, partagé entre compagnies |
+| `Network` | `airlineId`, `name`, `aircraftTypeIds[]` | Nom libre, unique dans la compagnie sans distinction de casse |
+| `Airframe` | `airlineId`, `aircraftTypeId`, `registration`, `simBriefAirframeId?` | Immatriculation unique dans tout le catalogue sans distinction de casse |
+| `Route` | `networkId`, `departureAirportId`, `arrivalAirportId`, `flightNumber`, `aircraftTypeIds[]?`, `routePairId?` | Un secteur orienté. Le numéro conserve ses zéros initiaux |
 
--   Identifiants internes stables, distincts des codes métier.
+Les codes ICAO sont uniques par collection. Les textes sont non vides,
+sans espaces en début ou fin. Les listes de références ne contiennent
+aucun doublon. Chaque référence doit pointer vers un objet existant.
+Les champs inconnus sont refusés. Aucun appel à SimBrief n’est effectué.
 
--   Codes ICAO, codes compagnie, immatriculations et numéros de vol
-    conservés comme valeurs métier.
+## Réseaux, bases et flotte
 
--   Données réparties dans des fichiers JSON lisibles.
+Une compagnie peut être créée avec `baseAirportIds: []`. Plusieurs compagnies
+peuvent partager une base. Un aéroport est desservi dès qu’une route le
+référence en départ ou en arrivée, même si aucune compagnie ne l’a choisi
+comme base. Ce statut est calculable et ne figure pas dans le JSON.
 
--   Validation partagée via Zod dans `packages/contracts`.
+Une compagnie crée ses propres réseaux, par exemple « Cargo » ou « VIP ».
+Chaque route appartient à un seul réseau qui détermine sa compagnie.
+Un type peut figurer dans plusieurs réseaux. Un réseau vide peut être
+préparé avant de disposer de la flotte.
 
--   Ne pas stocker une donnée qui peut être calculée de façon fiable,
-    par exemple l'appartenance au réseau d'un aéroport.
+Un avion est compatible avec une route si sa compagnie est celle du réseau
+et si son type est autorisé. Si `Route.aircraftTypeIds` est absent, tous
+les types du réseau sont admis. Sinon la liste doit être un sous-ensemble
+non vide des types du réseau. Par exemple, un réseau autorisant A319 et
+A320 peut avoir une route réservée aux A319. Retirer A319 du réseau
+exige alors de modifier cette route au préalable.
 
--   Prévoir des formats JSON d'échange versionnés pour l'import/export.
+## Aller et retour
 
-## Entités proposées
+Deux secteurs peuvent partager le même `routePairId`. Ils doivent alors
+appartenir au même réseau et inverser départ et arrivée. Un identifiant
+peut rester sur un seul secteur pendant la création du retour ou après
+sa suppression. Le client choisit cet identifiant et crée chaque secteur
+séparément. Il n’y a ni création ni suppression automatique du retour.
 
-### Airport
-
-``` ts
-interface Airport {
-  id: string;
-  icaoCode: string;
-  name: string;
-  country?: string;
-}
-```
-
-`icaoCode` est unique. Un aéroport est considéré comme appartenant au
-réseau si au moins une route le référence en départ ou en arrivée. Il
-peut être une base même s'il n'est pas encore utilisé par une route.
-
-### Airline
-
-``` ts
-interface Airline {
-  id: string;
-  code: string;
-  name: string;
-  baseAirportIds: string[];
-}
-```
-
-La structure exacte du code compagnie et les éventuels codes IATA/ICAO
-séparés restent à préciser.
-
-### Aircraft
-
-``` ts
-interface Aircraft {
-  id: string;
-  airlineId: string;
-  aircraftType: string;
-  registration: string;
-  simBriefAirframeId?: string;
-}
-```
-
-Chaque avion est une entrée indépendante. L'immatriculation devrait être
-unique à l'échelle du catalogue, sous réserve des règles métier
-retenues.
-
-### Route
-
-``` ts
-interface Route {
-  id: string;
-  airlineId: string;
-  departureAirportId: string;
-  arrivalAirportId: string;
-  flightNumber: string;
-  aircraftTypes?: string[];
-  routePairId?: string;
-}
-```
-
-Une route est un secteur orienté : A vers B n'est pas la même route que
-B vers A. Les numéros de vol sont des chaînes pour préserver les
-éventuels zéros initiaux et éviter toute conversion numérique
-accidentelle.
-
-### RoutePair (option à confirmer)
-
-``` ts
-interface RoutePair {
-  id: string;
-  outboundRouteId: string;
-  inboundRouteId: string;
-}
-```
-
-Une paire relie deux secteurs aller/retour. Il faut définir si toutes
-les routes doivent être appariées, si un retour peut être absent et
-comment traiter la suppression ou la modification d'un seul secteur.
-
-## Relations
-
--   Une compagnie possède plusieurs avions.
--   Une compagnie possède une ou plusieurs bases.
--   Une route appartient à une compagnie.
--   Une route référence deux aéroports.
--   Une route peut être associée à un secteur retour.
--   Un avion référence éventuellement un Saved Airframe SimBrief.
-
-## Fichiers de persistance envisagés
-
-``` text
-data/
-  airports.json
-  airlines.json
-  aircraft.json
-  routes.json
-```
-
-Chaque fichier peut envelopper sa collection dans un document versionné
-:
-
-``` json
-{
-  "schemaVersion": 1,
-  "items": []
-}
-```
-
-## Formats d'import/export
-
-Les formats d'échange JSON doivent être documentés et versionnés. Ils
-peuvent reprendre la structure des documents persistés si cela ne couple
-pas excessivement le format public au stockage interne.
-
-Le contrat d'import doit préciser : - la version du format ; - le type
-d'entité concerné ; - la structure attendue ; - les règles de validation
-et de références ; - si l'opération fusionne ou remplace les données
-existantes.
-
-L'export doit produire un document valide et réimportable. Ne pas
-exposer les chemins internes ou autoriser l'import à choisir un
-emplacement de destination arbitraire côté serveur.
-
-## Points à confirmer avant implémentation
-
-1.  Structure exacte des codes IATA/ICAO pour les compagnies.
-2.  Représentation de la flotte cible : types d'avions, familles ou
-    catégories.
-3.  Règles de numérotation et d'unicité.
-4.  Cardinalité et cycle de vie des paires aller/retour.
-5.  Contraintes sur les bases et les routes au départ/à l'arrivée des
-    bases.
-6.  Gestion des références si un aéroport, une compagnie ou un avion est
-    supprimé.
-7.  Stratégie de fusion/remplacement pour chaque type d'import.
-8.  Versionnement et compatibilité des formats JSON d'échange.
+La version 1 n’impose aucune plage, unicité ou succession des numéros de
+vol, ni obligation de partir d’une base ou d’y arriver.
