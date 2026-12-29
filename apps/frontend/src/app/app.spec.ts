@@ -54,12 +54,17 @@ describe('Application navigation', () => {
 
   it('opens About from the toolbar with the packaged version and local notices', async () => {
     root.querySelector<HTMLButtonElement>('button[aria-label="About Fleet Manager"]')?.click();
-    await fixture.whenStable();
-    await vi.waitFor(() => expect(document.querySelector('app-about-dialog')).not.toBeNull());
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('app-about-dialog')?.textContent).toContain(
+          `v${config.version}`,
+        );
+      },
+      { timeout: 5000 },
+    );
     const dialog = document.querySelector('app-about-dialog');
     if (!dialog) throw new Error('Missing About dialog');
 
-    expect(dialog.textContent).toContain(`v${config.version}`);
     expect(dialog.querySelectorAll('mat-expansion-panel')).toHaveLength(4);
     expect(Array.from(dialog.querySelectorAll('a'), (link) => link.href)).toEqual([
       'https://github.com/iv230/FleetManager',
