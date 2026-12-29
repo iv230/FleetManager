@@ -1,143 +1,120 @@
-# Spécification produit --- Fleet Manager
+# Fleet Manager product specification
 
 ## 1. Vision
 
-Fleet Manager est une application desktop de gestion de flotte et de
-catalogue de routes pour l'écosystème Microsoft Flight Simulator.
+Fleet Manager is a desktop application for managing fleets and route catalogs for Microsoft Flight
+Simulator.
 
-L'application est conçue comme un produit autonome : elle ne dépend
-d'aucun classeur ou fichier de travail propre à un utilisateur. Les
-données appartiennent à l'utilisateur et doivent rester portables et
-exploitables en dehors de l'application grâce à l'import/export JSON.
+The application runs independently of any user's workbook or working files. Users own their data.
+JSON import and export must keep that data portable and usable outside the application.
 
-## 2. Périmètre V1
+## 2. V1 scope
 
-La V1 comprend la gestion des compagnies, des types et des réseaux ; -
-consulter, créer, modifier et supprimer les avions individuels ; -
-consulter, créer, modifier et supprimer les routes ; - proposer la
-création de la route retour lors de la création d'une route ; -
-appliquer les règles métier configurées ou définies pour le catalogue
-; - importer et exporter en masse les données de chaque entité gérée, au
-format JSON.
+- Manage airlines, aircraft types and networks.
+- View, create, edit and delete individual aircraft.
+- View, create, edit and delete routes.
+- Offer to create the return sector when creating a route.
+- Apply the business rules defined or configured for the catalog.
+- Import and export each managed entity in bulk as JSON.
 
-Les écrans exacts et leur organisation seront définis à partir des
-besoins d'usage. La présence d'une entité dans le modèle de données
-n'impose pas nécessairement un écran autonome dès la première itération.
+User workflows will determine the screens and their layout. An entity in the data model need not
+have its own screen in the first iteration.
 
-## 3. Concepts métier
+## 3. Domain concepts
 
-### Aéroports
+### Airports
 
--   Saisis directement par code ICAO de quatre lettres, sans fiche dédiée.
--   Peuvent être utilisés comme origine ou destination de routes.
--   Peuvent être la base d'une ou plusieurs compagnies.
--   Un aéroport appartient automatiquement au réseau dès qu'au moins une
-    route l'utilise.
--   L'appartenance au réseau est dérivée des routes et n'est pas un
-    attribut indépendant à maintenir manuellement.
+- Enter a four-letter ICAO code directly without creating a separate airport record.
+- Airports can be route origins or destinations.
+- An airport can serve as a base for one or more airlines.
+- An airport belongs to the network automatically once at least one route uses it.
+- Derive network membership from routes. Users should never have to maintain it separately.
 
-### Compagnies
+### Airlines
 
-Une compagnie possède un code ICAO, un nom et une liste de bases
-qui peut rester vide pendant la configuration. Elle organise ses routes
-en réseaux nommés librement. Chaque réseau référence les types d’avions
-autorisés dans le catalogue commun.
+Each airline has an ICAO code, a name and a list of bases that can remain empty during setup.
+Airlines organize routes into freely named networks. Each network references permitted aircraft
+types in the shared catalog.
 
-Les règles doivent être définies par le modèle métier de l'application
-et rester adaptées aux besoins de l'utilisateur. Ne pas imposer
-arbitrairement des valeurs ou conventions propres à un catalogue
-particulier.
+Define rules in the application domain model and keep them suited to user needs. Avoid imposing
+arbitrary values or conventions specific to a particular catalog.
 
-### Avions
+### Aircraft
 
-Chaque avion est une entrée individuelle, et non une simple quantité par
-type.
+Track each aircraft individually. A count by type is insufficient.
 
-Champs minimums envisagés : - compagnie propriétaire/opératrice ; - type
-d'avion ; - immatriculation ; - identifiant de Saved Airframe SimBrief
-facultatif.
+The proposed minimum record includes the owning or operating airline, aircraft type, registration
+and an optional SimBrief Saved Airframe ID.
 
-Le type et l'immatriculation sont des informations distinctes. Plusieurs
-avions peuvent partager le même type.
+Type and registration are distinct. Several aircraft can share the same type.
 
-### Routes / secteurs
+### Routes and sectors
 
-Chaque secteur référence un réseau, un aéroport de départ, un aéroport
-d’arrivée et un numéro de vol. Le réseau détermine la compagnie et les
-types d’avions admissibles. Une route peut restreindre cette liste.
+Each sector references a network, departure airport, arrival airport and flight number. The network
+determines the airline and eligible aircraft types. A route may restrict that list further.
 
-Une route aller et une route retour sont deux secteurs distincts.
-L'interface doit proposer de créer le retour en même temps que l'aller.
-Les numéros peuvent être consécutifs lorsque les règles de la compagnie
-le permettent.
+Outbound and return flights are separate sectors. The UI must offer to create both together. Flight
+numbers may be consecutive when airline rules permit.
 
-Les deux secteurs peuvent partager un `routePairId` facultatif.
+The sectors can share an optional `routePairId`.
 
-## 4. Import et export JSON
+## 4. JSON import and export
 
-Chaque page qui gère le CRUD d'une entité doit proposer un import et un
-export en masse au format JSON.
+Every entity CRUD page must support bulk JSON import and export.
 
-Objectifs : - permettre à l'utilisateur de sauvegarder et restaurer ses
-données ; - faciliter le transfert de données entre installations ; -
-permettre l'édition ou le traitement des données avec des outils
-externes ; - éviter d'enfermer les données dans l'application.
+Users must be able to back up and restore their data, transfer it between installations and edit or
+process it with external tools. Data must remain accessible outside the application.
 
-Exigences : - JSON UTF-8, lisible et documenté ; - format versionné pour
-permettre son évolution ; - validation complète avant application d'un
-import ; - rapport d'erreurs compréhensible ; - aucune modification
-partielle si le document est invalide ; - sauvegarde préalable des
-données concernées ; - comportement de fusion ou de remplacement
-clairement indiqué avant confirmation.
+- Use readable, documented UTF-8 JSON.
+- Version the format so it can evolve.
+- Validate the entire import before applying it.
+- Report errors in clear language.
+- Leave data unchanged if the document is invalid.
+- Back up affected data first.
+- Explain whether the operation merges or replaces data before asking for confirmation.
 
-L'import/export Excel et CSV n'est pas prévu.
+Excel and CSV import and export are outside the planned scope.
 
-## 5. Interface et expérience utilisateur
+## 5. User interface and experience
 
-### Bibliothèque UI
+### UI library
 
-Angular Material est l'unique bibliothèque de composants d'interface.
+Angular Material is the only UI component library.
 
--   Utiliser ses composants pour les formulaires, tableaux, menus,
-    dialogues, navigation et contrôles.
--   Maintenir un thème global cohérent.
--   Limiter le CSS custom aux besoins spécifiques que Material ne couvre
-    pas.
--   Éviter de surcharger les styles internes des composants Material.
+- Use its components for forms, tables, menus, dialogs, navigation and controls.
+- Maintain a consistent global theme.
+- Limit custom CSS to specific needs Material does not cover.
+- Avoid overriding Material components' internal styles.
 
-### Thèmes
+### Themes
 
-L'application prend en charge un thème clair et un thème sombre. Les
-deux doivent être complets et cohérents. La préférence de thème peut
-être modifiée à l'exécution et persistée dans les paramètres de
-l'application.
+Support complete and consistent light and dark themes. Users can change themes at runtime and save
+their preference in application settings.
 
-### Internationalisation
+### Internationalization
 
-L'application utilise Angular i18n avec les marqueurs `i18n` dans les
-templates. Les traductions sont extraites puis intégrées au build et au
-packaging, avec une version produite par locale. Le changement de langue
-dynamique à l'exécution n'est pas prévu.
+Use Angular i18n with `i18n` markers in templates. Extract translations and integrate them during
+build and packaging, producing one version per locale. Dynamic runtime language switching is outside
+the planned scope.
 
-## 6. Intégration SimBrief
+## 6. SimBrief integration
 
-Sous le vol sélectionné, un encart propose un avion facultatif et le bouton SimBrief.
-La liste respecte les règles de compagnie et de types du [modèle](DATA_MODEL.md).
-Lors du passage au vol retour, la sélection est conservée si elle reste compatible.
+A panel below the selected flight offers an optional aircraft selection and the SimBrief button. The
+list follows the airline and aircraft type rules in the [data model](DATA_MODEL.md). Switching to
+the return flight keeps the selected aircraft if it remains compatible.
 
-Le bouton ouvre la préparation du vol dans le navigateur avec le départ, l’arrivée,
-la compagnie et le numéro de vol. La sélection d’un avion ajoute son immatriculation
-et son profil enregistré ou son type ICAO. Le pilote choisit son itinéraire
-et valide le plan de vol dans SimBrief. Le catalogue reste utilisable hors ligne.
+The button opens flight planning in the browser with the departure, arrival, airline and flight
+number filled in. Selecting an aircraft adds its registration and saved profile or ICAO type. The
+pilot chooses the routing and confirms the flight plan in SimBrief. The catalog remains usable
+offline.
 
-## 7. Non-objectifs
+## 7. Out of scope
 
--   Importer ou exporter des classeurs Excel.
--   Import/export CSV.
--   Gérer plusieurs utilisateurs.
--   Synchroniser les données en ligne.
--   Gérer une compagnie aérienne réelle ou des opérations aériennes
-    certifiées.
--   Lire en direct les données de MSFS ou de Volanta.
--   Intégrer efbX en V1.
--   Changer dynamiquement de langue à l'exécution.
+- Excel workbook import and export.
+- CSV import and export.
+- Multi-user management.
+- Online data synchronization.
+- Managing a real airline or certified flight operations.
+- Reading live MSFS or Volanta data.
+- Integrating efbX in V1.
+- Switching languages dynamically at runtime.

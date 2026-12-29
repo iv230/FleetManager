@@ -1,145 +1,126 @@
-# Exigences de qualité et stratégie de tests
+# Quality requirements and test strategy
 
-## Objectifs
+## Goals
 
-Fleet Manager manipule un catalogue personnel que l'utilisateur doit
-pouvoir comprendre, sauvegarder et exploiter en dehors de l'application.
-La priorité est la fiabilité des données, la simplicité et la
-prévisibilité, plutôt que la sophistication architecturale.
+Fleet Manager handles a personal catalog that users must be able to understand, back up and use
+outside the application. Prioritize data reliability, simplicity and predictable behavior over
+architectural sophistication.
 
-## 1. Tests du domaine
+## 1. Domain tests
 
-Tester les règles métier indépendamment de l'API et de l'interface : -
-validation des codes ICAO ; - codes de quatre lettres pour les bases et les secteurs ; -
-cohérence compagnie / route ; - unicité des numéros de vol selon les
-règles définies ; - plages de numérotation si elles sont configurées ; -
-compatibilité des types d'avions/flottes ; - création d'une paire
-aller/retour ; - calcul de l'appartenance au réseau à partir des routes
-; - gestion des suppressions et références associées.
+Test business rules independently of the API and UI.
 
-## 2. Contrats et validation
+- ICAO code validation and four-letter codes for bases and sector endpoints.
+- Consistency between airlines and routes.
+- Flight number uniqueness according to defined rules and numbering ranges when configured.
+- Aircraft type and fleet compatibility.
+- Creation of outbound and return pairs.
+- Network membership derived from routes.
+- Deletion and handling of related references.
 
--   Tester les schémas Zod avec des exemples valides et invalides.
--   Vérifier que les données reçues par l'API sont validées côté
-    backend.
--   Tester les réponses d'erreur et les cas de données absentes ou mal
-    formées.
--   Éviter de faire confiance à la seule validation Angular.
+## 2. Contracts and validation
 
-## 3. Persistance JSON
+- Test Zod schemas with valid and invalid examples.
+- Verify that the backend validates data received by the API.
+- Test error responses and missing or malformed data.
+- Never rely on Angular validation alone.
 
-Tester au minimum : - création initiale des fichiers ; - lecture d'un
-document valide ; - détection d'un JSON malformé ; - détection d'un
-document incompatible avec le schéma ; - écriture atomique ; -
-sauvegarde avant remplacement ; - comportement en cas d'échec d'écriture
-; - sérialisation des écritures concurrentes ; - absence d'écrasement
-silencieux des données invalides.
+## 3. JSON persistence
 
-Les tests doivent utiliser un répertoire temporaire, jamais le vrai
-`%APPDATA%` de l'utilisateur.
+At a minimum, test the following behaviors.
 
-## 4. Import/export JSON
+- Initial file creation and reading a valid document.
+- Detection of malformed JSON and schema-incompatible documents.
+- Atomic writes and backups before replacement.
+- Write failures and serialization of concurrent writes.
+- Protection against silent overwrites of invalid data.
 
-Tester : - export d'une collection vide et d'une collection remplie ; -
-export réimportable sans perte de données ; - validation de la version
-et du type d'entité ; - rejet d'un JSON malformé ou d'une structure
-inconnue ; - détection des références manquantes et doublons ; -
-comportement explicite de fusion et de remplacement ; - sauvegarde avant
-import destructif ; - absence de modification partielle en cas d'erreur
-; - limites de taille et erreurs de fichier.
+Always use a temporary directory for tests. Never use the user's actual `%APPDATA%`.
+
+## 4. JSON import and export
+
+- Export both empty and populated collections.
+- Reimport an export without data loss.
+- Validate the version and entity type.
+- Reject malformed JSON and unknown structures.
+- Detect missing references and duplicates.
+- Verify explicit merge and replacement behavior.
+- Back up data before destructive imports.
+- Prevent partial changes on failure.
+- Test size limits and file errors.
 
 ## 5. API
 
--   Tests des cas nominaux et des erreurs.
--   Validation des identifiants et paramètres.
--   Vérification qu'aucun endpoint ne permet un accès arbitraire aux
-    fichiers.
--   Vérification que le serveur écoute uniquement sur l'interface locale
-    prévue.
--   Tests des endpoints d'import/export et de leurs erreurs.
+- Test successful requests and errors.
+- Validate identifiers and parameters.
+- Check that no endpoint allows arbitrary file access.
+- Confirm that the server listens only on the intended local interface.
+- Test import and export endpoints and their errors.
 
 ## 6. Frontend
 
--   Tests unitaires des composants et services qui contiennent une
-    logique significative.
--   Tests des formulaires : champs obligatoires, erreurs métier, états
-    de chargement et d'échec.
--   Tests des parcours CRUD et import/export principaux.
--   Vérifier que le bouton de validation reste désactivé tant que le
-    formulaire n’est pas valide et se désactive de nouveau après une
-    correction qui rend le formulaire invalide. Vérifier qu’aucune
-    soumission invalide ne déclenche de requête.
--   Vérifier l'accessibilité clavier et les libellés des contrôles.
--   Vérifier les composants dans les thèmes clair et sombre.
--   En revue, vérifier que les pseudo-modules sont directement sous
-    `app/` et que les écrans et composants sont regroupés respectivement
-    sous `pages/` et `components/`.
--   Vérifier que les méthodes HTTP du frontend renvoient des
-    `Observable` RxJS de la réponse validée. Aucune requête ne doit
-    partir avant l’abonnement du composant ou de l’initialiseur Angular.
-    Vérifier la libération des abonnements à la destruction du composant
-    et l’absence de conversion en `Promise`.
--   Vérifier que les services injectés sont privés et que les templates
-    et liaisons `host` ne les référencent jamais. Tester le résultat
-    d’une action depuis la vue et la mise à jour des données affichées
-    après un changement du signal.
--   Vérifier que les textes destinés à l'utilisateur sont couverts par
-    Angular i18n.
--   Vérifier la compilation des locales prises en charge.
--   En développement, démarrer le serveur anglais puis le français
-    avant d’ouvrir une page. Tester aussi le démarrage simultané avec
-    `pnpm dev`. Vérifier dans Firefox le chargement de `/en` et `/fr`
-    sur le port 4200, le rechargement et le changement de langue depuis
-    les paramètres. Aucun module ne doit échouer au chargement.
--   Éviter les tests fragiles liés à l'implémentation interne d'un
-    composant.
+- Unit test components and services that contain significant logic.
+- Test required fields, business errors, loading states and failures in forms.
+- Test the main CRUD, import and export workflows.
+- Verify that submit buttons stay disabled until the form is valid and become disabled again when an
+  edit makes it invalid. Confirm that invalid submissions never trigger requests.
+- Check keyboard accessibility and control labels.
+- Check components in light and dark themes.
+- During review, check that features sit directly under `app/`, with screens in `pages/` and child
+  components in `components/`.
+- Verify that frontend HTTP methods return an RxJS `Observable` of the validated response. Requests
+  must wait for the component or Angular initializer to subscribe. Check that subscriptions are
+  released when the component is destroyed and that no conversion to `Promise` occurs.
+- Verify that injected services are private and never referenced in templates or `host` bindings.
+  Test the result of a view action and check that displayed data updates when its signal changes.
+- Check Angular i18n coverage for user-facing text.
+- Verify that supported locales compile.
+- In development, start the English server followed by the French server before opening a page. Also
+  test simultaneous startup with `pnpm dev`. In Firefox, load `/en` and `/fr` on port 4200, reload
+  and switch languages in settings. All modules must load successfully.
+- Avoid brittle tests that depend on component internals.
 
-## 7. Tests de bout en bout
+## 7. End-to-end tests
 
-Prévoir des scénarios E2E lorsque le socle desktop sera opérationnel
+Plan these E2E scenarios once the desktop foundation is operational.
 
-:   1.  Démarrer l'application avec un répertoire de données vierge. 2.
-        Créer ou modifier une compagnie et ses données liées. 3. Créer
-        une route et proposer le retour. 4. Vérifier les validations
-        métier. 5. Exporter une collection, puis la réimporter dans un
-        environnement de test. 6. Vérifier les comportements de fusion
-        et de remplacement. 7. Redémarrer et vérifier la persistance. 8.
-        Modifier volontairement un JSON de données en erreur et vérifier
-        que l'application signale le problème sans le détruire.
+1. Start the application with an empty data directory.
+2. Create or edit an airline and its related data.
+3. Create a route and offer a return flight.
+4. Check business rule validation.
+5. Export a collection and reimport it in a test environment.
+6. Verify merge and replacement behavior.
+7. Restart and confirm persistence.
+8. Deliberately corrupt a test JSON data file and verify that the application reports the problem
+   without destroying the file.
 
-## 8. Contrôles de livraison
+## 8. Delivery checks
 
-Selon les scripts disponibles : - format ; - lint ; - tests unitaires
-; - tests d'intégration ; - build frontend pour chaque locale ; - build
-backend ; - tests E2E si configurés.
+Use the available scripts to check formatting, lint, unit tests, integration tests, frontend builds
+for each locale, backend builds and E2E tests if configured.
 
-Les commandes réellement exécutées et leurs résultats doivent être
-rapportés. Ne jamais annoncer une réussite sur la base d'une simple
-inspection du code.
+Report the commands actually run and their results. Never claim success based on code inspection
+alone.
 
-## 9. Langue et conventions
+## 9. Language and conventions
 
--   Vérifier que les identifiants, commentaires, docstrings et tests
-    sont en anglais.
--   Vérifier que les messages de commit et noms de branches suivent la
-    convention anglaise.
--   Vérifier que les textes source de l'interface sont en anglais et
-    correctement marqués pour Angular i18n.
--   Vérifier que les documents Markdown restent en français.
+- Check that identifiers, comments, docstrings and tests are in English.
+- Check that commit messages and branch names follow the English language convention.
+- Check that UI source text is in English and correctly marked for Angular i18n.
+- Check that Markdown documents remain in English.
 
-## 10. Critères de qualité
+## 10. Quality criteria
 
--   Pas de perte silencieuse de données.
--   Pas de règles métier cachées dans les composants UI.
--   Pas de duplication des contrats frontend/backend.
--   Pas de dépendance base de données.
--   Import/export JSON fiable et documenté.
--   Pas d'import/export Excel ou CSV.
--   Pas de logique SimBrief dans le cœur des entités métier.
--   Pas d'intégration efbX prématurée.
--   Angular Material comme unique bibliothèque UI.
--   Thèmes clair et sombre cohérents.
--   CSS custom limité.
--   Traductions gérées par Angular i18n au build/packaging, pas au
-    runtime.
--   Code et JSON compréhensibles par un développeur TypeScript.
+- No silent data loss.
+- No business rules hidden in UI components.
+- No duplicated frontend and backend contracts.
+- No database dependency.
+- Reliable, documented JSON import and export.
+- No Excel or CSV import or export.
+- No SimBrief logic in core domain entities.
+- No premature efbX integration.
+- Angular Material as the only UI library.
+- Consistent light and dark themes.
+- Limited custom CSS.
+- Angular i18n translations compiled and packaged at build time without runtime translation.
+- Code and JSON that a TypeScript developer can understand.

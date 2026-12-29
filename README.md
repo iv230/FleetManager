@@ -1,171 +1,152 @@
 # Fleet Manager
 
-Application desktop Windows destinée à gérer des compagnies aériennes,
-des réseaux, des avions et des routes pour Microsoft Flight Simulator.
+Fleet Manager is a Windows desktop application for managing airlines, networks, aircraft and routes
+for Microsoft Flight Simulator.
 
-## Catalogue
+[Build the Windows installer](#build-the-windows-installer) ·
+[Develop in a browser](#develop-in-a-browser)
 
-L’onglet **Édition** présente les cinq entités du [modèle](DATA_MODEL.md).
-Il mémorise les volets ouverts dans le stockage local de l’origine courante.
-Le port peut changer au redémarrage de l’application Windows.
+## Catalog
 
-1. Créer une compagnie. Saisir ses bases en codes ICAO séparés par des virgules
-   (par exemple `LFMN, FMEE`) ou laisser le champ vide.
-2. Ajouter les types d’avions, puis créer les réseaux de chaque compagnie.
-3. Enregistrer les avions avec leur immatriculation et leur éventuel identifiant SimBrief.
-4. Saisir les codes ICAO de départ et d’arrivée directement dans la route.
-   Cocher **Créer le vol retour** pour obtenir un numéro de retour et un
-   identifiant de paire modifiables. Une seule validation enregistre les deux vols.
+The **Edit** tab shows the five entities in the [data model](DATA_MODEL.md). It remembers open
+panels in local storage for the current origin. The port can change when you restart the Windows
+application.
 
-Dans les formulaires **Compagnies** et **Types d’avions**, un code ICAO connu
-propose un nom modifiable. Vous pouvez aussi rechercher par nom ou code dans
-le champ **Nom** et choisir une suggestion pour remplir les deux champs.
-Les suggestions sont disponibles hors ligne. Un code absent du répertoire reste
-utilisable avec un nom saisi à la main. Les imports conservent leurs propres noms.
+1. Create an airline. Enter its bases as comma-separated ICAO codes (for example, `LFMN, FMEE`) or
+   leave the field blank.
+2. Add aircraft types, then create each airline's networks.
+3. Add individual aircraft with their registrations and optional SimBrief IDs.
+4. Enter the departure and arrival ICAO codes directly in the route. Select **Create return flight**
+   to get an editable return number and pair ID. Save both flights in one step.
 
-Chaque tableau affiche 20 lignes par défaut. Le sélecteur permet de choisir
-10, 20, 50 ou 100 lignes. La recherche porte sur les colonnes affichées
-de toutes les pages du volet, sans distinction de casse ni d’accents.
-Elle revient à la première page et ne modifie pas les autres volets.
-L’export JSON conserve la collection complète, même après filtrage.
+In the **Airlines** and **Aircraft types** forms, entering a known ICAO code suggests a name you can
+edit. You can also search by name or code in the **Name** field and choose a suggestion to fill in
+both fields. Suggestions work offline. If the directory lacks a code, enter the name manually.
+Imports retain their own names.
 
-La suppression demande confirmation et reste bloquée pour une entrée référencée.
-Les icônes de transfert de chaque volet donnent accès à l’[import et à l’export JSON](CATALOG_API.md).
-L’import ajoute les nouveautés, ignore les entrées identiques et annule
-toute l’opération en cas de conflit. Il conserve les entrées absentes du fichier.
+Each table shows 20 rows by default. Choose 10, 20, 50 or 100 rows per page. Search covers the
+displayed columns across all pages in the panel and ignores case and accents. Searching returns you
+to the first page without affecting other panels. JSON exports always include the entire collection,
+even when filtered.
 
-Pour partager une flotte, mettre à jour les deux installations puis **refaire
-l’export depuis l’installation d’origine**. Les nouveaux fichiers utilisent
-les codes ICAO des compagnies et des types. Si ces deux références existent
-déjà sur la cible, seul le fichier des avions est nécessaire. Sinon, importer
-d’abord les compagnies et les types manquants. Pour les routes, ajouter
-aussi les réseaux avant l’import.
+Deleting an entry requires confirmation. You cannot delete an entry that is still referenced. Use
+the transfer icons in each panel to [import and export JSON](CATALOG_API.md). Import adds new
+entries, skips identical entries and cancels the entire operation on conflict. It preserves entries
+missing from the imported file.
 
-En cas d’erreur, survoler le message pour voir le détail ou cliquer dessus
-pour le garder affiché et le copier. Les anciens fichiers restent utilisables
-avec leurs identifiants locaux d’origine.
+To share a fleet, update both installations and **export again from the original installation**. New
+files use airline and aircraft type ICAO codes. If both references already exist on the destination
+machine, you only need the airframes file. Otherwise, import missing airlines and types first. For
+routes, also add the networks before importing.
 
-**Pour les essais antérieurs de la MR 4**, conserver `data/airports.json`
-avec les autres fichiers. Il permet de convertir les anciennes références
-en codes ICAO. L’application le laisse intact.
+Hover over an error message to see details or click to keep them visible and copy them. Older files
+remain usable with their original local identifiers.
 
-## Tester la démo Windows x64
+**If you tested earlier builds of PR 4**, keep `data/airports.json` alongside the other files. The
+application uses it to convert old references to ICAO codes and leaves the file intact.
 
-Exécuter l’installateur `*-setup.exe` puis ouvrir
-**Fleet Manager** depuis le menu Démarrer. L’installation est limitée
-à l’utilisateur courant. Le prototype est non signé. Si WebView2
-est absent, l’installateur a besoin d’Internet pour le télécharger.
-Le paquet inclut Node.js. Aucun outil de développement ni MSFS
-n’est nécessaire sur le poste de test.
+## Test the Windows x64 demo
 
-### Navigation et préférences
+Run the `*-setup.exe` installer and open **Fleet Manager** from the Start menu. Installation applies
+only to the current user. The prototype is unsigned. If WebView2 is missing, the installer needs
+internet access to download it. Node.js is bundled. The test machine needs neither development tools
+nor MSFS.
 
-L’application s’ouvre sur **Dispatch** (`/dispatch`). Dans un même panneau, choisissez
-la compagnie, le réseau, la base, le type d’avion, l’immatriculation ou la route dans l’ordre souhaité.
-Par exemple, une immatriculation affiche sa compagnie et son type et limite les routes disponibles.
-Effacer cette immatriculation libère les critères déduits et conserve ceux que vous avez choisis.
-À l’inverse, choisissez une route puis rouvrez le panneau pour voir les avions compatibles.
-Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
-Sans filtre, les vols entre deux escales restent disponibles.
+### Navigation and preferences
 
-Dans **Route**, recherchez un numéro de vol, un code ICAO ou IATA, le nom d’un aéroport ou sa ville.
-Les termes peuvent être combinés sans tenir compte des majuscules ni des accents.
-Par exemple, `nice heathrow` affiche les vols entre les deux aéroports dans les deux sens.
-Sélectionnez une proposition au clic ou au clavier. **Aléatoire** tient compte de la recherche.
-Les noms proviennent d’un extrait local du [répertoire OurAirports](https://ourairports.com/data/).
-La fiche affiche le code ICAO en grand et le code IATA à côté de **Départ**
-ou **Arrivée** quand il est connu. Par exemple, `NCE LHR` permet de rechercher
-un vol entre Nice et Londres Heathrow. Le lien SimBrief conserve les codes ICAO.
+The application opens on **Dispatch** (`/dispatch`). Choose the airline, network, base, aircraft
+type, registration or route in any order in the same panel.
 
-Le drapeau accompagne le nom de l’aéroport. Survolez-le pour lire le nom
-du pays ou du territoire. En haut à droite, le drapeau et le logo sont
-liés au code ICAO de la compagnie. L’affichage fonctionne hors ligne.
-Un code absent du référentiel reste utilisable, sans image de remplacement.
+For example, selecting a registration displays its airline and type and narrows the available
+routes. Clearing the registration releases those inferred filters while keeping your explicit
+choices. You can also choose a route first and reopen the panel to see compatible aircraft. The
+optional base filter limits flights to those departing from or arriving at that base. Without it,
+flights between two outstations remain available.
 
-**Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
-Pour une paire, seul le départ de la base sélectionnée est éligible. Sans base
-sélectionnée, le tirage part de la base de la compagnie si une seule extrémité est une base.
-Les vols sans paire restent disponibles dans leur sens enregistré. Pour choisir
-un retour, sélectionnez-le manuellement ou inversez le vol.
-Si vous avez choisi un type sans immatriculation, le tirage choisit aussi un avion
-compatible de ce type quand la flotte le permet. La sélection replie le panneau et affiche la fiche du vol.
-Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
-affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
-Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
-pour repartir de zéro.
+In **Route**, search by flight number, ICAO or IATA code, airport name or city. Combine terms
+freely. Search ignores case and accents. For example, `nice heathrow` shows flights between the two
+airports in both directions. Select a suggestion with the mouse or keyboard. **Random** respects the
+search.
 
-Dispatch mémorise la compagnie, le réseau, la base, la recherche ou le vol choisi,
-le type, l’immatriculation et l’état du panneau dans le stockage local de l’origine courante.
-Vous pouvez passer par **Édition** ou changer de langue et reprendre votre sélection.
-Au retour, les informations du vol et de l’avion sont relues dans le catalogue.
-Si l’avion n’est plus compatible, le vol reste sélectionné et le choix de l’avion
-redevient libre. **Réinitialiser** efface aussi la sélection mémorisée.
+Airport names come from a local extract of the
+[OurAirports directory](https://ourairports.com/data/). The flight card displays the ICAO code
+prominently and the IATA code next to **Departure** or **Arrival** when available. For example,
+search for `NCE LHR` to find flights between Nice and London Heathrow. The SimBrief link still uses
+ICAO codes.
 
-**Préparer le vol dans SimBrief**
+Hover over the flag next to an airport name to see the country or territory. The flag and logo in
+the upper right come from the airline's ICAO code. These images work offline. You can still use an
+unknown code without a placeholder image.
 
-Si aucune immatriculation n’est sélectionnée, la liste **Choisir dans SimBrief**
-sous la fiche permet de choisir un avion compatible, quand il en existe.
-Le choix met à jour le panneau du haut et la mini-carte remplace la liste.
-Vous pouvez aussi ouvrir **SimBrief** sans choisir d’avion.
-Pour changer ou effacer une immatriculation, rouvrez **Choisir une route**.
-La liste propose les immatriculations de la compagnie dont le type est autorisé
-sur le secteur ou, en l’absence de restriction, sur le réseau. En inversant
-le vol, un avion incompatible est désélectionné.
+**Random** picks a route that matches your choices and fills in the fields. For paired flights, only
+the departure from the selected base is eligible. If no base is selected and only one endpoint is an
+airline base, the flight departs from that base. Unpaired flights remain available in their recorded
+direction. To choose a return flight, select it manually or swap the direction.
 
-SimBrief s’ouvre dans le navigateur par défaut sous Windows ou dans un nouvel
-onglet en développement. Connectez-vous à SimBrief si nécessaire. Vérifiez
-la compagnie, le numéro de vol, le départ et l’arrivée. Pour `AFR0259`,
-Fleet Manager transmet `AFR` et `0259` séparément. Le catalogue ne stocke
-pas les points de passage. Choisissez l’itinéraire et générez le vol dans SimBrief.
+If you selected a type without a registration, **Random** also picks a compatible aircraft of that
+type when one is available. Selecting a flight collapses the panel and displays the flight card.
+When both flights share a pair ID, the swap button displays the opposite sector with its own flight
+number without changing the catalog. Reopen **Choose a route** to change your choices or click
+**Reset** there to start over.
 
-- Sans sélection d’avion ni de type, choisissez le type directement dans SimBrief.
-- Avec un type seul, Fleet Manager transmet son code ICAO sans immatriculation.
-- Avec un avion, Fleet Manager transmet l’immatriculation et le code ICAO du type.
-- Pour charger une variante précise, ouvrez le profil dans **Saved Airframes**
-  et copiez son **Internal ID** complet (par exemple `123456_1582090020`)
-  dans **Édition → Avions → Identifiant de l’avion SimBrief**. Cet identifiant
-  remplace le type ICAO dans le lien. Si le profil est supprimé, corrigez ou
-  effacez l’identifiant local.
+Dispatch saves the airline, network, base, search or selected flight, type, registration and panel
+state in local storage for the current origin. You can visit **Edit** or change languages and resume
+your selection. On return, Dispatch reads the flight and aircraft details from the catalog again. If
+the aircraft is no longer compatible, the flight stays selected and you can choose another aircraft.
+**Reset** also clears the saved selection.
 
-Aucun identifiant pilote ni mot de passe n’est requis dans les paramètres de
-Fleet Manager. Les valeurs transmises au clic apparaissent dans l’URL du navigateur.
+**Plan the flight in SimBrief**
 
-L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
-l’API et du stockage local.
+When no registration is selected, the **Choose in SimBrief** dropdown below the card lets you select
+a compatible aircraft if one is available. Your selection updates the upper panel and a compact
+aircraft card replaces the dropdown. You can also open **SimBrief** without choosing an aircraft.
 
-La roue crantée ouvre les **Paramètres** dans un panneau fixe sous le
-bouton, en haut à droite. Chaque sélection s’enregistre automatiquement.
-Échap ou un clic à l’extérieur ferme le panneau et conserve les choix.
-Si une liste est ouverte, Échap ferme d’abord la liste. En cas d’échec
-de l’écriture, les derniers réglages enregistrés sont rétablis et un
-message d’erreur apparaît.
+To change or clear a registration, reopen **Choose a route**. The list includes aircraft from the
+airline whose types are allowed on the sector or, if there are no sector restrictions, on the
+network. Swapping the flight direction clears an incompatible aircraft.
 
-- Le thème suit le système par défaut. Choisir **Clair** ou **Sombre**
-  pour le fixer. Le changement de thème seul ne recharge pas l’écran.
-- La langue **Automatique** suit les langues préférées de WebView2
-  (du navigateur en développement), avec l’anglais en dernier recours.
-  Choisir **Français** ou **Anglais** pour forcer une langue.
-  Un changement de langue effective recharge l’interface sur le même
-  onglet et rouvre les paramètres. Enregistrer les modifications en cours dans les
-  formulaires d’Édition avant de changer de langue.
+SimBrief opens in the default browser on Windows or in a new tab during development. Sign in to
+SimBrief if necessary. Check the airline, flight number, departure and arrival. For `AFR0259`, Fleet
+Manager sends `AFR` and `0259` separately. The catalog does not store waypoints. Choose the routing
+and generate the flight in SimBrief.
 
-Les préférences sont enregistrées dans `%APPDATA%\FleetManager\settings.json`.
-Pour les vérifier, changer de thème et de langue depuis **Édition**,
-puis fermer et relancer l’application. Elle revient sur **Dispatch**
-avec les préférences enregistrées. Si le fichier est invalide, le corriger
-ou le déplacer puis choisir **Réessayer** dans les paramètres.
+- If you selected neither an aircraft nor a type, choose the type directly in SimBrief.
+- If you selected only a type, Fleet Manager sends its ICAO code without a registration.
+- If you selected an aircraft, Fleet Manager sends its registration and ICAO type code.
+- To load a specific variant, open its profile in **Saved Airframes** and copy the full **Internal
+  ID** (for example, `123456_1582090020`) into **Edit → Airframes → SimBrief airframe ID**. This ID
+  replaces the ICAO type in the link. If the profile is deleted, update or clear the local ID.
 
-### Vérifier la lecture et l’écriture
+Fleet Manager settings require no pilot ID or password. Values sent when you click the button appear
+in the browser URL.
 
-1. Ouvrir **Hello World**. Vérifier que le message apparaît et relancer la requête.
-2. Dans **Test du stockage local**, saisir `lf2`. Le champ doit afficher
-   `LF`. Le bouton **Enregistrer et relire** reste désactivé et Entrée
-   ne déclenche aucune requête. Quitter le champ pour afficher l’erreur.
-3. Compléter avec `mn`. Le champ affiche `LFMN` et le bouton s’active.
-   Choisir **Enregistrer et relire** ou appuyer sur Entrée.
-   Le résultat doit afficher `LFMN`.
-4. Ouvrir `%APPDATA%\FleetManager` dans l’Explorateur et vérifier le contenu
-   de `demo-icao.json`.
+The **Edit** tab manages the catalog. The third tab, **Hello World**, contains the API and local
+storage tests.
+
+The gear opens **Settings** in a fixed panel below the button in the upper right. Each selection
+saves automatically. Press Escape or click outside to close the panel and keep your choices. If a
+dropdown is open, Escape closes it first. If saving fails, the last saved settings are restored and
+an error message appears.
+
+- The theme follows the system by default. Choose **Light** or **Dark** to override it. Changing
+  only the theme does not reload the screen.
+- **Automatic** language selection follows WebView2 preferences (browser preferences during
+  development), falling back to English. Choose **French** or **English** to override it. A change
+  in the effective language reloads the UI on the same tab and reopens settings. Save any pending
+  changes in Edit forms before switching languages.
+
+Preferences are saved in `%APPDATA%\FleetManager\settings.json`. To verify them, change the theme
+and language from **Edit**, then close and restart the application. It returns to **Dispatch** with
+your saved preferences. If the file is invalid, fix or move it and choose **Try again** in settings.
+
+### Verify reads and writes
+
+1. Open **Hello World**. Check that the message appears and repeat the request.
+2. In **Local storage test**, enter `lf2`. The field should show `LF`. **Save and read back** stays
+   disabled and pressing Enter sends no request. Leave the field to display the error.
+3. Append `mn`. The field shows `LFMN` and the button becomes enabled. Choose **Save and read back**
+   or press Enter. The result should show `LFMN`.
+4. Open `%APPDATA%\FleetManager` in File Explorer and check the contents of `demo-icao.json`.
 
 ```json
 {
@@ -174,49 +155,41 @@ ou le déplacer puis choisir **Réessayer** dans les paramètres.
 }
 ```
 
-5. Fermer la fenêtre et vérifier que le processus Node de Fleet Manager
-   s’arrête. Relancer l’application et ouvrir **Hello World**. Le champ
-   est vide et le résultat affiche
-   toujours `LFMN`.
-6. Pour confirmer la lecture depuis le disque, fermer l’application,
-   remplacer `LFMN` par `LFKJ` dans le fichier et relancer l’application.
-   Ouvrir **Hello World** et vérifier que le résultat affiche `LFKJ`.
+5. Close the window and check that the Fleet Manager Node process stops. Restart the application and
+   open **Hello World**. The field is empty and the result still shows `LFMN`.
+6. To confirm that the value comes from disk, close the application, replace `LFMN` with `LFKJ` in
+   the file and restart. Open **Hello World** and verify that the result shows `LFKJ`.
 
-Le test vérifie uniquement le format du code. Il ne crée aucun aéroport.
-Chaque remplacement conserve la version précédente dans `demo-icao.json.bak`.
-Si le JSON est invalide, le backend refuse de le remplacer. Fermer l’application
-et corriger le document ou le déplacer avant de réessayer.
+The test checks only the code format. It creates no airport. Each replacement keeps the previous
+version in `demo-icao.json.bak`. The backend refuses to replace invalid JSON. Close the application
+and fix or move the document before retrying.
 
-## Développer dans un navigateur
+## Develop in a browser
 
-La démonstration fonctionne sans MSFS ni installation de Tauri.
-Sur la VM Linux de développement, en l’absence de `APPDATA`, le backend
-utilise `$XDG_CONFIG_HOME/FleetManager` ou `~/.config/FleetManager`.
-Les fichiers de préférences et de test sont créés au premier enregistrement.
+The demo runs without MSFS or Tauri. On the Linux development VM, if `APPDATA` is unset, the backend
+uses `$XDG_CONFIG_HOME/FleetManager` or `~/.config/FleetManager`. Preferences and test files are
+created on the first save.
 
-Prérequis pour le développement avec cette version du dépôt
+Development prerequisites for this version of the repository include both tools below.
 
-- Node.js 24 à partir de la version 24.15.
-- pnpm 10.34.10, version fixée dans `package.json`. Si nécessaire,
-  installer cette version avec `npm install --global pnpm@10.34.10`.
+- Node.js 24, starting with 24.15.
+- pnpm 10.34.10, pinned in `package.json`. If needed, install it with
+  `npm install --global pnpm@10.34.10`.
 
-À la racine du dépôt, exécuter les deux commandes suivantes.
+Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Ouvrir [Fleet Manager](http://127.0.0.1:4200/). Les ports locaux
-3000 (API), 4200 (entrée de l’application) et 4201 (compilation française)
-doivent être libres. `pnpm dev` démarre les trois processus avec le
-rechargement à chaud. Utiliser uniquement le port 4200 dans le navigateur
-pour les deux langues. Arrêter les processus avec Ctrl+C.
+Open [Fleet Manager](http://127.0.0.1:4200/). Local ports 3000 (API), 4200 (application entry point)
+and 4201 (French build) must be free. `pnpm dev` starts all three processes with hot reload. Use
+only port 4200 in the browser for both languages. Press Ctrl+C to stop the processes.
 
-Après une modification de `packages/contracts`, relancer `pnpm dev` pour
-recompiler les contrats. Pour tester une coupure de l’API, lancer le
-backend et les deux versions de l’interface dans des terminaux séparés
-après `pnpm --filter @fleet-manager/contracts build`.
+After changing `packages/contracts`, restart `pnpm dev` to rebuild the contracts. To test an API
+outage, run `pnpm --filter @fleet-manager/contracts build`, then start the backend and both UI
+builds in separate terminals.
 
 ```sh
 pnpm --filter @fleet-manager/backend dev
@@ -224,100 +197,160 @@ pnpm --filter @fleet-manager/frontend dev
 pnpm --filter @fleet-manager/frontend dev:fr
 ```
 
-Dans **Hello World**, arrêter le backend et relancer la vérification.
-Redémarrer le backend puis choisir **Réessayer**. Le message de l’API
-reste en anglais dans les deux versions.
+In **Hello World**, stop the backend and repeat the check. Restart the backend and choose **Try
+again**. The API message stays in English in both builds.
 
-### Contrôles
+### Checks
 
-| Commande | Effet |
-| --- | --- |
-| `pnpm format:check` | Vérifie le formatage du code et des configurations avec Prettier. |
-| `pnpm format` | Applique le formatage. |
-| `pnpm lint` | Analyse le TypeScript avec Biome et vérifie l’espacement des membres de classe. |
-| `pnpm test` | Teste la règle d’espacement, les schémas, le serveur HTTP local et l’interface Angular. |
-| `pnpm build` | Compile les contrats, le backend et les versions anglaise et française du frontend. |
-| `pnpm --filter @fleet-manager/frontend extract-i18n` | Régénère le catalogue source dans `apps/frontend/src/locale`. |
+| Command                                              | Purpose                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm format:check`                                  | Check code and configuration formatting with Prettier.                 |
+| `pnpm format`                                        | Apply formatting.                                                      |
+| `pnpm lint`                                          | Check TypeScript with Biome and verify class member spacing.           |
+| `pnpm test`                                          | Test the spacing rule, schemas, local HTTP server and Angular UI.      |
+| `pnpm build`                                         | Build the contracts, backend and English and French frontend versions. |
+| `pnpm --filter @fleet-manager/frontend extract-i18n` | Regenerate the source catalog in `apps/frontend/src/locale`.           |
 
-Le build produit le serveur dans `apps/backend/dist` et les deux
-interfaces dans `apps/frontend/dist/frontend/browser/{en,fr}`. La
-commande `pnpm --filter @fleet-manager/backend start` démarre l’API
-compilée. Pour le développement, `pnpm dev` fournit le serveur web et
-le proxy HTTP.
+The build outputs the server to `apps/backend/dist` and both UIs to
+`apps/frontend/dist/frontend/browser/{en,fr}`. Run `pnpm --filter @fleet-manager/backend start` to
+start the compiled API. For development, `pnpm dev` provides the web server and HTTP proxy.
 
-### Générer l’installateur Windows
+## Build the Windows installer
 
-Sur un poste de compilation Windows x64 avec les prérequis ci-dessus,
-installer également [les prérequis Windows de Tauri](https://v2.tauri.app/start/prerequisites/),
-dont Rust stable MSVC et les outils de compilation Visual Studio pour C++.
-Lancer à la racine du dépôt les commandes suivantes avec un accès Internet.
+Use a **Windows x64** machine with internet access and run the commands below in **PowerShell**. You
+can build the installer without Microsoft Flight Simulator. If you only want to install an existing
+build, skip to [Test the Windows x64 demo](#test-the-windows-x64-demo).
 
-```sh
-pnpm install --frozen-lockfile
-pnpm desktop
+### 1. Set up the build machine once
+
+1. Install [Git for Windows](https://gitforwindows.org/) if you plan to clone the repository.
+2. Install [Node.js](https://nodejs.org/en/download) for Windows x64, including npm. Choose
+   **Node.js 24.15.0 or a newer 24.x release** as required by [package.json](package.json).
+3. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+   Select **Desktop development with C++** and include the MSVC x64 build tools and Windows SDK.
+4. Install [Rust using rustup](https://rustup.rs/). Choose the stable MSVC toolchain for
+   `x86_64-pc-windows-msvc`. This also installs Cargo.
+5. If Microsoft Edge WebView2 Runtime is missing, install the
+   [Evergreen Bootstrapper](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+Open a **new PowerShell window** and install the pnpm version pinned by this repository.
+
+```powershell
+npm.cmd install --global pnpm@10.34.10
 ```
 
-L’installateur NSIS se trouve dans `apps/desktop/target/release/bundle/nsis/`.
-Distribuer uniquement le fichier dont le nom se termine par `-setup.exe`.
-Le développement web avec `pnpm dev` reste indépendant de Rust.
+Check the installed tools before continuing.
 
-## Objectif
+```powershell
+node --version
+pnpm.cmd --version
+rustc -vV
+cargo --version
+```
 
-Fleet Manager est l'outil de référence pour maintenir un catalogue
-personnel de flotte et de routes. Il doit être utilisable de manière
-autonome, sans dépendre d'un classeur ou d'un format de travail propre à
-un utilisateur particulier.
+Expect Node.js 24.15.0 or later within 24.x, pnpm 10.34.10 and a Rust host of
+`x86_64-pc-windows-msvc`. The project includes the Tauri CLI as a development dependency. See the
+[Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows) for additional
+setup details.
 
-Le produit propose les opérations CRUD ainsi que l'import et l'export en
-JSON afin que les utilisateurs restent libres de sauvegarder,
-transférer, éditer ou traiter leurs données avec d'autres outils.
+### 2. Get the source
 
-## Stack cible
+From the directory where you want to keep the project, run the following commands.
 
--   Frontend : Angular 22, composants standalone.
--   UI : Angular Material exclusivement pour les composants d'interface.
--   Thèmes : thèmes clair et sombre cohérents, basés sur le système de
-    theming Angular Material ; CSS custom limité au strict nécessaire.
--   Internationalisation : Angular i18n avec marqueurs `i18n` dans les
-    templates et traductions intégrées à la compilation / au packaging,
-    pas de changement de langue dynamique à l'exécution.
--   Backend : Node.js + TypeScript, API REST locale avec Express
-    envisagé.
--   Contrats partagés : package TypeScript commun, schémas Zod et types
-    inférés.
--   Persistance : fichiers JSON lisibles dans `%APPDATA%/FleetManager/`.
--   Démo Windows x64 avec Tauri 2, WebView2 et un processus Node
-    compagnon, distribuée via un installateur NSIS.
+```powershell
+git clone https://github.com/iv230/FleetManager.git
+Set-Location .\FleetManager
+```
+
+Alternatively, download **Code → Download ZIP** from GitHub, extract it and open PowerShell in the
+extracted project folder. If you already have the source, open that folder directly. You should see
+`package.json`, `pnpm-lock.yaml` and the `apps` directory. The installer uses the files in this
+folder, so select the branch or release tag you want to package first.
+
+### 3. Build the installer
+
+From the repository root, run each command in order. Stop if either command fails.
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd desktop
+```
+
+The `.cmd` suffix selects the Windows command wrappers in PowerShell. The second command runs the
+same script as `pnpm desktop`. It builds the shared contracts, backend and both Angular locales,
+bundles the server, downloads and verifies the Windows Node.js runtime and its license, generates
+the icons and runs Tauri to produce the NSIS installer. The first build can take longer while Cargo
+downloads and compiles dependencies. You can leave `pnpm dev` stopped.
+
+For subsequent builds, repeat these two commands from the source folder. You only need to repeat
+setup if the required tool versions change.
+
+### 4. Find and test the installer
+
+After a successful build, open the default output directory.
+
+```powershell
+explorer.exe .\apps\desktop\target\release\bundle\nsis
+```
+
+Distribute only the file ending in `-setup.exe`, for example `Fleet Manager_0.4.6_x64-setup.exe`.
+Check the version in [tauri.conf.json](apps/desktop/tauri.conf.json) if the folder contains multiple
+builds. The standalone executable in `target/release` lacks the bundled resources.
+
+Run the installer, launch **Fleet Manager** from the Start menu and follow
+[Verify reads and writes](#verify-reads-and-writes). The installer is unsigned and installs for the
+current user. Node.js is bundled. The target machine needs internet access if the installer has to
+download WebView2.
+
+### Troubleshooting
+
+| Symptom                                         | What to check                                                                                                                                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PowerShell cannot find a command                | Reopen PowerShell after installation and repeat the version checks.                                                                                                                      |
+| Node.js reports an unsupported engine           | Check `node --version` and install a compatible 24.x release.                                                                                                                            |
+| Cargo cannot find `link.exe` or the Windows SDK | In Visual Studio Installer, modify Build Tools and check the C++ workload, MSVC x64 tools and Windows SDK.                                                                               |
+| Rust reports a different host                   | Run `rustup override set stable-x86_64-pc-windows-msvc` in the repository root and check `rustc -vV` again.                                                                              |
+| A runtime download or checksum check fails      | Check access to nodejs.org and raw.githubusercontent.com. Retry the build and investigate any persistent mismatch before distributing the installer. Keep checksum verification enabled. |
+
+## Purpose
+
+Fleet Manager is the primary tool for maintaining a personal fleet and route catalog. It works
+independently of any particular user's spreadsheet or working format.
+
+CRUD operations and JSON import and export let users back up, transfer, edit and process their data
+with other tools.
+
+## Target stack
+
+- Angular 22 frontend with standalone components.
+- Angular Material as the only UI component library.
+- Consistent light and dark themes based on Angular Material theming with minimal custom CSS.
+- Angular i18n with `i18n` template markers and translations integrated during compilation and
+  packaging. No dynamic runtime language switching.
+- Node.js and TypeScript backend with Express proposed for the local REST API.
+- Shared TypeScript contracts package with Zod schemas and inferred types.
+- Readable JSON files in `%APPDATA%/FleetManager/`.
+- Windows x64 demo with Tauri 2, WebView2 and a companion Node process, distributed through an NSIS
+  installer.
 
 ## Documentation
 
--   [ARCHITECTURE.md](ARCHITECTURE.md) --- architecture technique et
-    organisation du dépôt.
--   [PRODUCT_SPEC.md](PRODUCT_SPEC.md) --- périmètre fonctionnel et
-    règles métier.
--   [DATA_MODEL.md](DATA_MODEL.md) --- modèle de données initial
-    proposé.
--   [DECISIONS.md](DECISIONS.md) --- décisions prises et points restant
-    à trancher.
--   [CONTRIBUTING.md](CONTRIBUTING.md) --- conventions de développement.
--   [QUALITY.md](QUALITY.md) --- exigences de qualité et stratégie de
-    tests.
--   [AGENTS.md](AGENTS.md) --- consignes destinées aux agents de
-    développement IA.
+- [ARCHITECTURE.md](ARCHITECTURE.md) covers the technical architecture and repository layout.
+- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) defines functional scope and business rules.
+- [DATA_MODEL.md](DATA_MODEL.md) describes the proposed initial data model.
+- [DECISIONS.md](DECISIONS.md) records decisions and open questions.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains development conventions.
+- [QUALITY.md](QUALITY.md) describes quality requirements and testing strategy.
+- [AGENTS.md](AGENTS.md) provides instructions for AI development agents.
 
-## Langue du projet
+## Project language
 
-Le code, les commentaires, les noms de variables et les identifiants
-techniques sont en anglais. Les messages de commit et les interactions
-techniques avec les outils de développement sont également en anglais.
-Les textes source de l'interface sont en anglais et traduits avec
-Angular i18n. La documentation Markdown du dépôt reste en français.
+Use English for code, comments, variable names, technical identifiers, commit messages, technical
+interactions with development tools and repository Markdown documentation. Write UI source text in
+English and translate it with Angular i18n.
 
-## Principe de travail
+## Working principles
 
-L'agent peut prendre en charge l'implémentation, mais les changements
-doivent rester compréhensibles et vérifiables. Privilégier des
-incréments modestes, exécuter les contrôles pertinents et présenter
-clairement les fichiers modifiés, les décisions prises et les éventuels
-compromis. Ne jamais inventer une règle métier absente de la
-documentation.
+An agent can handle implementation, but changes must remain understandable and verifiable. Prefer
+small increments, run relevant checks and clearly describe modified files, decisions and trade-offs.
+Never invent an undocumented business rule.

@@ -1,52 +1,50 @@
-# Architecture technique
+# Technical architecture
 
-## 1. Vue d'ensemble
+## 1. Overview
 
-Fleet Manager est une application desktop Windows locale. Le frontend et
-le backend sont deux projets distincts, développés en TypeScript et
-regroupés dans un même dépôt.
+Fleet Manager is a local Windows desktop application. The frontend and backend are separate
+TypeScript projects in one repository.
 
-``` text
+```text
 ┌───────────────────────────────────────────────┐
-│ Application Windows                           │
+│ Windows application                           │
 │                                               │
 │  ┌─────────────────────────────────────────┐  │
-│  │ Frontend Angular 22                     │  │
-│  │ UI / navigation / état / appels API     │  │
-│  │ Angular Material / thèmes / i18n        │  │
+│  │ Angular 22 frontend                     │  │
+│  │ UI / navigation / state / API calls     │  │
+│  │ Angular Material / themes / i18n        │  │
 │  └───────────────────┬─────────────────────┘  │
-│                      │ HTTP local             │
+│                      │ local HTTP             │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Backend Node.js + TypeScript            │  │
-│  │ API / règles métier / validation / I/O  │  │
+│  │ Node.js + TypeScript backend            │  │
+│  │ API / business rules / validation / I/O │  │
 │  └───────────────────┬─────────────────────┘  │
 │                      │                        │
 │  ┌───────────────────▼─────────────────────┐  │
-│  │ Fichiers JSON                           │  │
+│  │ JSON files                              │  │
 │  │ %APPDATA%/FleetManager/                 │  │
 │  └─────────────────────────────────────────┘  │
 └───────────────────────────────────────────────┘
 
-        Package partagé : contrats et schémas
+        Shared package for contracts and schemas
 ```
 
-Le frontend ne connaît pas le système de fichiers. Le backend est
-l'unique propriétaire de la persistance et des règles métier.
-L'import/export JSON passe par des endpoints métier dédiés et validés,
-jamais par un accès arbitraire au disque.
+The frontend has no knowledge of the file system. The backend owns persistence and business rules.
+JSON import and export use dedicated, validated domain endpoints. They never grant arbitrary disk
+access.
 
-## 2. Dépôt et organisation
+## 2. Repository layout
 
-Monorepo avec pnpm workspaces :
+The monorepo uses pnpm workspaces.
 
-``` text
+```text
 fleet-manager/
   apps/
     frontend/              # Angular 22
     desktop/               # Tauri 2, Windows x64
     backend/               # Node.js + TypeScript + Express
   packages/
-    contracts/             # Schémas Zod et types partagés
+    contracts/             # Zod schemas and shared types
   docs/
   pnpm-workspace.yaml
   package.json
@@ -60,258 +58,206 @@ fleet-manager/
   QUALITY.md
 ```
 
-Les applications restent indépendantes dans leur cycle de développement
-et leur compilation. Le package `contracts` est leur dépendance commune.
+Each application has its own development and build cycle. Both depend on the `contracts` package.
 
-### Frontend Angular
+### Angular frontend
 
-Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
-dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
-suivent l’état du routeur. Les chemins `/dispatch` et `/edit` affichent les
-deux écrans parents. Le chemin vide, l’ancien chemin `/view` et les chemins inconnus
-redirigent vers `/dispatch`. Les pages Dispatch et Édition sont chargées à la demande avec `loadComponent`.
-Le troisième onglet utilise `loadComponent` pour charger la démonstration
-temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
+The `App` root component brings together `Toolbar` and `RouterOutlet` in an Angular Material panel.
+The `mat-tab-nav-bar` links follow router state. The `/dispatch` and `/edit` paths display the two
+main screens. The empty path, the former `/view` path and unknown paths redirect to `/dispatch`.
+Dispatch and Edit load on demand through `loadComponent`. The third tab also uses `loadComponent` to
+load the temporary demo and its ICAO form only when the user opens `/hello-world`.
 
-À chaque ouverture, `Dispatch` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
-avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
-à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
-filtre ces options en mémoire. Chaque liste applique les critères des autres champs.
-Une immatriculation détermine la compagnie et le type affichés sans écrire ces valeurs
-dans les contrôles correspondants. La recherche textuelle limite les propositions de routes
-et le tirage aléatoire. Le composant `RouteCard` affiche le résultat
-sans requête supplémentaire. La page enregistre les identifiants de compagnie, réseau,
-route, type et avion, le code de base, la recherche libre et l’état du volet dans
-`localStorage` sous la clé `fleet-manager.dispatch`. Les versions compilées
-française et anglaise partagent cette origine. Comme pour les volets d’Édition,
-la mémoire est limitée à cette origine, qui peut changer au redémarrage de Tauri.
+Each time `Dispatch` opens, it loads airlines, networks, routes, airframes and aircraft types in
+parallel with `forkJoin`. The `routeOptions` function in `app/routes/` associates each sector with
+its network, airline and the bases it serves. The page form filters these options in memory. Each
+list applies the criteria from the other fields. A registration determines the displayed airline and
+type without writing those values to their controls. Text search narrows both route suggestions and
+random selection. The `RouteCard` component displays the result without another request.
 
-La restauration attend le chargement du catalogue. Elle retrouve le secteur choisi
-puis vérifie la compatibilité des filtres mémorisés avec le catalogue actuel. La page
-recalcule les avions compatibles et le lien SimBrief. Elle ne stocke ni copie
-du catalogue ni URL. Si le stockage est inaccessible, le formulaire reste
-utilisable. La réinitialisation supprime la clé.
+The page saves airline, network, route, type and airframe IDs, the base code, free-text search and
+panel state in `localStorage` under `fleet-manager.dispatch`. The compiled French and English
+versions share the same origin. As with the Edit panels, saved state is limited to that origin,
+which can change when Tauri restarts.
 
-Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
-Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
-dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_code`
-correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est un tableau de
-quatre chaînes `[name, municipality, iata_code, iso_country]`. Laisser une
-chaîne vide pour un champ absent, une commune déjà présente dans le nom
-(sans distinction de casse) ou un territoire sans drapeau. Formater avec
-Prettier. La recherche inclut l’IATA. Le stockage, les filtres de base et
-la transmission à SimBrief utilisent toujours les codes ICAO.
+Restoration waits for the catalog to load, finds the selected sector and checks saved filters
+against the current catalog. The page recalculates compatible aircraft and the SimBrief link. It
+stores neither a catalog copy nor a URL. The form remains usable when storage is unavailable. Reset
+removes the key.
 
-Le fichier `app/routes/data/airline-brands.json` associe un code ICAO de
-compagnie à un tableau `[pays, logo?]`. Le pays est un code ISO à deux
-lettres. Le chemin du logo est relatif au répertoire local `airlines/`.
-Ces données sont indépendantes des bases et des libellés choisis dans Édition.
+The static lookup file `app/routes/data/airport-names.json` comes from the public-domain
+[OurAirports airports.csv file](https://ourairports.com/data/). To regenerate it, keep rows where
+`icao_code` matches `^[A-Z]{4}$`, index by that code and sort the keys. Each value is an array of
+four strings, `[name, municipality, iata_code, iso_country]`. Use an empty string for a missing
+field, a municipality already included in the name (case-insensitive) or a territory without a flag.
+Format with Prettier. Search includes IATA codes. Storage, base filters and SimBrief links still use
+ICAO codes.
 
-- Le catalogue [Soaring Symbols](https://soaringsymbols.org/) fournit le
-  pays et les images de marque. Privilégier `icon.svg` puis `logo.svg`.
-  Pour un code partagé, retenir la marque principale. TVF utilise le
-  logo Transavia avec le pays FR, EZS et EJU celui d’easyJet avec CH et AT.
-- Le [répertoire de la FAA](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
-  complète les pays manquants après conversion en codes ISO. Pour BER,
-  réattribué, conserver uniquement le pays du nouvel opérateur.
-- Les images PNG de BCS, CCM, CRL, FBU, HOP et REU dans `src/assets/airlines`
-  proviennent du répertoire [FlightAware](https://www.flightaware.com/images/airline_logos/90p/CCM.png)
-  (fichiers nommés selon le code ICAO). Les logos servent à identifier
-  les compagnies et restent la propriété de leurs titulaires.
+The file `app/routes/data/airline-brands.json` maps an airline ICAO code to `[country, logo?]`. The
+country is a two-letter ISO code. The logo path is relative to the local `airlines/` directory.
+These values are independent of bases and labels chosen in Edit.
 
-La compilation Angular copie les drapeaux SVG 3:2 de
-[country-flag-icons](https://www.npmjs.com/package/country-flag-icons),
-les logos et les notices dans chaque version linguistique. Le carton
-utilise des chemins relatifs à la langue active. Le nom du pays vient
-de `Intl.DisplayNames` dans cette langue. Aucune requête externe ni
-police emoji n’est nécessaire. Une donnée absente est omise.
+- [Soaring Symbols](https://soaringsymbols.org/) supplies country and brand images. Prefer
+  `icon.svg`, then `logo.svg`. For shared codes, use the primary brand. TVF uses the Transavia logo
+  with country FR. EZS and EJU use the easyJet logo with CH and AT respectively.
+- The
+  [FAA directory](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+  fills missing countries after conversion to ISO codes. For the reassigned BER code, keep only the
+  new operator's country.
+- The PNG images for BCS, CCM, CRL, FBU, HOP and REU in `src/assets/airlines` come from the
+  [FlightAware directory](https://www.flightaware.com/images/airline_logos/90p/CCM.png), with files
+  named by ICAO code. Logos identify airlines and remain the property of their respective owners.
 
-Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
-aux noms proposés par le formulaire. Ce sont des suggestions hors ligne,
-sans incidence sur les contrôles du backend, les imports ou les données déjà enregistrées.
+The Angular build copies the 3:2 SVG flags from
+[country-flag-icons](https://www.npmjs.com/package/country-flag-icons), logos and notices into each
+language build. The flight card uses paths relative to the active locale. `Intl.DisplayNames`
+supplies country names in that language. No external requests or emoji fonts are required. Missing
+data is omitted.
 
-- `airline-names.json` reprend les libellés anglais de [Wikidata, P230](https://www.wikidata.org/wiki/Property:P230)
-  sans date de dissolution (P576). Seuls les codes de trois lettres avec un seul
-  libellé distinct sont retenus. Les [codes d’Aviation Shop](https://github.com/AviationShop/airline-codes)
-  complètent les entrées absentes ou ambiguës.
-- `aircraft-names.json` associe les colonnes `ICAO_Code` et `Model_FAA` de la
-  [base FAA d’octobre 2024](https://www.faa.gov/airports/engineering/aircraft_char_database).
-  Les [libellés d’Aviation Shop](https://github.com/AviationShop/aircraft-type-designators)
-  sont prioritaires lorsqu’ils existent. Le code A306 désigne la famille Airbus A300-600.
+In Edit, the files under `app/catalog/data/` map ICAO codes to suggested names. These offline
+suggestions do not affect backend checks, imports or saved data.
 
-La roue crantée charge `SettingsPopover` à la demande. Le panneau
-non modal reste ancré sous le bouton, en haut à droite, avec
-`CdkConnectedOverlay`. Il ne peut pas être déplacé et laisse la page
-accessible sans voile. Chaque sélection de l’utilisateur déclenche
-l’enregistrement du formulaire valide. L’ouverture du panneau et la
-réinitialisation des contrôles ne déclenchent aucune écriture.
+- `airline-names.json` uses English labels from
+  [Wikidata, P230](https://www.wikidata.org/wiki/Property:P230) without a dissolution date (P576).
+  Keep only three-letter codes with a single distinct label.
+  [Aviation Shop airline codes](https://github.com/AviationShop/airline-codes) fill missing or
+  ambiguous entries.
+- `aircraft-names.json` pairs the `ICAO_Code` and `Model_FAA` columns from the
+  [October 2024 FAA database](https://www.faa.gov/airports/engineering/aircraft_char_database).
+  [Aviation Shop labels](https://github.com/AviationShop/aircraft-type-designators) take precedence
+  when available. A306 denotes the Airbus A300-600 family.
 
-Au démarrage, la fonction passée à `provideAppInitializer` renvoie le flux de
-`SettingsService.load()` à Angular, qui attend sa fin avant d’afficher
-la page. Le service applique le thème via `ThemeService`, qui définit
-`color-scheme` sur la racine du document pour inclure les menus et les
-dialogues. `SettingsPopover` écoute `form.valueChanges` et applique le
-thème immédiatement. Il sérialise les écritures avec `concatMap` et
-ignore les sélections intermédiaires en attente. Le service conserve
-la dernière réponse confirmée pour pouvoir restaurer les préférences.
-Une réponse intermédiaire ne doit ni rétablir un ancien thème ni
-provoquer un changement de langue.
-En cas d’échec de la dernière écriture, le thème et le formulaire
-retrouvent les dernières valeurs confirmées par le backend.
+The gear loads `SettingsPopover` on demand. `CdkConnectedOverlay` anchors this nonmodal panel below
+the button in the upper right. The panel cannot be dragged and leaves the page accessible without a
+backdrop. Each user selection saves the valid form. Opening the panel or resetting controls triggers
+no writes.
 
-Chaque pseudo-module Angular est un dossier directement sous
-`apps/frontend/src/app/`. Un écran principal se place dans
-`pages/<nom-écran>/` et un composant secondaire dans
-`components/<nom-composant>/`. Chaque dossier de composant regroupe
-ses fichiers TypeScript, HTML, SCSS et de test. Les services propres à
-la fonctionnalité se trouvent dans son dossier `services/`.
+At startup, the function passed to `provideAppInitializer` returns the `SettingsService.load()`
+stream to Angular, which waits for completion before displaying the page. The service applies the
+theme through `ThemeService`, which sets `color-scheme` on the document root to include menus and
+dialogs. `SettingsPopover` listens to `form.valueChanges` and applies the theme immediately. It
+serializes writes with `concatMap` and skips intermediate pending selections. The service retains
+the last confirmed response so it can restore preferences. An intermediate response must never
+restore an old theme or trigger a language change. If the final write fails, the theme and form
+revert to the last values confirmed by the backend.
 
-**Tous les appels HTTP du frontend passent par des services Angular.**
-Le service choisit l’URL, effectue la requête et valide la réponse avec
-le contrat partagé. Il renvoie un `Observable<T>` RxJS de la réponse.
-Le composant s’abonne avec `takeUntilDestroyed`. Les deux peuvent
-composer les opérations avec `pipe()`. Le service ne s’abonne pas et
-aucune requête HTTP du frontend ne passe par une `Promise`.
-Le composant présente l’état et transmet les actions de
-l’utilisateur. Il n’utilise directement ni `HttpClient`, ni `httpResource`,
-ni `fetch`.
+Each Angular feature has a folder directly under `apps/frontend/src/app/`. Place main screens in
+`pages/<screen-name>/` and secondary components in `components/<component-name>/`. Each component
+folder holds its TypeScript, HTML, SCSS and test files. Feature-specific services belong in the
+feature's `services/` folder.
 
-Les services injectés restent privés. Le template et les liaisons
-`host` lisent les signaux du composant et appellent ses méthodes.
-Le composant peut reprendre directement la référence d’un signal en
-lecture seule du service. Il conserve ainsi la réactivité sans copier
-l’état. Les actions de l’utilisateur passent par le composant, qui
-délègue les opérations au service.
+**All frontend HTTP calls go through Angular services.** The service chooses the URL, issues the
+request, validates the response against the shared contract and returns an RxJS `Observable<T>` of
+that response. The component subscribes with `takeUntilDestroyed`. Both can compose operations with
+`pipe()`. The service never subscribes and frontend HTTP requests never use a `Promise`. The
+component presents state and forwards user actions. It never uses `HttpClient`, `httpResource` or
+`fetch` directly.
 
-Dans le prototype, la page `HelloWorld` fournit `HelloWorldService` à
-son échelle. La page s’abonne au flux de `load()` à l’ouverture et
-lors d’un rafraîchissement. Elle relaie les signaux `message`, `isLoading`
-et `hasError`. Son bouton appelle la méthode `reload()` de la page.
-Le service `ThemeService` est partagé à l’échelle de l’application.
+Injected services remain private. Templates and `host` bindings read component signals and call
+component methods. A component can reference a service's read-only signal directly to preserve
+reactivity without copying state. User actions go through the component, which delegates operations
+to the service.
 
-La page accueille aussi le composant `IcaoTest`. Il construit son
-formulaire réactif typé avec `FormBuilder.nonNullable` et `this.fb.control()`.
-La directive `IcaoCodeDirective` filtre la saisie et le collage avant
-la mise à jour du contrôle. Elle conserve au maximum quatre lettres de
-A à Z et les passe en majuscules. Le champ reste obligatoire et utilise
-le motif du contrat partagé. Le composant traite
-`ngSubmit` et transmet les valeurs valides à son service privé
-`IcaoTestService`. Le service enchaîne l’écriture et la relecture avec
-`switchMap` et renvoie la réponse de la relecture. Le composant
-s’abonne et relaie les signaux de lecture `state` et `isBusy`.
-La valeur saisie et le résultat lu restent indépendants.
+In the prototype, the `HelloWorld` page provides its own `HelloWorldService`. The page subscribes to
+the `load()` stream on opening and refresh. It forwards the `message`, `isLoading` and `hasError`
+signals. Its button calls the page's `reload()` method. `ThemeService` is shared across the
+application.
 
-| Élément | Emplacement dans `apps/frontend/src/app/` |
-| --- | --- |
-| Composant racine | `app.ts` et fichiers associés |
-| Routes Angular | `app.routes.ts` |
-| Dispatch et édition | `core/pages/dispatch/` et `core/pages/edit/` |
-| Paramètres | `core/components/settings-popover/` |
-| Préférences | `core/services/settings.service.ts` |
-| Barre d’outils | `core/components/toolbar/` |
-| Thème | `core/services/theme.service.ts` |
-| Écran de démonstration | `hello-world/pages/hello-world/` |
-| Service de démonstration | `hello-world/services/hello-world.service.ts` |
-| Formulaire de test ICAO | `hello-world/components/icao-test/` |
-| Accès HTTP au test ICAO | `hello-world/services/icao-test.service.ts` |
+The page also hosts `IcaoTest`. This component builds a typed reactive form with
+`FormBuilder.nonNullable` and `this.fb.control()`. The `IcaoCodeDirective` directive filters typed
+and pasted input before the control updates. It keeps up to four letters from A to Z and converts
+them to uppercase. The required field uses the shared contract pattern. The component handles
+`ngSubmit` and passes valid values to its private `IcaoTestService`. The service chains the write
+and subsequent read with `switchMap` and returns the read response. The component subscribes and
+forwards the read-only `state` and `isBusy` signals. The entered value and the value read back
+remain independent.
 
-La page `Edit` charge les cinq collections avec `forkJoin`, puis relit la
-collection modifiée après chaque opération réussie. Chaque volet utilise
-`mat-expansion-panel` et un `mat-table` dont les colonnes suivent les
-champs de sa ressource. `catalog/components/catalog-dialog/` réutilise
-un formulaire réactif (`FormBuilder.record`) en création et en modification.
-Le dialogue d’édition confirme aussi la suppression. Le composant
-`ImportDialog` confirme séparément la fusion JSON sans écrasement.
-La directive `core/directives/icao-code.directive.ts` normalise les codes
-pendant la saisie dans la démo et le catalogue. Le stockage local du
-navigateur conserve les clés des volets ouverts lors de la navigation.
-Les sélections affichent les libellés, mais envoient les identifiants stables.
-Le service de routes envoie l’aller et le retour ensemble à `POST /api/routes/pair`.
+| Element               | Location under `apps/frontend/src/app/`       |
+| --------------------- | --------------------------------------------- |
+| Root component        | `app.ts` and related files                    |
+| Angular routes        | `app.routes.ts`                               |
+| Dispatch and Edit     | `core/pages/dispatch/` and `core/pages/edit/` |
+| Settings              | `core/components/settings-popover/`           |
+| Preferences           | `core/services/settings.service.ts`           |
+| Toolbar               | `core/components/toolbar/`                    |
+| Theme                 | `core/services/theme.service.ts`              |
+| Demo screen           | `hello-world/pages/hello-world/`              |
+| Demo service          | `hello-world/services/hello-world.service.ts` |
+| ICAO test form        | `hello-world/components/icao-test/`           |
+| ICAO test HTTP access | `hello-world/services/icao-test.service.ts`   |
 
-Les services du [catalogue](CATALOG_API.md) se trouvent dans
-`app/catalog/services/`. Chaque ressource possède un service injectable
-distinct (`AirlineService`, `AircraftTypeService`,
-`NetworkService`, `AirframeService`, `RouteService`). Leur classe abstraite
-`CatalogService` regroupe `list()`, `get(id)`, `create(input)`,
-`update(id, input)`, `delete(id)`, `exportJson()` et `importJson(value)`.
+The `Edit` page loads all five collections with `forkJoin` and reloads the affected collection after
+each successful operation. Each panel uses `mat-expansion-panel` and a `mat-table` with columns
+matching the resource fields. `catalog/components/catalog-dialog/` reuses a reactive form
+(`FormBuilder.record`) for creation and editing. The edit dialog also confirms deletion.
+`ImportDialog` separately confirms a JSON merge without overwriting entries. The
+`core/directives/icao-code.directive.ts` directive normalizes codes during input in both the demo
+and the catalog. Browser local storage remembers open panel keys during navigation. Selectors
+display labels and send stable IDs. The route service submits outbound and return flights together
+to `POST /api/routes/pair`.
 
-Chaque abonnement déclenche sa propre requête. Les services ne gardent
-aucune copie du catalogue. Ils valident les réponses et le document à
-importer avec les contrats partagés. Les erreurs de validation et les
-erreurs HTTP remontent à l’abonné. La suppression et l’import émettent
-une valeur `void` à réception du statut 204.
+The [catalog](CATALOG_API.md) services live in `app/catalog/services/`. Each resource has a separate
+injectable service (`AirlineService`, `AircraftTypeService`, `NetworkService`, `AirframeService`,
+`RouteService`). Their abstract `CatalogService` class provides `list()`, `get(id)`,
+`create(input)`, `update(id, input)`, `delete(id)`, `exportJson()` and `importJson(value)`.
 
-Les pseudo-modules `routes/` et `simbrief/` se trouvent à côté
-de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
-et `resolvers/` uniquement lorsqu’ils contiennent du code.
+Each subscription triggers its own request. Services keep no catalog copy. They validate responses
+and import documents with the shared contracts. Validation and HTTP errors reach the subscriber.
+Delete and import emit a `void` value on status 204.
 
-`routes` est la première fonctionnalité métier centrale. `simbrief` est
-isolée afin que l'intégration externe ne contamine pas le cœur de
-gestion des routes. Les écrans ou fonctionnalités autonomes
-`airlines` et `fleet` pourront être créés lorsqu'ils seront nécessaires.
+The `routes/` and `simbrief/` features sit alongside `hello-world/`. Create subfolders such as
+`models/`, `guards/` and `resolvers/` only when they contain code.
 
-Au sein d'une classe, on sépare les différents membres de classe par
-blocks cohérents. D'abbord les injections, puis les signaux d'inputs,
-les signaux d'outputs, les viewChild, les signaux locaux... Une ligne
-est sautée entre chaque block.
+`routes` is the first core domain feature. Keeping `simbrief` separate isolates the external
+integration from route management. Standalone `airlines` and `fleet` screens or features can be
+added when needed.
 
-### Angular Material, thèmes et styles
+Group class members by purpose, starting with injections, input signals, outputs, viewChild queries
+and local signals. Leave a blank line between groups.
 
-Angular Material est la bibliothèque de composants UI de référence et
-doit être utilisée exclusivement pour les composants d'interface.
+### Angular Material, themes and styles
 
--   Utiliser les composants et patterns Angular Material plutôt que
-    créer des contrôles maison.
--   Construire les thèmes clair et sombre avec les mécanismes de theming
-    Material et ses tokens.
--   Maintenir une palette, une typographie, des niveaux d'élévation, des
-    espacements et des états cohérents.
--   Limiter le CSS custom aux besoins de mise en page ou aux cas non
-    couverts par Material.
--   Éviter les surcharges profondes des styles internes des composants
-    Material.
--   Délimiter les panneaux flottants et les boîtes de dialogue avec
-    une bordure de 1 px de couleur `--mat-sys-outline` dans les deux
-    thèmes. Utiliser la classe partagée `app-floating-panel` sur la
-    surface visible, via `panelClass` pour les listes de `mat-select`.
--   Vérifier les vues dans les deux thèmes.
+Angular Material is the only UI component library.
 
-Le choix du thème (clair/sombre) peut être proposé à l'utilisateur et
-appliqué à l'exécution. Cette préférence de thème est indépendante de la
-stratégie de traduction.
+- Use Angular Material components and patterns instead of building custom controls.
+- Build light and dark themes with Material theming mechanisms and tokens.
+- Maintain consistent colors, typography, elevation, spacing and states.
+- Limit custom CSS to layout and cases Material does not cover.
+- Avoid deep overrides of Material component internals.
+- Give floating panels and dialogs a 1 px `--mat-sys-outline` border in both themes. Apply the
+  shared `app-floating-panel` class to the visible surface, using `panelClass` for `mat-select`
+  dropdowns.
+- Check views in both themes.
 
-### Internationalisation et langue du code
+Users may select and apply light or dark themes at runtime. Theme preferences are independent of the
+translation strategy.
 
-Le code source du projet est entièrement en anglais : identifiants, noms
-de fichiers source, commentaires, tests et chaînes techniques. Les
-messages de commit et les interactions techniques avec les outils de
-développement sont également en anglais.
+### Internationalization and code language
 
-Les textes source visibles dans l'interface sont rédigés en anglais et
-marqués pour traduction. Utiliser le système Angular i18n : - Marquer
-les textes visibles dans les templates avec `i18n` et les attributs de
-traduction appropriés. - Extraire les messages et maintenir les
-catalogues de traduction par locale. - Compiler et packager une version
-par langue/localisation. - Ne pas charger ou basculer les traductions
-dynamiquement à l'exécution. - Ne pas ajouter de framework de traduction
-runtime en parallèle.
+Use English for all source code, including identifiers, source filenames, comments, tests and
+technical strings. Commit messages and technical interactions with development tools also use
+English.
 
-Le prototype utilise l’anglais comme langue source et la traduction
-française pour valider la compilation par langue. Le catalogue source
-est généré par Angular. Les identifiants de messages sont stables.
-Si la langue effective change, l’interface recharge la version compilée
-cible avec le même chemin, les paramètres de requête et le fragment.
-Après un choix dans les paramètres, un indicateur temporaire dans
-`sessionStorage` permet de rouvrir le panneau une seule fois après
-le rechargement. Si ce stockage est indisponible, le changement de
-langue fonctionne et le panneau reste fermé.
-Aucun catalogue de traduction n’est chargé à l’exécution.
+Write visible UI source text in English and mark it for translation with Angular i18n.
+
+- Mark visible template text with `i18n` and the appropriate translation attributes.
+- Extract messages and maintain translation catalogs per locale.
+- Compile and package one build per locale.
+- Never load or switch translations dynamically at runtime.
+- Do not add a parallel runtime translation framework.
+
+The prototype uses English source text and a French translation to verify per-language compilation.
+Angular generates the source catalog. Message IDs remain stable. When the effective language
+changes, the UI reloads the target build with the same path, query parameters and fragment. After a
+selection in settings, a temporary `sessionStorage` flag reopens the panel once after the reload. If
+storage is unavailable, the language still changes and the panel stays closed. No translation
+catalog loads at runtime.
 
 ### Backend
 
-Organisation indicative :
+The following layout is indicative.
 
-``` text
+```text
 apps/backend/src/
   api/
     routes/
@@ -326,37 +272,31 @@ apps/backend/src/
   server.ts
 ```
 
--   `domain` contient les règles métier et ne dépend pas d'Express ni du
-    système de fichiers.
--   `api` adapte les requêtes HTTP aux cas d'utilisation.
--   `infrastructure/persistence/json` implémente la persistance JSON.
--   `config` centralise la résolution des chemins et la configuration
-    locale.
+- `domain` contains business rules and depends on neither Express nor the file system.
+- `api` adapts HTTP requests to use cases.
+- `infrastructure/persistence/json` implements JSON persistence.
+- `config` centralizes path resolution and local configuration.
 
-L'organisation peut être simplifiée au démarrage ; ne pas créer de
-couches ou dossiers sans code réel.
+Start with a simpler layout if appropriate. Avoid layers and folders without actual code.
 
-## 3. Contrats partagés et validation
+## 3. Shared contracts and validation
 
-Le package `packages/contracts` contient les schémas d'échange entre
-frontend et backend.
+The `packages/contracts` package contains schemas for exchanges between frontend and backend.
 
-Approche recommandée : - Définir les schémas avec Zod. - Inférer les
-types TypeScript depuis les schémas (`z.infer`). - Valider les entrées
-HTTP côté backend, même si le frontend les valide déjà. - Garder les
-DTO/API distincts des structures internes si leurs besoins divergent. -
-Ne pas dupliquer manuellement les mêmes interfaces dans les deux
-applications.
+- Define schemas with Zod.
+- Infer TypeScript types from schemas with `z.infer`.
+- Validate HTTP input on the backend even when the frontend already validates it.
+- Keep API DTOs separate from internal structures when their needs diverge.
+- Avoid manually duplicating interfaces across both applications.
 
-Une spécification OpenAPI générée n'est pas nécessaire en première
-intention : les deux côtés étant TypeScript, un package de contrats
-partagé est plus direct.
+A generated OpenAPI specification is unnecessary initially. Both applications use TypeScript, so
+sharing a contracts package is more direct.
 
-## 4. Persistance JSON
+## 4. JSON persistence
 
-Répertoire cible :
+The target directory has the following layout.
 
-``` text
+```text
 %APPDATA%/FleetManager/
   data/
     airlines.json
@@ -367,80 +307,68 @@ Répertoire cible :
   settings.json
 ```
 
-Le backend résout `%APPDATA%` à l'exécution. Aucun chemin absolu propre
-à une machine ne doit être commité.
+The backend resolves `%APPDATA%` at runtime. Never commit machine-specific absolute paths.
 
-Principes : - Fichiers JSON UTF-8, lisibles et indentés. - Chaque
-document de données possède une version de schéma. - Validation Zod à la
-lecture et avant écriture. - Écriture atomique via fichier temporaire et
-remplacement. - Sauvegarde avant remplacement d'un fichier existant. -
-Erreur explicite et non destructive en cas de JSON invalide. - Gestion
-des écritures concurrentes. - Les données restent accessibles à
-l'utilisateur dans le système de fichiers.
+- Use readable, indented UTF-8 JSON files.
+- Give every data document a schema version.
+- Validate with Zod on read and before writing.
+- Write atomically using a temporary file and replacement.
+- Back up existing files before replacement.
+- Report invalid JSON explicitly and preserve the original data.
+- Handle concurrent writes.
+- Keep data accessible to the user through the file system.
 
-Il n'y a pas de base de données, ni de couche ORM, ni de serveur de
-données externe.
+The application has no database, ORM layer or external data server.
 
-### Import et export JSON
+### JSON import and export
 
-Les contrats distinguent le document local (`document`), le format
-d’échange v3 (`portable`) et les formats acceptés à l’import (`file`).
-Le backend traduit les références dans `catalog-exchange.ts`. À l’import,
-la résolution des codes ICAO et des réseaux se fait sous le même verrou
-que la validation et la sauvegarde. Aucun identifiant local n’est déduit
-côté Angular. Les formats acceptés et les clés de rapprochement figurent
-dans [l’API du catalogue](CATALOG_API.md#import-et-export).
+Contracts distinguish local documents (`document`), the v3 exchange format (`portable`) and accepted
+import formats (`file`). The backend translates references in `catalog-exchange.ts`. During import,
+ICAO code and network resolution run under the same lock as validation and saving. Angular never
+infers local IDs. The [catalog API](CATALOG_API.md#import-and-export) lists supported formats and
+matching keys.
 
-L'application propose l'import et l'export en masse des données des
-entités gérées par CRUD.
+The application supports bulk import and export for entities managed through CRUD.
 
--   Le format d'échange est JSON, UTF-8, documenté et versionné.
--   Les exports doivent être lisibles et pouvoir être réimportés.
--   Les imports doivent valider la structure, la version, les références
-    et les contraintes métier avant d'écrire quoi que ce soit.
--   Une erreur d'import ne doit entraîner aucune modification partielle.
--   Une sauvegarde des données existantes doit être effectuée avant un
-    import qui les remplace ou les modifie.
--   Le comportement de chaque import (remplacement complet ou fusion)
-    doit être explicite dans l'interface et la documentation ; ne pas le
-    déduire silencieusement.
--   Les imports ne doivent jamais accepter un chemin arbitraire ou
-    écrire en dehors du répertoire de données.
+- Use documented, versioned UTF-8 JSON for exchange.
+- Produce readable exports that can be imported again.
+- Validate structure, version, references and business constraints before writing anything.
+- Never apply partial changes on import failure.
+- Back up existing data before an import replaces or modifies it.
+- State explicitly in both the UI and documentation whether each import replaces everything or
+  merges data. Never infer the behavior silently.
+- Never accept arbitrary paths or write outside the data directory during import.
 
-L'import/export est une fonction du produit, pas un mécanisme d'accès
-générique au système de fichiers.
+Import and export are product features. They provide no general file system access.
 
-### Cohérence entre fichiers
+### Consistency across files
 
-Les données sont réparties en fichiers par type d'entité. Une opération
-qui modifie plusieurs fichiers doit valider toutes les modifications
-avant écriture et prévoir un mécanisme de sauvegarde cohérent afin de
-limiter les états partiellement appliqués.
+Each entity type has its own file. Operations that modify several files must validate all changes
+before writing and provide a consistent backup mechanism to reduce the risk of partially applied
+changes.
 
-Les identifiants internes doivent être stables et indépendants des codes
-métier (ICAO, immatriculation, numéro de vol).
+Internal IDs must remain stable and independent of business identifiers such as ICAO codes,
+registrations and flight numbers.
 
-## 5. API locale
+## 5. Local API
 
-Le backend expose une API REST consommée par Angular.
+The backend exposes a REST API consumed by Angular.
 
-Principes : - Écoute sur `127.0.0.1` uniquement. - Port local
-choisi/configuré de façon fiable ; éviter les collisions et rendre
-l'adresse disponible au frontend. - CORS limité à l'origine attendue. -
-Validation stricte des paramètres, corps et identifiants. - Erreurs API
-cohérentes et exploitables par l'interface, avec des codes HTTP
-idiomatiques. - Pas d'API générique permettant de lire/écrire n'importe
-quel chemin du disque. - Les opérations d'import/export sont des
-endpoints métier dédiés, avec validation et limites de taille adaptées.
+- Listen only on `127.0.0.1`.
+- Select or configure a local port reliably, avoid collisions and make the address available to the
+  frontend.
+- Restrict CORS to the expected origin.
+- Strictly validate parameters, request bodies and identifiers.
+- Return consistent errors the UI can act on, with standard HTTP status codes.
+- Never provide a generic API to read or write arbitrary disk paths.
+- Use dedicated domain endpoints for import and export, with validation and appropriate size limits.
 
-### Préférences de l’application
+### Application preferences
 
-`GET /api/settings` renvoie les préférences et `resolvedLanguage`
-(`en` ou `fr`). Si le fichier est absent, le serveur utilise les valeurs
-par défaut ci-dessous sans écrire sur le disque. `PUT /api/settings`
-attend uniquement `language` (`auto`, `en` ou `fr`) et `theme` (`system`,
-`light` ou `dark`). Il remplace les deux préférences et renvoie le même
-format que la lecture après enregistrement.
+`GET /api/settings` returns preferences and `resolvedLanguage` (`en` or `fr`). If the file is
+absent, the server uses the following defaults without writing to disk. `PUT /api/settings` accepts
+only `language` (`auto`, `en` or `fr`) and `theme` (`system`, `light` or `dark`). It replaces both
+preferences and returns the same format as a read after saving.
 
 ```json
 {
@@ -450,151 +378,125 @@ format que la lecture après enregistrement.
 }
 ```
 
-Seul le backend fixe la version de `settings.json`. La langue calculée
-en mode automatique suit `Accept-Language` et reste hors du fichier.
-Le stockage partagé `JsonStore` valide les documents avant écriture et
-à la lecture, sérialise les écritures, sauvegarde la version précédente
-dans un fichier `.bak` et remplace le document par renommage.
-Un document illisible ou incompatible reste intact. L’interface démarre
-avec les valeurs par défaut et propose de réessayer la lecture depuis
-les paramètres avant toute nouvelle écriture.
+Only the backend sets the version of `settings.json`. In automatic mode, the resolved language
+follows `Accept-Language` and stays out of the file. The shared `JsonStore` validates documents
+before writes and on reads, serializes writes, backs up the previous version to a `.bak` file and
+replaces the document by renaming. Unreadable or incompatible documents remain intact. The UI starts
+with defaults and offers to retry reading from settings before any further write.
 
-### Contrat de démonstration
+### Demo contract
 
-Le serveur de développement Angular sur `http://127.0.0.1:4200`
-transmet les requêtes `/api/**` à Express sur `http://127.0.0.1:3000`.
-Chaque serveur Angular compile une langue. Le premier sert `/en/` et
-transmet `/fr` et `/fr/` au second sur le port 4201.
+The Angular development server at `http://127.0.0.1:4200` forwards `/api/**` requests to Express at
+`http://127.0.0.1:3000`. Each Angular server compiles one language. The first serves `/en/` and
+forwards `/fr` and `/fr/` to the second on port 4201.
 
-Les deux instances de `ng serve` partagent le même répertoire de cache
-Vite alors que leurs dépendances de traduction diffèrent. Si le serveur
-français reconstruit ce cache, le serveur anglais peut perdre le module
-`@angular/localize/init`. L’option `serve.options.prebundle` est donc
-désactivée pour les deux langues. Angular inclut les dépendances dans
-les fichiers servis en développement. Le rechargement à chaud reste
-actif et la compilation Windows est inchangée.
+Both `ng serve` instances share the same Vite cache directory despite different translation
+dependencies. If the French server rebuilds this cache, the English server may lose the
+`@angular/localize/init` module. For this reason, `serve.options.prebundle` is disabled for both
+languages. Angular includes dependencies in the files served during development. Hot reload stays
+active and the Windows build is unchanged.
 
-Le navigateur utilise une URL relative de même origine. Le backend
-n’active pas CORS et refuse les origines étrangères. Ces ports fixes
-sont réservés au prototype.
+The browser uses a relative same-origin URL. The backend leaves CORS disabled and rejects foreign
+origins. These fixed ports are reserved for the prototype.
 
-`GET /api/hello` ne prend aucun paramètre ni corps. La réponse HTTP 200
-est validée par `helloResponseSchema` avant envoi et après réception.
+`GET /api/hello` accepts no parameters or body. `helloResponseSchema` validates the HTTP 200
+response before sending and after receipt.
 
 ```json
 { "message": "Hello World!" }
 ```
 
-Les erreurs prévues ont la forme `{ "error": "Not found" }`. Les codes
-sont 400 pour les paramètres ou le corps inattendus, 403 pour un hôte ou
-une origine refusés et 404 pour une ressource inconnue. Après cinq
-secondes sans réponse, une erreur HTTP ou une réponse invalide, Angular
-affiche une erreur traduite et propose de relancer la requête.
+Expected errors take the form `{ "error": "Not found" }`. Status 400 indicates unexpected parameters
+or body, 403 a rejected host or origin and 404 an unknown resource. After five seconds without a
+response, an HTTP error or an invalid response, Angular displays a translated error and offers to
+retry.
 
-#### Test de persistance ICAO
+#### ICAO persistence test
 
-- `PUT /api/hello/icao` reçoit `{ "icaoCode": "LFMN" }`. L’origine de
-  l’interface est requise. Le backend accepte uniquement un corps JSON
-  de 1 Kio maximum. Le schéma partagé accepte quatre lettres ASCII,
-  puis les convertit en majuscules. Le serveur répond 204 sans corps
-  après l’écriture.
-- `GET /api/hello/icao` relit le disque sans cache au démarrage et après
-  chaque écriture réussie. Il renvoie `{ "icaoCode": "LFMN" }` ou
-  `{ "icaoCode": null }` si le fichier est absent. Le service valide la
-  réponse et signale tout écart avec le code envoyé.
-- Le stockage de démonstration est isolé dans
-  `%APPDATA%/FleetManager/demo-icao.json`. Le document contient
-  `schemaVersion: 1` et `icaoCode`. Une version inconnue ou un fichier
-  invalide entraîne un refus de lecture et de remplacement (409).
-  Toute évolution du format nécessitera une migration explicite.
-- Le backend sérialise les écritures. Il crée un fichier temporaire
-  exclusif dans le même dossier, valide le fichier existant, le copie
-  dans `demo-icao.json.bak` puis le remplace par renommage. Si une
-  interruption laisse un fichier `demo-icao.json.tmp`, fermer toutes les
-  instances et déplacer ce fichier avant de réessayer.
-- Un corps trop volumineux entraîne une réponse 413, un type non pris
-  en charge une réponse 415 et une erreur d’accès au disque une réponse
-  500. L’API ne divulgue aucun chemin local.
+- `PUT /api/hello/icao` receives `{ "icaoCode": "LFMN" }`. The UI origin is required. The backend
+  accepts only JSON bodies up to 1 KiB. The shared schema accepts four ASCII letters and converts
+  them to uppercase. After writing, the server returns 204 with no body.
+- `GET /api/hello/icao` reads directly from disk without caching at startup and after each
+  successful write. It returns `{ "icaoCode": "LFMN" }` or `{ "icaoCode": null }` if the file is
+  absent. The service validates the response and reports any mismatch with the submitted code.
+- Demo storage is isolated in `%APPDATA%/FleetManager/demo-icao.json`. The document contains
+  `schemaVersion: 1` and `icaoCode`. An unknown version or invalid file blocks reads and replacement
+  (409). Any format change will require an explicit migration.
+- The backend serializes writes. It creates an exclusive temporary file in the same folder,
+  validates the existing file, copies it to `demo-icao.json.bak` and replaces it by renaming. If an
+  interruption leaves a `demo-icao.json.tmp` file behind, close all instances and move the file
+  before retrying.
+- An oversized body returns 413, an unsupported type returns 415 and a disk access error
+  returns 500. The API discloses no local paths.
 
-### Catalogue
+### Catalog
 
-Chaque [entité](DATA_MODEL.md) possède son routeur Express dans
-`api/routes/`. Le routeur commun `collection.ts` applique le même
-[contrat HTTP](CATALOG_API.md) aux cinq ressources. Les chemins et les
-schémas Zod sont définis dans `packages/contracts/src/catalog.ts`.
+Each [entity](DATA_MODEL.md) has its own Express router in `api/routes/`. The common `collection.ts`
+router applies the same [HTTP contract](CATALOG_API.md) to all five resources. Paths and Zod schemas
+are defined in `packages/contracts/src/catalog.ts`.
 
-`CatalogStore` sérialise les écritures et prend un verrou exclusif
-`data/catalog.lock` entre instances. Il charge les cinq collections et
-appelle `validateCatalog` avant et après mutation. Seul le fichier de
-la collection visée est remplacé par `JsonStore`, avec sauvegarde
-adjacente `.bak`. Une lecture simple ne charge que la collection demandée.
+`CatalogStore` serializes writes and acquires an exclusive cross-instance lock at
+`data/catalog.lock`. It loads all five collections and calls `validateCatalog` before and after the
+change. `JsonStore` replaces only the target collection file and keeps an adjacent `.bak` backup. A
+simple read loads only the requested collection.
 
-## 6. Packaging Windows
+## 6. Windows packaging
 
-La démo cible exclusivement Windows x64. La commande `pnpm desktop`
-compile les deux versions d’Angular et le backend, puis prépare les
-ressources et produit un installateur NSIS pour l’utilisateur courant.
-Le script `scripts/prepare-windows.mts` regroupe le serveur Express et
-ses dépendances avec esbuild et vérifie les empreintes SHA-256 du
-runtime Node Windows et de sa licence avant de les inclure.
+The demo targets Windows x64 exclusively. `pnpm desktop` builds both Angular versions and the
+backend, prepares resources and produces a per-user NSIS installer. The
+`scripts/prepare-windows.mts` script bundles the Express server and dependencies with esbuild and
+verifies the SHA-256 hashes of the Windows Node runtime and its license before including them.
 
-Au démarrage, Tauri lance `runtime/node.exe` avec `runtime/server.cjs`
-sans console. Express écoute sur `127.0.0.1` et demande au système
-un port libre. Il envoie le port sur sa sortie standard lorsque le
-serveur est prêt. Tauri ouvre alors WebView2 sur cette origine locale.
+At startup, Tauri launches `runtime/node.exe` with `runtime/server.cjs` without a console. Express
+binds to `127.0.0.1` and asks the operating system for a free port. It writes the port to standard
+output when ready. Tauri then opens WebView2 at that local origin.
 
-Express sert uniquement les fichiers statiques de `runtime/web/` et
-l’API sur le même port. La racine dirige la fenêtre vers le build
-`fr` ou `en` selon la préférence enregistrée ou la langue acceptée par
-WebView2, avec l’anglais par défaut. Express sert le document Angular
-de la langue concernée lors du rechargement d’un chemin de navigation. La
-fermeture du canal d’entrée du processus compagnon déclenche son arrêt.
+Express serves only static files from `runtime/web/` and the API on the same port. The root directs
+the window to the `fr` or `en` build based on the saved preference or the language accepted by
+WebView2, defaulting to English. When a navigation path reloads, Express serves the Angular document
+for that language. Closing the companion process's input stream triggers shutdown.
 
-La persistance couvre les préférences, le test ICAO et le catalogue. La signature et les mises à jour
-automatiques restent hors du périmètre
-de cette démo.
+Persistence covers preferences, the ICAO test and the catalog. Signing and automatic updates remain
+outside the scope of this demo.
 
-## 7. Intégrations
+## 7. Integrations
 
 ### SimBrief
 
-Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol, le type et l’avion
-choisis dans le formulaire unique de Dispatch. Sans immatriculation, il propose les mêmes
-avions compatibles que le panneau principal. L’événement `aircraftSelected` met à jour
-le contrôle `airframeId` du parent. La mini-carte remplace alors la liste et le lien
-SimBrief reflète la sélection. Si le chargement des avions ou des types échoue, l’utilisateur
-peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
-filtre la flotte sans dépendre de SimBrief.
+The Angular component `simbrief/components/dispatch-panel` receives the flight, type and aircraft
+selected in the single Dispatch form. Without a registration, it offers the same compatible aircraft
+as the main panel. The `aircraftSelected` event updates the parent's `airframeId` control. The
+compact card then replaces the list and the SimBrief link reflects the selection. If loading
+airframes or types fails, the user can still plan a flight without an aircraft. The
+`routes/compatible-aircraft` helper filters the fleet independently of SimBrief.
 
-`simbrief/dispatch-url.ts` construit un lien vers
-`https://dispatch.simbrief.com/options/custom` avec `URLSearchParams`.
-Les paramètres `airline`, `fltnum`, `orig` et `dest` suivent le
-[guide de redirection](https://forum.navigraph.com/t/dispatch-redirect-guide/5299).
-Le préfixe ICAO de la compagnie est retiré du numéro s’il est déjà présent.
-Le paramètre `route` est réservé à un itinéraire détaillé, absent du catalogue.
-Avec un type seul, `type` contient son code ICAO et `reg` est omis.
-Avec un avion, `reg` contient son immatriculation et `type` son
+`simbrief/dispatch-url.ts` builds a link to `https://dispatch.simbrief.com/options/custom` with
+`URLSearchParams`. The `airline`, `fltnum`, `orig` and `dest` parameters follow the
+[redirect guide](https://forum.navigraph.com/t/dispatch-redirect-guide/5299). The airline ICAO
+prefix is removed from the flight number if already present. The `route` parameter is reserved for
+detailed routing, which the catalog does not store. With only a type selected, `type` holds its ICAO
+code and `reg` is omitted. With an aircraft selected, `reg` holds its registration and `type` holds
+its
 [Internal ID](https://forum.navigraph.com/t/directly-call-dispatch-url-and-set-specific-aircraft/7315)
-ou, à défaut, le type ICAO. Aucun appel de génération ni authentification dans l’application.
+or, if absent, its ICAO type. The application neither requests flight generation nor handles
+authentication.
 
-La navigation de la fenêtre Tauri reste limitée à l’origine locale.
-Pour une demande de nouvelle fenêtre, `apps/desktop/src/dispatch.rs` accepte
-uniquement le préfixe HTTPS exact de cette page de planification avec sa requête.
-`ShellExecuteW` ouvre ce lien dans le navigateur par défaut, sans interpréteur
-de commandes. La création d’une seconde fenêtre WebView2 reste refusée.
-Les liaisons Windows utilisent `windows-sys`, déjà présent dans le verrou Cargo.
+Navigation in the Tauri window stays restricted to the local origin. For new window requests,
+`apps/desktop/src/dispatch.rs` accepts only the exact HTTPS prefix of this planning page with its
+query string. `ShellExecuteW` opens the link in the default browser without a command interpreter.
+Creation of a second WebView2 window remains blocked. The Windows bindings use `windows-sys`,
+already in the Cargo lockfile.
 
 ### efbX
 
-Aucune intégration efbX n'est prévue en V1. Garder le cœur métier
-indépendant de l'interface et des plateformes, sans ajouter de couche
-d'abstraction ou de dépendance efbX prématurée.
+No efbX integration is planned for V1. Keep the core domain independent of the UI and platforms.
+Avoid adding an abstraction layer or efbX dependency prematurely.
 
-## 8. Hors périmètre
+## 8. Out of scope
 
--   Base de données.
--   Comptes utilisateurs, multi-utilisateur ou synchronisation cloud.
--   Intégration efbX en V1.
--   Connexion directe à MSFS ou suivi temps réel des vols.
--   Architecture microservices.
--   Import/export Excel ou CSV.
+- Databases.
+- User accounts, multiple users or cloud synchronization.
+- efbX integration in V1.
+- Direct connection to MSFS or real-time flight tracking.
+- Microservices.
+- Excel or CSV import and export.

@@ -1,72 +1,64 @@
-# Catalogue de Fleet Manager
+# Fleet Manager catalog
 
-Les [contrats partagés](packages/contracts/src/catalog.ts) définissent les
-schémas Zod et les types TypeScript. Le [domaine](apps/backend/src/domain/catalog.ts)
-vérifie les relations entre collections. Voir aussi [l’API du catalogue](CATALOG_API.md).
+The [shared contracts](packages/contracts/src/catalog.ts) define the Zod schemas and TypeScript
+types. The [domain layer](apps/backend/src/domain/catalog.ts) checks relationships across
+collections. See also the [catalog API](CATALOG_API.md).
 
-## Échanges entre installations
+## Exchanging data between installations
 
-Le [format JSON d’échange v3](CATALOG_API.md#import-et-export) identifie les
-compagnies et les types par code ICAO, les réseaux par compagnie et nom,
-les avions par immatriculation et les vols par réseau, trajet orienté et
-numéro. La version d’échange évolue indépendamment du stockage local.
+The [v3 JSON exchange format](CATALOG_API.md#import-and-export) identifies airlines and aircraft
+types by ICAO code, networks by airline and name, airframes by registration and flights by network,
+ordered airport pair and number. The exchange format and local storage have independent versions.
 
-## Entités
+## Entities
 
-Dans le stockage local et les opérations CRUD, chaque objet possède un `id` stable, unique dans sa collection. Les autres
-champs sont des chaînes, sauf les listes signalées par `[]`. Le suffixe
-`?` indique un champ facultatif à omettre lorsqu’il est inconnu.
+In local storage and CRUD operations, each object has a stable `id` unique within its collection.
+Other fields are strings except for lists marked with `[]`. A trailing `?` marks an optional field.
+Omit it when the value is unknown.
 
-| Entité | Champs en plus de `id` | Règles |
-| --- | --- | --- |
-| `Airline` | `icaoCode`, `name`, `baseIcaos[]` | Code de 3 lettres majuscules. Zéro à plusieurs bases |
-| `AircraftType` | `icaoCode`, `name` | Code de 2 à 4 lettres majuscules ou chiffres, partagé entre compagnies |
-| `Network` | `airlineId`, `name`, `aircraftTypeIds[]` | Nom libre, unique dans la compagnie sans distinction de casse |
-| `Airframe` | `airlineId`, `aircraftTypeId`, `registration`, `simBriefAirframeId?` | Immatriculation unique dans tout le catalogue sans distinction de casse |
-| `Route` | `networkId`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIds[]?`, `routePairId?` | Un secteur orienté. Le numéro conserve ses zéros initiaux |
+| Entity         | Fields besides `id`                                                                               | Rules                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `Airline`      | `icaoCode`, `name`, `baseIcaos[]`                                                                 | Three uppercase letters. Zero or more bases                     |
+| `AircraftType` | `icaoCode`, `name`                                                                                | Two to four uppercase letters or digits. Shared across airlines |
+| `Network`      | `airlineId`, `name`, `aircraftTypeIds[]`                                                          | Free-form name, unique within the airline regardless of case    |
+| `Airframe`     | `airlineId`, `aircraftTypeId`, `registration`, `simBriefAirframeId?`                              | Registration unique across the catalog regardless of case       |
+| `Route`        | `networkId`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIds[]?`, `routePairId?` | One directional sector. Flight numbers retain leading zeros     |
 
-Les codes ICAO de compagnie et de type sont uniques par collection. Les textes sont non vides,
-sans espaces en début ou fin. Les listes de références ne contiennent
-aucun doublon. Chaque référence doit pointer vers un objet existant.
-Les champs inconnus sont refusés. L’identifiant facultatif `simBriefAirframeId` correspond à l’Internal ID complet du profil enregistré. Le backend ne contacte pas SimBrief.
+Airline and aircraft type ICAO codes are unique within their respective collections. Text must be
+nonempty with no leading or trailing spaces. Reference lists must contain no duplicates. Every
+reference must point to an existing object. Unknown fields are rejected. The optional
+`simBriefAirframeId` holds the full Internal ID of the saved profile. The backend never contacts
+SimBrief.
 
-## Réseaux, bases et flotte
+## Networks, bases and fleet
 
-Les bases et les extrémités d’un secteur sont des codes ICAO de quatre
-lettres majuscules. Il n’existe aucune fiche aéroport à créer. Un même
-code ne peut figurer deux fois dans les bases d’une compagnie.
+Bases and sector endpoints use four-letter uppercase ICAO codes. There are no airport records to
+create. Each code may appear only once in an airline's base list.
 
-Une compagnie peut être créée avec `baseIcaos: []`. Plusieurs compagnies
-peuvent partager une base. Un aéroport est desservi dès qu’une route le
-référence en départ ou en arrivée, même si aucune compagnie ne l’a choisi
-comme base. Ce statut est calculable et ne figure pas dans le JSON.
+You can create an airline with `baseIcaos: []`. Several airlines can share a base. An airport is
+served as soon as a route uses it for departure or arrival, even if no airline has chosen it as a
+base. This status is derived and omitted from JSON.
 
-Une compagnie crée ses propres réseaux, par exemple « Cargo » ou « VIP ».
-Chaque route appartient à un seul réseau qui détermine sa compagnie.
-Un type peut figurer dans plusieurs réseaux. Un réseau vide peut être
-préparé avant de disposer de la flotte.
+Each airline defines its own networks, such as Cargo or VIP. Every route belongs to one network,
+which determines its airline. A type may belong to several networks. You can prepare an empty
+network before adding the fleet.
 
-Un avion est compatible avec une route si sa compagnie est celle du réseau
-et si son type est autorisé. Si `Route.aircraftTypeIds` est absent, tous
-les types du réseau sont admis. Sinon la liste doit être un sous-ensemble
-non vide des types du réseau. Par exemple, un réseau autorisant A319 et
-A320 peut avoir une route réservée aux A319. Retirer A319 du réseau
-exige alors de modifier cette route au préalable.
+An aircraft is compatible with a route if it belongs to the network's airline and its type is
+allowed. Omitting `Route.aircraftTypeIds` allows all network types. Otherwise, the list must be a
+nonempty subset of those types. For example, a network allowing the A319 and A320 can have an
+A319-only route. You must update that route before removing the A319 from the network.
 
-## Aller et retour
+## Outbound and return flights
 
-Deux secteurs peuvent partager le même `routePairId`. Ils doivent alors
-appartenir au même réseau et inverser départ et arrivée. Un identifiant
-peut rester sur un seul secteur pendant la création du retour ou après
-sa suppression. Supprimer un secteur conserve l’autre.
+Two sectors may share a `routePairId` if they belong to the same network and reverse their departure
+and arrival airports. One sector may retain the identifier while the return is being created or
+after it is deleted. Deleting one sector preserves the other.
 
-En création, l’option de retour propose un identifiant `AFR-LFMN-LFPG`.
-Si un seul des deux aéroports est une base, elle figure en premier.
-Sinon l’ordre suit le départ et l’arrivée. Un suffixe `-2`, `-3`, etc.
-évite de réutiliser une paire. Le numéro proposé incrémente le suffixe
-numérique du vol aller en conservant le préfixe et les zéros initiaux.
-Sans suffixe numérique, le numéro du retour est à saisir. Les deux valeurs
-sont modifiables avant l’enregistrement commun.
+During creation, the return option suggests an identifier such as `AFR-LFMN-LFPG`. If only one
+airport is a base, it comes first. Otherwise, the order follows departure and arrival. A suffix such
+as `-2` or `-3` avoids reusing an existing pair. The suggested return number increments the outbound
+flight's numeric suffix, preserving the prefix and leading zeros. Enter the return number manually
+if there is no numeric suffix. You can edit both values before saving the sectors together.
 
-Le modèle n’impose aucune plage ou succession des numéros de vol, ni
-obligation de partir d’une base ou d’y arriver.
+The model imposes no flight number range or sequence and does not require either airport to be a
+base.
