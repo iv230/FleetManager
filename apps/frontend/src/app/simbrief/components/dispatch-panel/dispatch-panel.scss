@@ -9,7 +9,7 @@
   text-align: left;
 }
 
-div {
+:host > div {
   overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
@@ -19,5 +19,39 @@ div {
   :host {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+.aircraft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: var(--mat-sys-corner-medium);
+  border: 1px solid #33495f;
+  background:
+    radial-gradient(ellipse at 0% 100%, #154861, transparent 70%),
+    radial-gradient(#8fc9fa20 1px, transparent 1px) center / 18px 18px,
+    #0b182a;
+  color: #d3e2ef;
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex-shrink: 0;
+    transform: rotate(45deg);
+    color: #76e3ef;
+  }
+
+  div {
+    padding-left: 14px;
+    border-left: 1px solid #9dcff73d;
+  }
+
+  strong {
+    display: block;
+    font: var(--mat-sys-title-large);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #76e3ef;
   }
 }

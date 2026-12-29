@@ -26,7 +26,7 @@ describe('Route selection', () => {
     http.verify();
   });
 
-  async function load(fleetError = false) {
+  async function load(fleetError = false, bases = ['LFMN', 'FMEE']) {
     http.expectOne('/api/aircraft-types').flush([
       { id: '320', icaoCode: 'A320', name: 'Airbus A320' },
       { id: '359', icaoCode: 'A359', name: 'Airbus A350-900' },
@@ -52,7 +52,7 @@ describe('Route selection', () => {
     }
 
     http.expectOne('/api/airlines').flush([
-      { id: 'afr', icaoCode: 'AFR', name: 'Air France', baseIcaos: ['LFMN', 'FMEE'] },
+      { id: 'afr', icaoCode: 'AFR', name: 'Air France', baseIcaos: bases },
       { id: 'bcs', icaoCode: 'BCS', name: 'Cargo', baseIcaos: [] },
     ]);
     http.expectOne('/api/networks').flush([
@@ -412,12 +412,45 @@ describe('Route selection', () => {
     expect(root.querySelector('app-dispatch-panel')?.textContent).toContain('F-LONG');
   });
 
+  it('draws an aircraft of the requested type and shows the same registration as SimBrief', async () => {
+    await load();
+    await choose('typeId', 'A320');
+    await choose('base', 'LFMN');
+    await click('.actions button:last-child');
+    expect(dispatch().searchParams.get('reg')).toBe('F-TEST');
+    const card = root.querySelector('app-dispatch-panel .aircraft');
+    expect(card?.querySelector('strong')?.textContent).toBe('F-TEST');
+    expect(card?.textContent).toContain('A320 · Airbus A320');
+  });
+
+  it('uses the selected base when both ends of a pair are bases', async () => {
+    await load(false, ['FMEE', 'YSSY']);
+    await choose('base', 'YSSY');
+    await click('.actions button:last-child');
+    expect(dispatch().searchParams.get('orig')).toBe('YSSY');
+    expect(dispatch().searchParams.get('dest')).toBe('FMEE');
+  });
+
+  it('excludes a paired inbound flight from random draws but allows manual selection', async () => {
+    await load();
+    await choose('base', 'FMEE');
+    const input = root.querySelector<HTMLInputElement>('input[formControlName=route]');
+    if (!input) throw new Error('Missing airport search');
+    input.value = '009X';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(root.querySelector<HTMLButtonElement>('.actions button:last-child')?.disabled).toBe(
+      true,
+    );
+    await choose('route', '009X');
+    expect(dispatch().searchParams.get('dest')).toBe('FMEE');
+  });
+
   it('selects a type first and sends it without an invented registration', async () => {
     await load();
     await choose('typeId', 'A359');
     await reopen();
-    await choose('base', 'LFMN');
-    await click('.actions button:last-child');
+    await choose('route', '012');
     expect(dispatch().searchParams.get('type')).toBe('A359');
     expect(dispatch().searchParams.has('reg')).toBe(false);
     expect(dispatch().searchParams.get('fltnum')).toBe('012');
@@ -482,7 +515,7 @@ describe('Route selection', () => {
   it('fills all missing fields from a real sector', async () => {
     await load();
     await click('.actions button:last-child');
-    expect(root.querySelector('article')?.textContent).toMatch(/012|013|014|009X|BCS42/);
+    expect(root.querySelector('article')?.textContent).toMatch(/012|013|014|BCS42/);
   });
 
   it('offers a retry on failure and links to Edit for an empty catalog', async () => {

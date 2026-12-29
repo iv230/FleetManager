@@ -2,11 +2,18 @@
   @if (!fleetAvailable()) {
     <span i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</span>
   } @else if (type(); as model) {
-    @if (aircraft(); as item) {
-      <strong>{{ item.airframe.registration }}</strong>
-      ·
-    }
-    {{ model.icaoCode }} · {{ model.name }}
+    <div class="aircraft">
+      <mat-icon>flight</mat-icon>
+      <div>
+        @if (aircraft(); as item) {
+          <strong>{{ item.airframe.registration }}</strong>
+          <span>{{ model.icaoCode }} · {{ model.name }}</span>
+        } @else {
+          <strong>{{ model.icaoCode }}</strong>
+          <span>{{ model.name }}</span>
+        }
+      </div>
+    </div>
   } @else if (!hasAircraft()) {
     <span i18n="@@dispatch.empty">No compatible aircraft in this fleet.</span>
   } @else {

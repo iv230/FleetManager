@@ -148,19 +148,41 @@ export class Dispatch {
     return typeof route === 'string' && route ? searchRoutes(items, route) : items;
   });
 
+  private readonly pairs = computed(() => {
+    const first = new Map<string, RouteOption>();
+    const opposite = new Map<string, RouteOption>();
+
+    for (const item of this.options()) {
+      const { route } = item;
+      if (!route.routePairId) continue;
+
+      const other = first.get(route.routePairId);
+      if (!other) {
+        first.set(route.routePairId, item);
+      } else if (
+        other.route.networkId === route.networkId &&
+        other.route.departureIcao === route.arrivalIcao &&
+        other.route.arrivalIcao === route.departureIcao
+      ) {
+        opposite.set(route.id, other);
+        opposite.set(other.route.id, item);
+      }
+    }
+
+    return opposite;
+  });
+
   protected readonly reverseRoute = computed(() => {
-    const route = this.selected()?.route;
+    const item = this.selected();
+    return item && this.pairs().get(item.route.id);
+  });
 
-    if (!route?.routePairId) return undefined;
-
-    return this.options().find(
-      ({ route: other }) =>
-        other.id !== route.id &&
-        other.routePairId === route.routePairId &&
-        other.networkId === route.networkId &&
-        other.departureIcao === route.arrivalIcao &&
-        other.arrivalIcao === route.departureIcao,
-    );
+  protected readonly randomOptions = computed(() => {
+    const { base } = this.filters();
+    return this.matches().filter(({ route, bases }) => {
+      const origin = base || bases[0];
+      return !origin || route.departureIcao === origin || !this.pairs().has(route.id);
+    });
   });
 
   constructor() {
@@ -266,12 +288,20 @@ export class Dispatch {
   }
 
   protected randomize(): void {
-    const choices = this.matches();
+    const choices = this.randomOptions();
     const item = choices[Math.floor(Math.random() * choices.length)];
 
     if (!item || this.selected()) return;
 
+    const { typeId, airframeId } = this.filters();
+    const candidates =
+      typeId && !airframeId ? this.choices().filter((aircraft) => compatible(item, aircraft)) : [];
+    const picked = candidates.length
+      ? candidates[Math.floor(Math.random() * candidates.length)]
+      : undefined;
+
     this.form.patchValue({
+      airframeId: picked?.airframe.id ?? airframeId,
       airline: item.airline.id,
       network: item.network.id,
       base: this.form.controls.base.value || item.bases[0] || '',

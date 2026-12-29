@@ -83,8 +83,12 @@ liés au code ICAO de la compagnie. L’affichage fonctionne hors ligne.
 Un code absent du référentiel reste utilisable, sans image de remplacement.
 
 **Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
-Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
-celle d’arrivée si elle existe. La sélection replie le panneau et affiche la fiche du vol.
+Pour une paire, seul le départ de la base sélectionnée est éligible. Sans base
+sélectionnée, le tirage part de la base de la compagnie si une seule extrémité est une base.
+Les vols sans paire restent disponibles dans leur sens enregistré. Pour choisir
+un retour, sélectionnez-le manuellement ou inversez le vol.
+Si vous avez choisi un type sans immatriculation, le tirage choisit aussi un avion
+compatible de ce type quand la flotte le permet. La sélection replie le panneau et affiche la fiche du vol.
 Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
 affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
 Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau

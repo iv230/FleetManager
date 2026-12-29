@@ -137,7 +137,7 @@
         <button
           matButton="filled"
           type="button"
-          [disabled]="!!selected() || !matches().length"
+          [disabled]="!!selected() || !randomOptions().length"
           (click)="randomize()"
         >
           <mat-icon>shuffle</mat-icon>
