@@ -479,6 +479,56 @@ describe('Route selection', () => {
     expect(dispatch().searchParams.get('airline')).toBe('BCS');
   });
 
+  async function openDispatchPicker() {
+    const selector = 'app-dispatch-panel mat-select';
+    await click(selector);
+    const id = root.querySelector(selector)?.getAttribute('aria-controls');
+    const panel = id && document.getElementById(id);
+    if (!panel) throw new Error('Missing aircraft options');
+
+    return panel.querySelectorAll<HTMLElement>('mat-option');
+  }
+
+  it('reflects a lower selection in the form, card, saved state and SimBrief', async () => {
+    await load();
+    await choose('route', '013');
+    const picker = 'app-dispatch-panel mat-select';
+    expect(root.querySelector('app-dispatch-panel mat-label')?.textContent).toBe(
+      'Choose in SimBrief',
+    );
+    const options = await openDispatchPicker();
+    expect(options).toHaveLength(2);
+    expect(options.item(1).textContent).toContain('F-LONG');
+    options.item(1).click();
+    await fixture.whenStable();
+
+    expect(root.querySelector(picker)).toBeNull();
+    expect(root.querySelector('app-dispatch-panel strong')?.textContent).toBe('F-LONG');
+    expect(root.querySelector('[formControlName=airframeId]')?.textContent).toContain('F-LONG');
+    expect(root.querySelector('[formControlName=typeId]')?.textContent).toContain('A359');
+    expect(dispatch().searchParams.get('reg')).toBe('F-LONG');
+    expect(dispatch().searchParams.get('type')).toBe('123_456');
+    await reopen();
+    expect(root.querySelector(picker)).toBeNull();
+    expect(dispatch().searchParams.get('reg')).toBe('F-LONG');
+    await click('mat-expansion-panel-header');
+    await choose('airframeId', 'All registrations');
+    expect(root.querySelector(picker)).not.toBeNull();
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+  });
+
+  it('limits the lower picker to the type selected above', async () => {
+    await load();
+    await choose('typeId', 'A320');
+    await choose('route', '013');
+    const options = await openDispatchPicker();
+    expect(options).toHaveLength(1);
+    expect(options.item(0).textContent).toContain('F-TEST');
+    options.item(0).click();
+    await fixture.whenStable();
+    expect(dispatch().searchParams.get('reg')).toBe('F-TEST');
+  });
+
   it('offers compatible aircraft only and drops an incompatible one on return', async () => {
     await load();
     await choose('airline', 'AFR');

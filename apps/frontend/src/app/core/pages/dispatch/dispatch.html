@@ -158,7 +158,8 @@
       [fleetAvailable]="!!fleet()"
       [aircraft]="chosen()"
       [type]="selectedType()"
-      [hasAircraft]="!!choices().length"
+      [choices]="choices()"
+      (aircraftSelected)="form.controls.airframeId.setValue($event)"
     />
   }
 }

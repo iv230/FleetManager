@@ -123,7 +123,7 @@
     "view.arrival": "Arrival",
     "view.selectedBase": "Base",
     "view.swap": "Swap departure and arrival",
-    "dispatch.empty": "No compatible aircraft in this fleet.",
-    "dispatch.none": "Choose in SimBrief"
+    "dispatch.none": "Choose in SimBrief",
+    "dispatch.empty": "No compatible aircraft in this fleet."
   }
 }

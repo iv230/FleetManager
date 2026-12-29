@@ -1,6 +1,6 @@
 {
   "productName": "Fleet Manager",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "identifier": "fr.iv230.fleetmanager",
   "app": { "windows": [] },
   "bundle": {

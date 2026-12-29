@@ -559,8 +559,10 @@ de cette démo.
 ### SimBrief
 
 Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol, le type et l’avion
-choisis dans le formulaire unique de Dispatch. Il affiche le récapitulatif en lecture seule
-et le lien SimBrief. Si le chargement des avions ou des types échoue, l’utilisateur
+choisis dans le formulaire unique de Dispatch. Sans immatriculation, il propose les mêmes
+avions compatibles que le panneau principal. L’événement `aircraftSelected` met à jour
+le contrôle `airframeId` du parent. La mini-carte remplace alors la liste et le lien
+SimBrief reflète la sélection. Si le chargement des avions ou des types échoue, l’utilisateur
 peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
 filtre la flotte sans dépendre de SimBrief.
 

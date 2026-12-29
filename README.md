@@ -103,8 +103,11 @@ redevient libre. **Réinitialiser** efface aussi la sélection mémorisée.
 
 **Préparer le vol dans SimBrief**
 
-Sous la fiche, vérifiez le récapitulatif puis cliquez sur **SimBrief**.
-Pour changer d’avion, rouvrez **Choisir une route**.
+Si aucune immatriculation n’est sélectionnée, la liste **Choisir dans SimBrief**
+sous la fiche permet de choisir un avion compatible, quand il en existe.
+Le choix met à jour le panneau du haut et la mini-carte remplace la liste.
+Vous pouvez aussi ouvrir **SimBrief** sans choisir d’avion.
+Pour changer ou effacer une immatriculation, rouvrez **Choisir une route**.
 La liste propose les immatriculations de la compagnie dont le type est autorisé
 sur le secteur ou, en l’absence de restriction, sur le réseau. En inversant
 le vol, un avion incompatible est désélectionné.

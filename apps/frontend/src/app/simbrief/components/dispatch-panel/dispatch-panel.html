@@ -1,6 +1,17 @@
 <div>
   @if (!fleetAvailable()) {
     <span i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</span>
+  } @else if (!aircraft() && choices().length) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@dispatch.none">Choose in SimBrief</mat-label>
+      <mat-select panelClass="app-floating-panel" (selectionChange)="aircraftSelected.emit($event.value)">
+        @for (item of choices(); track item.airframe.id) {
+          <mat-option [value]="item.airframe.id">
+            {{ item.airframe.registration }} · {{ item.type.icaoCode }} · {{ item.type.name }}
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
   } @else if (type(); as model) {
     <div class="aircraft">
       <mat-icon>flight</mat-icon>
@@ -14,10 +25,8 @@
         }
       </div>
     </div>
-  } @else if (!hasAircraft()) {
-    <span i18n="@@dispatch.empty">No compatible aircraft in this fleet.</span>
   } @else {
-    <span i18n="@@dispatch.none">Choose in SimBrief</span>
+    <span i18n="@@dispatch.empty">No compatible aircraft in this fleet.</span>
   }
 </div>
 <a matButton="filled" [href]="url()" target="_blank" rel="noopener noreferrer">
