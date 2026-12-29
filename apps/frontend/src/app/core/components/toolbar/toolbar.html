@@ -17,6 +17,17 @@
   </nav>
 
   <button
+    matIconButton
+    type="button"
+    aria-label="About Fleet Manager"
+    i18n-aria-label="@@about.title"
+    aria-haspopup="dialog"
+    (click)="openAbout()"
+  >
+    <mat-icon>info</mat-icon>
+  </button>
+
+  <button
     cdkOverlayOrigin
     #settingsButton="cdkOverlayOrigin"
     matIconButton

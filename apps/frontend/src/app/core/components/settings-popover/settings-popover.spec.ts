@@ -20,7 +20,7 @@ describe('SettingsPopover', () => {
     });
     fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    gear = fixture.nativeElement.querySelector('button[aria-haspopup="dialog"]');
+    gear = fixture.nativeElement.querySelector('button[aria-label="Settings"]');
     service = TestBed.inject(SettingsService);
     http = TestBed.inject(HttpTestingController);
   });

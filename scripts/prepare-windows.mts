@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
+import { writeNotices } from './third-party-notices.mts';
 
 const runtime = 'apps/desktop/runtime';
 const frontend = 'apps/frontend/dist/frontend';
@@ -21,7 +22,8 @@ await mkdir(runtime, { recursive: true });
 await cp(`${frontend}/browser`, `${runtime}/web`, { recursive: true });
 await copyFile(`${frontend}/3rdpartylicenses.txt`, `${runtime}/frontend-licenses.txt`);
 
-await build({
+const bundle = await build({
+  metafile: true,
   entryPoints: ['apps/backend/dist/desktop.js'],
   outfile: `${runtime}/server.cjs`,
   bundle: true,
@@ -40,3 +42,9 @@ await download(
   'NODE-LICENSE.txt',
   '0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b',
 );
+
+const notices = `${runtime}/web/notices`;
+await mkdir(notices, { recursive: true });
+await copyFile(`${runtime}/frontend-licenses.txt`, `${notices}/frontend.txt`);
+await copyFile(`${runtime}/NODE-LICENSE.txt`, `${notices}/node.txt`);
+await writeNotices(notices, Object.keys(bundle.metafile.inputs), `${runtime}/server.cjs.LEGAL.txt`);

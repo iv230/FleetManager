@@ -120,6 +120,12 @@ and generate the flight in SimBrief.
 Fleet Manager settings require no pilot ID or password. Values sent when you click the button appear
 in the browser URL.
 
+Select the **About Fleet Manager** information button next to the gear to find the version, author
+and platform. Expand the sections for data sources, airline artwork, flags, third-party software and
+project licensing. In the installed application, the notices are available offline. The **GitHub**
+and **Report an issue** links open in your default browser. Press Escape or select **Close** to
+return to the application.
+
 The gear opens **Settings** in a fixed panel below the button in the upper right. Each selection
 saves automatically. Press Escape or click outside to close the panel and keep your choices. If a
 dropdown is open, Escape closes it first. If saving fails, the last saved settings are restored and

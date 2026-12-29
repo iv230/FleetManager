@@ -1,0 +1,115 @@
+<div class="app-floating-panel">
+  <header>
+    <img src="icon.svg" width="48" height="48" alt="" />
+    <h2 mat-dialog-title>Fleet Manager</h2>
+    <span class="badge" i18n="@@about.preview">Pre-release</span>
+    <p i18n="@@about.subtitle">Fleet and route management for Microsoft Flight Simulator</p>
+  </header>
+  <mat-dialog-content>
+    <dl>
+      <div>
+        <dt i18n="@@about.author">Author</dt>
+        <dd>iv230</dd>
+      </div>
+      <div>
+        <dt i18n="@@about.version">Version</dt>
+        <dd>v{{ version }}</dd>
+      </div>
+      <div>
+        <dt i18n="@@about.platform">Platform</dt>
+        <dd>Windows x64</dd>
+      </div>
+    </dl>
+    <mat-accordion>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>public</mat-icon>
+            <span i18n="@@about.data">Data sources</span>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <p i18n="@@about.airports">
+          Airport names, locations and codes come from OurAirports (public domain).
+        </p>
+        <p i18n="@@about.reference">
+          Airline and aircraft reference data comes from Wikidata (CC0), the FAA and Aviation Shop.
+        </p>
+      </mat-expansion-panel>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>flag</mat-icon>
+            <span i18n="@@about.artwork">Airline logos and flags</span>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <p i18n="@@about.marks">
+          Airline logos from Soaring Symbols and FlightAware belong to their respective owners. Flags are
+          provided by country-flag-icons.
+        </p>
+        <ng-container *ngTemplateOutlet="notices; context: { $implicit: artwork }" />
+      </mat-expansion-panel>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>code</mat-icon>
+            <span i18n="@@about.software">Third-party software</span>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <p>Angular · Angular Material · RxJS · Node.js · Express · Zod · Tauri · Microsoft Edge WebView2</p>
+        <ng-container *ngTemplateOutlet="notices; context: { $implicit: software }" />
+      </mat-expansion-panel>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <mat-icon>description</mat-icon>
+            <span i18n="@@about.license">Project license</span>
+          </mat-panel-title>
+        </mat-expansion-panel-header>
+        <p i18n="@@about.pending">
+          A license for Fleet Manager has not yet been selected. Third-party notices apply to their respective
+          components.
+        </p>
+      </mat-expansion-panel>
+    </mat-accordion>
+    <p class="disclaimer" i18n="@@about.disclaimer">
+      Fleet Manager is an independent project. It is not affiliated with Microsoft, Asobo Studio, Navigraph or
+      any airline featured in the application.
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <a matButton href="https://github.com/iv230/FleetManager" target="_blank" rel="noopener noreferrer">
+      <mat-icon>code</mat-icon>
+      GitHub
+    </a>
+    <a
+      matButton
+      href="https://github.com/iv230/FleetManager/issues/new"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <mat-icon>bug_report</mat-icon>
+      <span i18n="@@about.report">Report an issue</span>
+    </a>
+    <button matButton="filled" mat-dialog-close type="button">
+      <mat-icon>close</mat-icon>
+      <span i18n="@@about.close">Close</span>
+    </button>
+  </mat-dialog-actions>
+</div>
+
+<ng-template #notices let-names>
+  @for (name of names; track name) {
+    <button matButton type="button" [attr.aria-expanded]="selected() === name" (click)="show(name)">
+      {{ name }}
+    </button>
+    @if (selected() === name) {
+      @if (text() === null) {
+        <p role="alert" i18n="@@about.error">Could not load this notice.</p>
+      } @else if (text()) {
+        <pre tabindex="0" [attr.aria-label]="name">{{ text() }}</pre>
+      } @else {
+        <p role="status" i18n="@@about.loading">Loading notice…</p>
+      }
+    }
+  }
+</ng-template>

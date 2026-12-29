@@ -399,6 +399,15 @@ backend, prepares resources and produces a per-user NSIS installer. The
 `scripts/prepare-windows.mts` script bundles the Express server and dependencies with esbuild and
 verifies the SHA-256 hashes of the Windows Node runtime and its license before including them.
 
+The toolbar loads `AboutDialog` on demand. The version comes from `apps/desktop/tauri.conf.json`.
+Both locales include the flag, logo and icon notices. During Windows packaging,
+`scripts/third-party-notices.mts` collects backend notices from esbuild inputs and desktop notices
+from Cargo metadata for the Windows target. These include dependency names, versions, declared
+licenses and available top-level notice files. The package serves these documents, the Angular build
+notices and the Node.js license under `/notices/`. The dialog requests local text through
+`NoticeService` only when a user opens a notice. Development mode omits documents generated only
+during packaging.
+
 At startup, Tauri launches `runtime/node.exe` with `runtime/server.cjs` without a console. Express
 binds to `127.0.0.1` and asks the operating system for a free port. It writes the port to standard
 output when ready. Tauri then opens WebView2 at that local origin.
@@ -434,10 +443,10 @@ or, if absent, its ICAO type. The application neither requests flight generation
 authentication.
 
 Navigation in the Tauri window stays restricted to the local origin. For new window requests,
-`apps/desktop/src/dispatch.rs` accepts only the exact HTTPS prefix of this planning page with its
-query string. `ShellExecuteW` opens the link in the default browser without a command interpreter.
-Creation of a second WebView2 window remains blocked. The Windows bindings use `windows-sys`,
-already in the Cargo lockfile.
+`apps/desktop/src/dispatch.rs` accepts the exact HTTPS prefix of this planning page with its query
+string and two exact GitHub URLs for the repository and its new issue page. `ShellExecuteW` opens
+the link in the default browser without a command interpreter. Creation of a second WebView2 window
+remains blocked. The Windows bindings use `windows-sys`, already in the Cargo lockfile.
 
 ### efbX
 

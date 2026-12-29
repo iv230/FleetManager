@@ -32,6 +32,7 @@
                 "input": "node_modules/soaring-symbols/dist/airlines",
                 "output": "airlines"
               },
+              { "glob": "LICENSE", "input": "node_modules/material-icons", "output": "icons" },
               { "glob": "**/*", "input": "src/assets", "output": "." },
               { "glob": "LICENSE", "input": "node_modules/country-flag-icons", "output": "flags" },
               {

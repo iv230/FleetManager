@@ -5,10 +5,13 @@ use windows_sys::{
 };
 
 pub fn open(url: &tauri::Url) {
-    // Only the exact HTTPS dispatch endpoint may leave the local webview.
-    if !url
-        .as_str()
-        .starts_with("https://dispatch.simbrief.com/options/custom?")
+    let target = url.as_str();
+    if !target.starts_with("https://dispatch.simbrief.com/options/custom?")
+        && !matches!(
+            target,
+            "https://github.com/iv230/FleetManager"
+                | "https://github.com/iv230/FleetManager/issues/new"
+        )
     {
         return;
     }
@@ -28,6 +31,6 @@ pub fn open(url: &tauri::Url) {
         )
     };
     if result as isize <= 32 {
-        eprintln!("Could not open SimBrief in the default browser");
+        eprintln!("Could not open the external link in the default browser");
     }
 }
