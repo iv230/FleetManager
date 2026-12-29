@@ -76,15 +76,18 @@ temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 À chaque ouverture, `Dispatch` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
 avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
 à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
-filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
+filtre ces options en mémoire. Chaque liste applique les critères des autres champs.
+Une immatriculation détermine la compagnie et le type affichés sans écrire ces valeurs
+dans les contrôles correspondants. La recherche textuelle limite les propositions de routes
+et le tirage aléatoire. Le composant `RouteCard` affiche le résultat
 sans requête supplémentaire. La page enregistre les identifiants de compagnie, réseau,
-route et avion, le code de base, la recherche libre et l’état du volet dans
+route, type et avion, le code de base, la recherche libre et l’état du volet dans
 `localStorage` sous la clé `fleet-manager.dispatch`. Les versions compilées
 française et anglaise partagent cette origine. Comme pour les volets d’Édition,
 la mémoire est limitée à cette origine, qui peut changer au redémarrage de Tauri.
 
-La restauration attend le chargement du catalogue. Elle valide chaque filtre
-dans l’ordre et retrouve le secteur parmi les candidats actuels. La page
+La restauration attend le chargement du catalogue. Elle retrouve le secteur choisi
+puis vérifie la compatibilité des filtres mémorisés avec le catalogue actuel. La page
 recalcule les avions compatibles et le lien SimBrief. Elle ne stocke ni copie
 du catalogue ni URL. Si le stockage est inaccessible, le formulaire reste
 utilisable. La réinitialisation supprime la clé.
@@ -555,9 +558,9 @@ de cette démo.
 
 ### SimBrief
 
-Le composant Angular `simbrief/components/dispatch-panel` reçoit de `Dispatch` le vol, la liste
-des avions compatibles, l’état de chargement de la flotte et l’identifiant
-de l’avion choisi. Il remonte les changements de sélection à la page. Si le chargement des avions ou des types échoue, l’utilisateur
+Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol, le type et l’avion
+choisis dans le formulaire unique de Dispatch. Il affiche le récapitulatif en lecture seule
+et le lien SimBrief. Si le chargement des avions ou des types échoue, l’utilisateur
 peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
 filtre la flotte sans dépendre de SimBrief.
 
@@ -567,6 +570,7 @@ Les paramètres `airline`, `fltnum`, `orig` et `dest` suivent le
 [guide de redirection](https://forum.navigraph.com/t/dispatch-redirect-guide/5299).
 Le préfixe ICAO de la compagnie est retiré du numéro s’il est déjà présent.
 Le paramètre `route` est réservé à un itinéraire détaillé, absent du catalogue.
+Avec un type seul, `type` contient son code ICAO et `reg` est omis.
 Avec un avion, `reg` contient son immatriculation et `type` son
 [Internal ID](https://forum.navigraph.com/t/directly-call-dispatch-url-and-set-specific-aircraft/7315)
 ou, à défaut, le type ICAO. Aucun appel de génération ni authentification dans l’application.

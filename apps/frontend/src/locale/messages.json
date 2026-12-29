@@ -59,9 +59,16 @@
     "view.openEdit": "Open Edit",
     "view.choose": "Choose a route",
     "catalog.airline": "Airline",
+    "dispatch.allAirlines": "All airlines",
     "catalog.network": "Network",
+    "dispatch.allNetworks": "All networks",
     "view.base": "Base (optional)",
     "view.any": "Any base",
+    "catalog.type": "Aircraft type",
+    "dispatch.allTypes": "All aircraft types",
+    "catalog.registration": "Registration",
+    "dispatch.allAircraft": "All registrations",
+    "dispatch.error": "Fleet unavailable. You can still plan this flight.",
     "view.route": "Route",
     "view.search": "Airport, ICAO/IATA code or flight number",
     "view.reset": "Reset",
@@ -80,8 +87,6 @@
     "catalog.typeCode": "Enter 2 to 4 letters or digits, e.g. A320.",
     "catalog.networks": "Networks",
     "catalog.airframes": "Airframes",
-    "catalog.registration": "Registration",
-    "catalog.type": "Aircraft type",
     "catalog.simbrief": "SimBrief airframe ID",
     "catalog.routes": "Routes",
     "catalog.flight": "Flight number",
@@ -118,9 +123,7 @@
     "view.arrival": "Arrival",
     "view.selectedBase": "Base",
     "view.swap": "Swap departure and arrival",
-    "dispatch.aircraft": "Aircraft (optional)",
-    "dispatch.none": "Choose in SimBrief",
-    "dispatch.error": "Fleet unavailable. You can still plan this flight.",
-    "dispatch.empty": "No compatible aircraft in this fleet."
+    "dispatch.empty": "No compatible aircraft in this fleet.",
+    "dispatch.none": "Choose in SimBrief"
   }
 }

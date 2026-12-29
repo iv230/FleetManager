@@ -18,11 +18,15 @@
     <form [formGroup]="form">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@catalog.airline">Airline</mat-label>
-        <mat-select
-          formControlName="airline"
-          panelClass="app-floating-panel"
-          (selectionChange)="changeAirline()"
-        >
+        <mat-select formControlName="airline" panelClass="app-floating-panel">
+          <mat-select-trigger>
+            @if (company(); as current) {
+              {{ current.icaoCode }} · {{ current.name }}
+            } @else {
+              <ng-container i18n="@@dispatch.allAirlines">All airlines</ng-container>
+            }
+          </mat-select-trigger>
+          <mat-option value="" i18n="@@dispatch.allAirlines">All airlines</mat-option>
           @for (airline of airlines(); track airline.id) {
             <mat-option [value]="airline.id">{{ airline.icaoCode }} · {{ airline.name }}</mat-option>
           }
@@ -30,25 +34,62 @@
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@catalog.network">Network</mat-label>
-        <mat-select
-          formControlName="network"
-          panelClass="app-floating-panel"
-          (selectionChange)="changeNetwork()"
-        >
-          @for (network of networks(); track network.id) {
-            <mat-option [value]="network.id">{{ network.name }}</mat-option>
+        <mat-select formControlName="network" panelClass="app-floating-panel">
+          <mat-select-trigger>
+            @if (currentNetwork(); as network) {
+              {{ network.name }}
+            } @else {
+              <ng-container i18n="@@dispatch.allNetworks">All networks</ng-container>
+            }
+          </mat-select-trigger>
+          <mat-option value="" i18n="@@dispatch.allNetworks">All networks</mat-option>
+          @for (entry of networks(); track entry.network.id) {
+            <mat-option [value]="entry.network.id">
+              {{ entry.airline.icaoCode }} · {{ entry.network.name }}
+            </mat-option>
           }
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@view.base">Base (optional)</mat-label>
-        <mat-select formControlName="base" panelClass="app-floating-panel" (selectionChange)="changeBase()">
+        <mat-select formControlName="base" panelClass="app-floating-panel">
           <mat-option value="" i18n="@@view.any">Any base</mat-option>
           @for (base of bases(); track base) {
             <mat-option [value]="base">{{ base }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
+      @if (fleet()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.type">Aircraft type</mat-label>
+          <mat-select formControlName="typeId" panelClass="app-floating-panel">
+            <mat-select-trigger>
+              @if (selectedType(); as model) {
+                {{ model.icaoCode }} · {{ model.name }}
+              } @else {
+                <ng-container i18n="@@dispatch.allTypes">All aircraft types</ng-container>
+              }
+            </mat-select-trigger>
+            <mat-option value="" i18n="@@dispatch.allTypes">All aircraft types</mat-option>
+            @for (model of types(); track model.id) {
+              <mat-option [value]="model.id">{{ model.icaoCode }} · {{ model.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="aircraft" appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.registration">Registration</mat-label>
+          <mat-select formControlName="airframeId" panelClass="app-floating-panel">
+            <mat-option value="" i18n="@@dispatch.allAircraft">All registrations</mat-option>
+            @for (item of choices(); track item.airframe.id) {
+              <mat-option [value]="item.airframe.id">
+                {{ item.airframe.registration }} · {{ item.type.icaoCode }} · {{ item.type.name }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <span class="route" i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</span>
+      }
       <mat-form-field class="route" appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@view.route">Route</mat-label>
         <mat-icon matIconPrefix>search</mat-icon>
@@ -80,7 +121,9 @@
           (optionSelected)="setExpanded(false)"
         >
           @for (item of matches(); track item.route.id) {
-            <mat-option [value]="item">{{ item.label }}</mat-option>
+            <mat-option [value]="item">
+              {{ item.airline.icaoCode }} · {{ item.network.name }} · {{ item.label }}
+            </mat-option>
           } @empty {
             <mat-option disabled i18n="@@catalog.noResults">No matching entries.</mat-option>
           }
@@ -113,9 +156,9 @@
     <app-dispatch-panel
       [flight]="item"
       [fleetAvailable]="!!fleet()"
-      [choices]="choices()"
-      [airframeId]="airframeId()"
-      (airframeChange)="chooseAirframe($event)"
+      [aircraft]="chosen()"
+      [type]="selectedType()"
+      [hasAircraft]="!!choices().length"
     />
   }
 }

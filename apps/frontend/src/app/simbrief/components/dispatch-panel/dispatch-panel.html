@@ -1,26 +1,19 @@
-<form [formGroup]="form">
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@dispatch.aircraft">Aircraft (optional)</mat-label>
-    <mat-select
-      formControlName="airframeId"
-      (selectionChange)="selectAirframe()"
-      panelClass="app-floating-panel"
-    >
-      <mat-option value="" i18n="@@dispatch.none">Choose in SimBrief</mat-option>
-      @for (item of choices(); track item.airframe.id) {
-        <mat-option [value]="item.airframe.id">
-          {{ item.airframe.registration }} · {{ item.type.icaoCode }} · {{ item.type.name }}
-        </mat-option>
-      }
-    </mat-select>
-    @if (!fleetAvailable()) {
-      <mat-hint i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</mat-hint>
-    } @else if (!choices().length) {
-      <mat-hint i18n="@@dispatch.empty">No compatible aircraft in this fleet.</mat-hint>
+<div>
+  @if (!fleetAvailable()) {
+    <span i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</span>
+  } @else if (type(); as model) {
+    @if (aircraft(); as item) {
+      <strong>{{ item.airframe.registration }}</strong>
+      ·
     }
-  </mat-form-field>
-  <a matButton="filled" [href]="url()" target="_blank" rel="noopener noreferrer">
-    <mat-icon>open_in_new</mat-icon>
-    SimBrief
-  </a>
-</form>
+    {{ model.icaoCode }} · {{ model.name }}
+  } @else if (!hasAircraft()) {
+    <span i18n="@@dispatch.empty">No compatible aircraft in this fleet.</span>
+  } @else {
+    <span i18n="@@dispatch.none">Choose in SimBrief</span>
+  }
+</div>
+<a matButton="filled" [href]="url()" target="_blank" rel="noopener noreferrer">
+  <mat-icon>open_in_new</mat-icon>
+  SimBrief
+</a>

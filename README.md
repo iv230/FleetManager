@@ -60,7 +60,11 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Dispatch** (`/dispatch`). Choisissez la compagnie, le réseau puis la route.
+L’application s’ouvre sur **Dispatch** (`/dispatch`). Dans un même panneau, choisissez
+la compagnie, le réseau, la base, le type d’avion, l’immatriculation ou la route dans l’ordre souhaité.
+Par exemple, une immatriculation affiche sa compagnie et son type et limite les routes disponibles.
+Effacer cette immatriculation libère les critères déduits et conserve ceux que vous avez choisis.
+À l’inverse, choisissez une route puis rouvrez le panneau pour voir les avions compatibles.
 Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
 Sans filtre, les vols entre deux escales restent disponibles.
 
@@ -87,7 +91,7 @@ Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitia
 pour repartir de zéro.
 
 Dispatch mémorise la compagnie, le réseau, la base, la recherche ou le vol choisi,
-l’avion et l’état du panneau dans le stockage local de l’origine courante.
+le type, l’immatriculation et l’état du panneau dans le stockage local de l’origine courante.
 Vous pouvez passer par **Édition** ou changer de langue et reprendre votre sélection.
 Au retour, les informations du vol et de l’avion sont relues dans le catalogue.
 Si l’avion n’est plus compatible, le vol reste sélectionné et le choix de l’avion
@@ -95,7 +99,8 @@ redevient libre. **Réinitialiser** efface aussi la sélection mémorisée.
 
 **Préparer le vol dans SimBrief**
 
-Sous la fiche, choisissez éventuellement un avion puis cliquez sur **SimBrief**.
+Sous la fiche, vérifiez le récapitulatif puis cliquez sur **SimBrief**.
+Pour changer d’avion, rouvrez **Choisir une route**.
 La liste propose les immatriculations de la compagnie dont le type est autorisé
 sur le secteur ou, en l’absence de restriction, sur le réseau. En inversant
 le vol, un avion incompatible est désélectionné.
@@ -106,7 +111,8 @@ la compagnie, le numéro de vol, le départ et l’arrivée. Pour `AFR0259`,
 Fleet Manager transmet `AFR` et `0259` séparément. Le catalogue ne stocke
 pas les points de passage. Choisissez l’itinéraire et générez le vol dans SimBrief.
 
-- Sans avion, choisissez le type directement dans SimBrief.
+- Sans sélection d’avion ni de type, choisissez le type directement dans SimBrief.
+- Avec un type seul, Fleet Manager transmet son code ICAO sans immatriculation.
 - Avec un avion, Fleet Manager transmet l’immatriculation et le code ICAO du type.
 - Pour charger une variante précise, ouvrez le profil dans **Saved Airframes**
   et copiez son **Internal ID** complet (par exemple `123456_1582090020`)

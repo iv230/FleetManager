@@ -156,7 +156,7 @@ describe('Route selection', () => {
     await click('.actions button:first-child');
     await reopen();
     expect(root.querySelector('article')).toBeNull();
-    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(false);
     expect(localStorage.getItem('fleet-manager.dispatch')).toBeNull();
   });
 
@@ -319,11 +319,11 @@ describe('Route selection', () => {
     await click('mat-expansion-panel-header');
     await click('.actions button:first-child');
     expect(root.querySelector('article')).toBeNull();
-    expect(root.querySelectorAll('mat-select[aria-disabled=true]')).toHaveLength(2);
-    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(true);
+    expect(root.querySelectorAll('mat-select[aria-disabled=true]')).toHaveLength(0);
+    expect(root.querySelector<HTMLInputElement>('input')?.disabled).toBe(false);
   });
 
-  it('allows manual selection without a base and clears dependent fields on airline change', async () => {
+  it('allows manual selection without a base and a fresh selection after reset', async () => {
     await load();
     await choose('airline', 'BCS');
     await choose('network', 'Freight');
@@ -336,6 +336,7 @@ describe('Route selection', () => {
     expect(root.querySelector('.company .flag')?.getAttribute('src')).toBe('flags/DE.svg');
     expect(root.querySelector('.company .logo')?.getAttribute('src')).toBe('airlines/BCS.png');
     await click('mat-expansion-panel-header');
+    await click('.actions button:first-child');
     await choose('airline', 'AFR');
     expect(root.querySelector('article')).toBeNull();
     await click('.actions button:last-child');
@@ -382,6 +383,7 @@ describe('Route selection', () => {
     expect(root.querySelector('article button[aria-label]')).toBeNull();
 
     await click('mat-expansion-panel-header');
+    await click('.actions button:first-child');
     await choose('airline', 'BCS');
     await choose('network', 'Freight');
     await choose('route', 'BCS42');
@@ -396,14 +398,62 @@ describe('Route selection', () => {
     return new URL(link.href);
   }
 
+  it('starts from an aircraft, remembers it and draws a compatible route', async () => {
+    await load();
+    await choose('airframeId', 'F-LONG');
+    await reopen();
+    expect(root.querySelector('[formControlName=airline]')?.textContent).toContain('AFR');
+    expect(root.querySelector('[formControlName=typeId]')?.textContent).toContain('A359');
+    await choose('base', 'FMEE');
+    await click('.actions button:last-child');
+    expect(['013', '014']).toContain(dispatch().searchParams.get('fltnum'));
+    expect(dispatch().searchParams.get('reg')).toBe('F-LONG');
+    expect(root.querySelector('app-dispatch-panel mat-select')).toBeNull();
+    expect(root.querySelector('app-dispatch-panel')?.textContent).toContain('F-LONG');
+  });
+
+  it('selects a type first and sends it without an invented registration', async () => {
+    await load();
+    await choose('typeId', 'A359');
+    await reopen();
+    await choose('base', 'LFMN');
+    await click('.actions button:last-child');
+    expect(dispatch().searchParams.get('type')).toBe('A359');
+    expect(dispatch().searchParams.has('reg')).toBe(false);
+    expect(dispatch().searchParams.get('fltnum')).toBe('012');
+  });
+
+  it('starts with the route and restricts both type and registration to that sector', async () => {
+    await load();
+    await choose('route', '009X');
+    await click('mat-expansion-panel-header');
+    expect(root.querySelector('[formControlName=network]')?.textContent).toContain('Regional');
+    await click('[formControlName=typeId]');
+    expect(document.querySelectorAll('mat-option')).toHaveLength(2);
+    document.querySelectorAll<HTMLElement>('mat-option').item(1).click();
+    await fixture.whenStable();
+    await choose('airframeId', 'F-TEST');
+    expect(dispatch().searchParams.get('reg')).toBe('F-TEST');
+  });
+
+  it('releases inferred constraints when clearing an aircraft and supports network-first selection', async () => {
+    await load();
+    await choose('airframeId', 'F-LONG');
+    await choose('airframeId', 'All registrations');
+    await choose('network', 'Freight');
+    expect(root.querySelector('[formControlName=airline]')?.textContent).toContain('BCS');
+    await click('.actions button:last-child');
+    expect(dispatch().searchParams.get('airline')).toBe('BCS');
+  });
+
   it('offers compatible aircraft only and drops an incompatible one on return', async () => {
     await load();
     await choose('airline', 'AFR');
     await choose('network', 'Regional');
     await choose('route', '013');
     expect(dispatch().searchParams.has('type')).toBe(false);
-    await click('app-dispatch-panel mat-select');
-    const select = root.querySelector('app-dispatch-panel mat-select');
+    await click('mat-select[formControlName=airframeId]');
+    const select = root.querySelector('mat-select[formControlName=airframeId]');
     const panel = document.getElementById(select?.getAttribute('aria-controls') ?? '');
     const options = panel?.querySelectorAll<HTMLElement>('mat-option');
     expect(options).toHaveLength(3);
@@ -426,9 +476,7 @@ describe('Route selection', () => {
     await load(true);
     await click('.actions button:last-child');
     expect(dispatch().searchParams.has('reg')).toBe(false);
-    expect(root.querySelector('app-dispatch-panel mat-hint')?.textContent).toContain(
-      'Fleet unavailable',
-    );
+    expect(root.querySelector('app-dispatch-panel')?.textContent).toContain('Fleet unavailable');
   });
 
   it('fills all missing fields from a real sector', async () => {

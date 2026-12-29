@@ -5,7 +5,6 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -17,10 +16,17 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { AircraftTypeService } from '../../../catalog/services/aircraft-type.service';
 import { AirframeService } from '../../../catalog/services/airframe.service';
-import { compatibleAircraft, type Aircraft, type Fleet } from '../../../routes/compatible-aircraft';
+import {
+  aircraftList,
+  allowedTypes,
+  compatible,
+  filterRoutes,
+  type Filters,
+  type Fleet,
+} from '../../../routes/compatible-aircraft';
 import { DispatchPanel } from '../../../simbrief/components/dispatch-panel/dispatch-panel';
 import { AirlineService } from '../../../catalog/services/airline.service';
 import { NetworkService } from '../../../catalog/services/network.service';
@@ -61,71 +67,85 @@ export class Dispatch {
 
   protected readonly form = this.fb.group({
     airline: this.fb.control(''),
-    network: this.fb.control({ value: '', disabled: true }),
-    base: this.fb.control({ value: '', disabled: true }),
-    route: this.fb.control<string | RouteOption>({ value: '', disabled: true }),
+    network: this.fb.control(''),
+    base: this.fb.control(''),
+    typeId: this.fb.control(''),
+    airframeId: this.fb.control(''),
+    route: this.fb.control<string | RouteOption>(''),
   });
 
-  private readonly filters = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  private readonly filters = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
   protected readonly fleet = signal<Fleet | null>(null);
   protected readonly options = signal<RouteOption[]>([]);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
 
-  protected readonly airlines = computed(() => [
-    ...new Set(this.options().map((item) => item.airline)),
-  ]);
+  private readonly aircraft = computed(() => aircraftList(this.fleet()));
 
-  private readonly companyRoutes = computed(() =>
-    this.options().filter(
-      (item) => !this.filters().airline || item.airline.id === this.filters().airline,
-    ),
+  protected readonly chosen = computed(() =>
+    this.aircraft().find((item) => item.airframe.id === this.filters().airframeId),
   );
-
-  protected readonly networks = computed(() => [
-    ...new Set(this.companyRoutes().map((item) => item.network)),
-  ]);
-
-  private readonly networkRoutes = computed(() =>
-    this.companyRoutes().filter(
-      (item) => !this.filters().network || item.network.id === this.filters().network,
-    ),
-  );
-
-  protected readonly bases = computed(() => [
-    ...new Set(this.networkRoutes().flatMap((item) => item.bases)),
-  ]);
-
-  protected readonly candidates = computed(() => {
-    const base = this.filters().base;
-
-    return this.networkRoutes().filter((item) => !base || item.bases.includes(base));
-  });
-
-  protected readonly matches = computed(() => {
-    const value = this.filters().route;
-
-    return typeof value === 'string' && value
-      ? searchRoutes(this.candidates(), value)
-      : this.candidates();
-  });
 
   protected readonly selected = computed(() => {
     const value = this.filters().route;
-
     return typeof value === 'object' ? value : undefined;
   });
 
-  protected readonly choices = computed(() => {
-    const fleet = this.fleet();
-    const item = this.selected();
+  protected readonly airlines = computed(() => [
+    ...new Set(this.available('airline').map((item) => item.airline)),
+  ]);
 
-    return fleet && item ? compatibleAircraft(fleet, item.network, item.route) : [];
+  protected readonly company = computed(() => {
+    const { airline, network } = this.filters();
+    const id = airline || this.chosen()?.airframe.airlineId || this.selected()?.airline.id;
+    return this.options().find((item) =>
+      id ? item.airline.id === id : item.network.id === network,
+    )?.airline;
   });
 
-  protected readonly airframeId = linkedSignal<Aircraft[], string>({
-    source: this.choices,
-    computation: (choices, previous) =>
-      choices.find((item) => item.airframe.id === previous?.value)?.airframe.id ?? '',
+  protected readonly networks = computed(() => [
+    ...new Map(this.available('network').map((item) => [item.network.id, item])).values(),
+  ]);
+
+  protected readonly currentNetwork = computed(
+    () =>
+      this.selected()?.network ??
+      this.options().find((item) => item.network.id === this.filters().network)?.network,
+  );
+
+  protected readonly bases = computed(() => [
+    ...new Set(this.available('base').flatMap((item) => item.bases)),
+  ]);
+
+  protected readonly types = computed(() => {
+    const allowed = new Set(this.available('typeId').flatMap(allowedTypes));
+    const chosen = this.chosen();
+    return (
+      this.fleet()?.types.filter(
+        (type) => allowed.has(type.id) && (!chosen || chosen.type.id === type.id),
+      ) ?? []
+    );
+  });
+
+  protected readonly choices = computed(() => {
+    const routes = this.available('airframeId');
+    const type = this.filters().typeId;
+    return this.aircraft().filter(
+      (item) => (!type || item.type.id === type) && routes.some((route) => compatible(route, item)),
+    );
+  });
+
+  protected readonly selectedType = computed(
+    () => this.chosen()?.type ?? this.types().find((type) => type.id === this.filters().typeId),
+  );
+
+  protected readonly matches = computed(() => {
+    const route = this.filters().route;
+    const items = this.available('route');
+    return typeof route === 'string' && route ? searchRoutes(items, route) : items;
   });
 
   protected readonly reverseRoute = computed(() => {
@@ -133,7 +153,7 @@ export class Dispatch {
 
     if (!route?.routePairId) return undefined;
 
-    return this.candidates().find(
+    return this.options().find(
       ({ route: other }) =>
         other.id !== route.id &&
         other.routePairId === route.routePairId &&
@@ -149,18 +169,29 @@ export class Dispatch {
     effect(() => this.remember());
   }
 
+  private available(except: keyof Filters) {
+    const filters = this.filters();
+    return filterRoutes(
+      this.options(),
+      this.fleet() ? filters : { ...filters, typeId: '' },
+      this.chosen(),
+      except,
+    );
+  }
+
   protected remember(): void {
     if (this.status() !== 'ready') return;
 
-    const { airline, network, base, route } = this.filters();
+    const { airline, network, base, route, typeId, airframeId } = this.filters();
 
     saveDispatch({
-      airline: airline ?? '',
-      network: network ?? '',
-      base: base ?? '',
+      airline,
+      network,
+      base,
       routeId: this.selected()?.route.id ?? '',
       query: typeof route === 'string' ? route : '',
-      airframeId: this.airframeId(),
+      typeId,
+      airframeId,
       expanded: this.expanded(),
     });
   }
@@ -195,44 +226,22 @@ export class Dispatch {
     if (!saved || !this.options().length) return;
 
     const controls = this.form.controls;
-    this.setExpanded(saved.expanded || !!saved.routeId);
+    const flight = this.options().find((item) => item.route.id === saved.routeId);
+    this.setExpanded(saved.routeId && !flight ? true : saved.expanded);
 
-    if (!this.airlines().some((item) => item.id === saved.airline)) return;
-
-    controls.airline.setValue(saved.airline);
-    this.changeAirline();
-
-    if (!this.networks().some((item) => item.id === saved.network)) return;
-
-    controls.network.setValue(saved.network);
-    this.changeNetwork();
-
+    if (flight) controls.route.setValue(flight);
+    if (this.airlines().some((item) => item.id === saved.airline))
+      controls.airline.setValue(saved.airline);
+    if (this.networks().some((item) => item.network.id === saved.network))
+      controls.network.setValue(saved.network);
     if (this.bases().includes(saved.base)) controls.base.setValue(saved.base);
 
-    const flight = this.candidates().find((item) => item.route.id === saved.routeId);
-    controls.route.setValue(flight ?? saved.query);
+    if (!this.fleet() || this.types().some((item) => item.id === saved.typeId))
+      controls.typeId.setValue(saved.typeId ?? '');
+    if (!this.fleet() || this.choices().some((item) => item.airframe.id === saved.airframeId))
+      controls.airframeId.setValue(saved.airframeId);
 
-    if (flight) this.setExpanded(saved.expanded);
-    if (
-      flight &&
-      (!this.fleet() || this.choices().some((item) => item.airframe.id === saved.airframeId))
-    )
-      this.chooseAirframe(saved.airframeId);
-  }
-
-  protected changeAirline(): void {
-    this.form.controls.network.reset({ value: '', disabled: false });
-    this.form.controls.base.reset({ value: '', disabled: true });
-    this.form.controls.route.reset({ value: '', disabled: true });
-  }
-
-  protected changeNetwork(): void {
-    this.form.controls.base.reset({ value: '', disabled: !this.bases().length });
-    this.form.controls.route.reset({ value: '', disabled: false });
-  }
-
-  protected changeBase(): void {
-    this.form.controls.route.reset();
+    if (!flight) controls.route.setValue(saved.query);
   }
 
   protected displayRoute(value: string | RouteOption | null): string {
@@ -243,14 +252,14 @@ export class Dispatch {
     this.expanded.set(expanded);
   }
 
-  protected chooseAirframe(id: string): void {
-    this.airframeId.set(id);
-  }
-
   protected swap(): void {
     const reverse = this.reverseRoute();
 
     if (!reverse) return;
+
+    const aircraft = this.chosen();
+    if (aircraft && !compatible(reverse, aircraft)) this.form.controls.airframeId.reset();
+    if (!allowedTypes(reverse).includes(this.filters().typeId)) this.form.controls.typeId.reset();
 
     this.form.controls.route.setValue(reverse);
     this.setExpanded(false);
@@ -262,24 +271,18 @@ export class Dispatch {
 
     if (!item || this.selected()) return;
 
-    this.form.enable({ emitEvent: false });
-    this.form.setValue({
+    this.form.patchValue({
       airline: item.airline.id,
       network: item.network.id,
       base: this.form.controls.base.value || item.bases[0] || '',
       route: item,
     });
 
-    if (!this.bases().length) this.form.controls.base.disable();
-
     this.setExpanded(false);
   }
 
   protected reset(): void {
     this.form.reset();
-    this.form.controls.network.disable();
-    this.form.controls.base.disable();
-    this.form.controls.route.disable();
     this.setExpanded(true);
   }
 }

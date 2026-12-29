@@ -1,7 +1,12 @@
-import type { Airline, Route } from '@fleet-manager/contracts';
+import type { AircraftType, Airline, Route } from '@fleet-manager/contracts';
 import type { Aircraft } from '../routes/compatible-aircraft';
 
-export function dispatchUrl(airline: Airline, route: Route, aircraft?: Aircraft): string {
+export function dispatchUrl(
+  airline: Airline,
+  route: Route,
+  aircraft?: Aircraft,
+  selectedType?: AircraftType,
+): string {
   const url = new URL('https://dispatch.simbrief.com/options/custom');
   const code = airline.icaoCode;
   const number = route.flightNumber.trim();
@@ -19,6 +24,8 @@ export function dispatchUrl(airline: Airline, route: Route, aircraft?: Aircraft)
 
     url.searchParams.set('type', airframe.simBriefAirframeId?.trim() || type.icaoCode);
     url.searchParams.set('reg', airframe.registration);
+  } else if (selectedType) {
+    url.searchParams.set('type', selectedType.icaoCode);
   }
 
   return url.href;

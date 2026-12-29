@@ -6,6 +6,7 @@ interface DispatchState {
   base: string;
   routeId: string;
   query: string;
+  typeId?: string;
   airframeId: string;
   expanded: boolean;
 }
@@ -20,6 +21,7 @@ function isDispatchState(saved: unknown): saved is DispatchState {
     typeof state.base === 'string' &&
     typeof state.routeId === 'string' &&
     typeof state.query === 'string' &&
+    (state.typeId === undefined || typeof state.typeId === 'string') &&
     typeof state.airframeId === 'string' &&
     typeof state.expanded === 'boolean'
   );
@@ -37,7 +39,17 @@ export function readDispatch(): DispatchState | undefined {
 
 export function saveDispatch(state: DispatchState): void {
   try {
-    if (!state.airline && state.expanded) localStorage.removeItem(key);
+    if (
+      state.expanded &&
+      !state.airline &&
+      !state.network &&
+      !state.base &&
+      !state.query &&
+      !state.routeId &&
+      !state.typeId &&
+      !state.airframeId
+    )
+      localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // The form remains usable when the webview blocks storage.
