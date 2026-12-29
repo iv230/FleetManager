@@ -3,6 +3,9 @@
 Fleet Manager is a Windows desktop application for managing airlines, networks, aircraft and routes
 for Microsoft Flight Simulator.
 
+[Build the Windows installer](#build-the-windows-installer) ·
+[Develop in a browser](#develop-in-a-browser)
+
 ## Catalog
 
 The **Edit** tab shows the five entities in the [data model](DATA_MODEL.md). It remembers open
@@ -212,20 +215,102 @@ The build outputs the server to `apps/backend/dist` and both UIs to
 `apps/frontend/dist/frontend/browser/{en,fr}`. Run `pnpm --filter @fleet-manager/backend start` to
 start the compiled API. For development, `pnpm dev` provides the web server and HTTP proxy.
 
-### Build the Windows installer
+## Build the Windows installer
 
-On a Windows x64 build machine with the prerequisites above, also install the
-[Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/), including stable Rust MSVC
-and Visual Studio C++ Build Tools. Run the following commands from the repository root with internet
-access.
+Use a **Windows x64** machine with internet access and run the commands below in **PowerShell**. You
+can build the installer without Microsoft Flight Simulator. If you only want to install an existing
+build, skip to [Test the Windows x64 demo](#test-the-windows-x64-demo).
 
-```sh
-pnpm install --frozen-lockfile
-pnpm desktop
+### 1. Set up the build machine once
+
+1. Install [Git for Windows](https://gitforwindows.org/) if you plan to clone the repository.
+2. Install [Node.js](https://nodejs.org/en/download) for Windows x64, including npm. Choose
+   **Node.js 24.15.0 or a newer 24.x release** as required by [package.json](package.json).
+3. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+   Select **Desktop development with C++** and include the MSVC x64 build tools and Windows SDK.
+4. Install [Rust using rustup](https://rustup.rs/). Choose the stable MSVC toolchain for
+   `x86_64-pc-windows-msvc`. This also installs Cargo.
+5. If Microsoft Edge WebView2 Runtime is missing, install the
+   [Evergreen Bootstrapper](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+Open a **new PowerShell window** and install the pnpm version pinned by this repository.
+
+```powershell
+npm.cmd install --global pnpm@10.34.10
 ```
 
-The NSIS installer is in `apps/desktop/target/release/bundle/nsis/`. Distribute only the file ending
-in `-setup.exe`. Web development with `pnpm dev` remains independent of Rust.
+Check the installed tools before continuing.
+
+```powershell
+node --version
+pnpm.cmd --version
+rustc -vV
+cargo --version
+```
+
+Expect Node.js 24.15.0 or later within 24.x, pnpm 10.34.10 and a Rust host of
+`x86_64-pc-windows-msvc`. The project includes the Tauri CLI as a development dependency. See the
+[Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows) for additional
+setup details.
+
+### 2. Get the source
+
+From the directory where you want to keep the project, run the following commands.
+
+```powershell
+git clone https://github.com/iv230/FleetManager.git
+Set-Location .\FleetManager
+```
+
+Alternatively, download **Code → Download ZIP** from GitHub, extract it and open PowerShell in the
+extracted project folder. If you already have the source, open that folder directly. You should see
+`package.json`, `pnpm-lock.yaml` and the `apps` directory. The installer uses the files in this
+folder, so select the branch or release tag you want to package first.
+
+### 3. Build the installer
+
+From the repository root, run each command in order. Stop if either command fails.
+
+```powershell
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd desktop
+```
+
+The `.cmd` suffix selects the Windows command wrappers in PowerShell. The second command runs the
+same script as `pnpm desktop`. It builds the shared contracts, backend and both Angular locales,
+bundles the server, downloads and verifies the Windows Node.js runtime and its license, generates
+the icons and runs Tauri to produce the NSIS installer. The first build can take longer while Cargo
+downloads and compiles dependencies. You can leave `pnpm dev` stopped.
+
+For subsequent builds, repeat these two commands from the source folder. You only need to repeat
+setup if the required tool versions change.
+
+### 4. Find and test the installer
+
+After a successful build, open the default output directory.
+
+```powershell
+explorer.exe .\apps\desktop\target\release\bundle\nsis
+```
+
+Distribute only the file ending in `-setup.exe`, for example `Fleet Manager_0.4.6_x64-setup.exe`.
+Check the version in [tauri.conf.json](apps/desktop/tauri.conf.json) if the folder contains multiple
+builds. The standalone executable in `target/release` lacks the bundled resources.
+
+Run the installer, launch **Fleet Manager** from the Start menu and follow
+[Verify reads and writes](#verify-reads-and-writes). The installer is unsigned and installs for the
+current user. Node.js is bundled. The target machine needs internet access if the installer has to
+download WebView2.
+
+### Troubleshooting
+
+| Symptom                                         | What to check                                                                                                                                                                            |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PowerShell cannot find a command                | Reopen PowerShell after installation and repeat the version checks.                                                                                                                      |
+| Node.js reports an unsupported engine           | Check `node --version` and install a compatible 24.x release.                                                                                                                            |
+| Cargo cannot find `link.exe` or the Windows SDK | In Visual Studio Installer, modify Build Tools and check the C++ workload, MSVC x64 tools and Windows SDK.                                                                               |
+| Rust reports a different host                   | Run `rustup override set stable-x86_64-pc-windows-msvc` in the repository root and check `rustc -vV` again.                                                                              |
+| A runtime download or checksum check fails      | Check access to nodejs.org and raw.githubusercontent.com. Retry the build and investigate any persistent mismatch before distributing the installer. Keep checksum verification enabled. |
 
 ## Purpose
 
