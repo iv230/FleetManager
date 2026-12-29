@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { helloResponseSchema } from '@fleet-manager/contracts';
 import { startServer } from '../src/app.ts';
 
 test('local HTTP API', async (t) => {
-  const server = startServer(0);
+  const directory = await mkdtemp(join(tmpdir(), 'fleet-api-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const server = startServer(0, undefined, directory);
   t.after(() => {
     server.close();
   });
@@ -16,12 +17,23 @@ test('local HTTP API', async (t) => {
   const address = server.address();
   assert.ok(address && typeof address !== 'string');
   assert.equal(address.address, '127.0.0.1');
-  const url = `http://127.0.0.1:${address.port}/api/hello`;
+  const url = `http://127.0.0.1:${address.port}/api/settings`;
 
-  await t.test('returns a valid greeting for the frontend', async () => {
-    const response = await fetch(url, { headers: { Origin: 'http://127.0.0.1:4200' } });
-    assert.equal(response.status, 200);
-    assert.deepEqual(helloResponseSchema.parse(await response.json()), { message: 'Hello World!' });
+  await t.test('retired endpoints return 404 and leave legacy data intact', async () => {
+    const file = join(directory, 'demo-icao.json');
+    const original = JSON.stringify({ schemaVersion: 1, icaoCode: 'LFMN' });
+    await writeFile(file, original);
+    const origin = new URL(url).origin;
+    for (const path of ['/api/hello', '/api/hello/icao']) {
+      assert.equal((await fetch(origin + path)).status, 404);
+    }
+    const response = await fetch(`${origin}/api/hello/icao`, {
+      method: 'PUT',
+      headers: { Origin: 'http://127.0.0.1:4200', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ icaoCode: 'LFPG' }),
+    });
+    assert.equal(response.status, 404);
+    assert.equal(await readFile(file, 'utf8'), original);
   });
 
   await t.test('rejects foreign origins', async () => {
@@ -66,16 +78,16 @@ test('desktop mode serves the two builds and API on the same loopback port', asy
     assert.equal(await page.text(), expected);
   }
 
-  for (const path of ['en/view', 'fr/edit', 'en/hello-world']) {
+  for (const path of ['en/dispatch', 'fr/edit', 'en/view', 'fr/hello-world']) {
     const page = await fetch(`${origin}/${path}`, { headers: { accept: 'text/html' } });
     assert.equal(await page.text(), path.slice(0, 2));
   }
   assert.equal((await fetch(`${origin}/fr/missing.js`)).status, 404);
   assert.equal((await fetch(`${origin}/api/missing`)).status, 404);
 
-  const url = `${origin}/api/hello`;
+  const url = `${origin}/api/airlines`;
   const response = await fetch(url, { headers: { Origin: origin } });
-  assert.deepEqual(await response.json(), { message: 'Hello World!' });
+  assert.deepEqual(await response.json(), []);
   const denied = await fetch(url, { headers: { Origin: 'http://127.0.0.1:4200' } });
   assert.equal(denied.status, 403);
   assert.equal((await fetch(`${origin}/server.cjs`)).status, 404);

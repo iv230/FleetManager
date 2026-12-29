@@ -65,8 +65,7 @@ Each application has its own development and build cycle. Both depend on the `co
 The `App` root component brings together `Toolbar` and `RouterOutlet` in an Angular Material panel.
 The `mat-tab-nav-bar` links follow router state. The `/dispatch` and `/edit` paths display the two
 main screens. The empty path, the former `/view` path and unknown paths redirect to `/dispatch`.
-Dispatch and Edit load on demand through `loadComponent`. The third tab also uses `loadComponent` to
-load the temporary demo and its ICAO form only when the user opens `/hello-world`.
+Dispatch and Edit load on demand through `loadComponent`.
 
 Each time `Dispatch` opens, it loads airlines, networks, routes, airframes and aircraft types in
 parallel with `forkJoin`. The `routeOptions` function in `app/routes/` associates each sector with
@@ -158,43 +157,26 @@ component methods. A component can reference a service's read-only signal direct
 reactivity without copying state. User actions go through the component, which delegates operations
 to the service.
 
-In the prototype, the `HelloWorld` page provides its own `HelloWorldService`. The page subscribes to
-the `load()` stream on opening and refresh. It forwards the `message`, `isLoading` and `hasError`
-signals. Its button calls the page's `reload()` method. `ThemeService` is shared across the
-application.
+`ThemeService` is shared across the application.
 
-The page also hosts `IcaoTest`. This component builds a typed reactive form with
-`FormBuilder.nonNullable` and `this.fb.control()`. The `IcaoCodeDirective` directive filters typed
-and pasted input before the control updates. It keeps up to four letters from A to Z and converts
-them to uppercase. The required field uses the shared contract pattern. The component handles
-`ngSubmit` and passes valid values to its private `IcaoTestService`. The service chains the write
-and subsequent read with `switchMap` and returns the read response. The component subscribes and
-forwards the read-only `state` and `isBusy` signals. The entered value and the value read back
-remain independent.
-
-| Element               | Location under `apps/frontend/src/app/`       |
-| --------------------- | --------------------------------------------- |
-| Root component        | `app.ts` and related files                    |
-| Angular routes        | `app.routes.ts`                               |
-| Dispatch and Edit     | `core/pages/dispatch/` and `core/pages/edit/` |
-| Settings              | `core/components/settings-popover/`           |
-| Preferences           | `core/services/settings.service.ts`           |
-| Toolbar               | `core/components/toolbar/`                    |
-| Theme                 | `core/services/theme.service.ts`              |
-| Demo screen           | `hello-world/pages/hello-world/`              |
-| Demo service          | `hello-world/services/hello-world.service.ts` |
-| ICAO test form        | `hello-world/components/icao-test/`           |
-| ICAO test HTTP access | `hello-world/services/icao-test.service.ts`   |
+| Element           | Location under `apps/frontend/src/app/`       |
+| ----------------- | --------------------------------------------- |
+| Root component    | `app.ts` and related files                    |
+| Angular routes    | `app.routes.ts`                               |
+| Dispatch and Edit | `core/pages/dispatch/` and `core/pages/edit/` |
+| Settings          | `core/components/settings-popover/`           |
+| Preferences       | `core/services/settings.service.ts`           |
+| Toolbar           | `core/components/toolbar/`                    |
+| Theme             | `core/services/theme.service.ts`              |
 
 The `Edit` page loads all five collections with `forkJoin` and reloads the affected collection after
 each successful operation. Each panel uses `mat-expansion-panel` and a `mat-table` with columns
 matching the resource fields. `catalog/components/catalog-dialog/` reuses a reactive form
 (`FormBuilder.record`) for creation and editing. The edit dialog also confirms deletion.
 `ImportDialog` separately confirms a JSON merge without overwriting entries. The
-`core/directives/icao-code.directive.ts` directive normalizes codes during input in both the demo
-and the catalog. Browser local storage remembers open panel keys during navigation. Selectors
-display labels and send stable IDs. The route service submits outbound and return flights together
-to `POST /api/routes/pair`.
+`core/directives/icao-code.directive.ts` directive normalizes codes during catalog input. Browser
+local storage remembers open panel keys during navigation. Selectors display labels and send stable
+IDs. The route service submits outbound and return flights together to `POST /api/routes/pair`.
 
 The [catalog](CATALOG_API.md) services live in `app/catalog/services/`. Each resource has a separate
 injectable service (`AirlineService`, `AircraftTypeService`, `NetworkService`, `AirframeService`,
@@ -205,7 +187,7 @@ Each subscription triggers its own request. Services keep no catalog copy. They 
 and import documents with the shared contracts. Validation and HTTP errors reach the subscriber.
 Delete and import emit a `void` value on status 204.
 
-The `routes/` and `simbrief/` features sit alongside `hello-world/`. Create subfolders such as
+The `routes/` and `simbrief/` features sit alongside `catalog/`. Create subfolders such as
 `models/`, `guards/` and `resolvers/` only when they contain code.
 
 `routes` is the first core domain feature. Keeping `simbrief` separate isolates the external
@@ -384,7 +366,7 @@ before writes and on reads, serializes writes, backs up the previous version to 
 replaces the document by renaming. Unreadable or incompatible documents remain intact. The UI starts
 with defaults and offers to retry reading from settings before any further write.
 
-### Demo contract
+### Development servers
 
 The Angular development server at `http://127.0.0.1:4200` forwards `/api/**` requests to Express at
 `http://127.0.0.1:3000`. Each Angular server compiles one language. The first serves `/en/` and
@@ -399,36 +381,6 @@ active and the Windows build is unchanged.
 The browser uses a relative same-origin URL. The backend leaves CORS disabled and rejects foreign
 origins. These fixed ports are reserved for the prototype.
 
-`GET /api/hello` accepts no parameters or body. `helloResponseSchema` validates the HTTP 200
-response before sending and after receipt.
-
-```json
-{ "message": "Hello World!" }
-```
-
-Expected errors take the form `{ "error": "Not found" }`. Status 400 indicates unexpected parameters
-or body, 403 a rejected host or origin and 404 an unknown resource. After five seconds without a
-response, an HTTP error or an invalid response, Angular displays a translated error and offers to
-retry.
-
-#### ICAO persistence test
-
-- `PUT /api/hello/icao` receives `{ "icaoCode": "LFMN" }`. The UI origin is required. The backend
-  accepts only JSON bodies up to 1 KiB. The shared schema accepts four ASCII letters and converts
-  them to uppercase. After writing, the server returns 204 with no body.
-- `GET /api/hello/icao` reads directly from disk without caching at startup and after each
-  successful write. It returns `{ "icaoCode": "LFMN" }` or `{ "icaoCode": null }` if the file is
-  absent. The service validates the response and reports any mismatch with the submitted code.
-- Demo storage is isolated in `%APPDATA%/FleetManager/demo-icao.json`. The document contains
-  `schemaVersion: 1` and `icaoCode`. An unknown version or invalid file blocks reads and replacement
-  (409). Any format change will require an explicit migration.
-- The backend serializes writes. It creates an exclusive temporary file in the same folder,
-  validates the existing file, copies it to `demo-icao.json.bak` and replaces it by renaming. If an
-  interruption leaves a `demo-icao.json.tmp` file behind, close all instances and move the file
-  before retrying.
-- An oversized body returns 413, an unsupported type returns 415 and a disk access error
-  returns 500. The API discloses no local paths.
-
 ### Catalog
 
 Each [entity](DATA_MODEL.md) has its own Express router in `api/routes/`. The common `collection.ts`
@@ -442,7 +394,7 @@ simple read loads only the requested collection.
 
 ## 6. Windows packaging
 
-The demo targets Windows x64 exclusively. `pnpm desktop` builds both Angular versions and the
+The application targets Windows x64 exclusively. `pnpm desktop` builds both Angular versions and the
 backend, prepares resources and produces a per-user NSIS installer. The
 `scripts/prepare-windows.mts` script bundles the Express server and dependencies with esbuild and
 verifies the SHA-256 hashes of the Windows Node runtime and its license before including them.
@@ -456,8 +408,8 @@ the window to the `fr` or `en` build based on the saved preference or the langua
 WebView2, defaulting to English. When a navigation path reloads, Express serves the Angular document
 for that language. Closing the companion process's input stream triggers shutdown.
 
-Persistence covers preferences, the ICAO test and the catalog. Signing and automatic updates remain
-outside the scope of this demo.
+Persistence covers preferences and the catalog. Signing and automatic updates remain outside the
+current scope.
 
 ## 7. Integrations
 
