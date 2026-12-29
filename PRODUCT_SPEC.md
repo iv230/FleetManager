@@ -119,17 +119,16 @@ templates. Les traductions sont extraites puis intégrées au build et au
 packaging, avec une version produite par locale. Le changement de langue
 dynamique à l'exécution n'est pas prévu.
 
-## 6. Intégration SimBrief (future)
+## 6. Intégration SimBrief
 
-L'utilisateur pourra associer un Saved Airframe SimBrief à chaque avion
-individuel via son identifiant.
+Sous le vol sélectionné, un encart propose un avion facultatif et le bouton SimBrief.
+La liste respecte les règles de compagnie et de types du [modèle](DATA_MODEL.md).
+Lors du passage au vol retour, la sélection est conservée si elle reste compatible.
 
-Depuis une route, l'application pourra ouvrir SimBrief avec les
-informations de vol préremplies, dans la mesure permise par les
-paramètres officiellement documentés par SimBrief.
-
-Cette intégration n'est pas un prérequis au CRUD et à l'import/export
-JSON initiaux.
+Le bouton ouvre la préparation du vol dans le navigateur avec le départ, l’arrivée,
+la compagnie et le numéro de vol. La sélection d’un avion ajoute son immatriculation
+et son profil enregistré ou son type ICAO. Le pilote choisit son itinéraire
+et valide le plan de vol dans SimBrief. Le catalogue reste utilisable hors ligne.
 
 ## 7. Non-objectifs
 

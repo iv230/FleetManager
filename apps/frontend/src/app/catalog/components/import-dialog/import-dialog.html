@@ -5,8 +5,14 @@
       The file contains {{ count }} entries. Only new entries will be added. Identical entries are skipped. A
       conflict cancels the entire import.
     </p>
-    @if (error()) {
-      <p class="app-error" role="alert">{{ error() }}</p>
+    @if (legacy) {
+      <p i18n="@@catalog.legacy">
+        This file uses local IDs. To share data between installations, export it again from the updated source
+        application.
+      </p>
+    }
+    @if (error(); as problem) {
+      <app-catalog-error [error]="problem" />
     }
   </mat-dialog-content>
   <mat-dialog-actions align="end">

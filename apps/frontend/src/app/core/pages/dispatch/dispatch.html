@@ -1,0 +1,165 @@
+<h1 class="cdk-visually-hidden" i18n="@@dispatch.title">Dispatch</h1>
+@if (status() === 'loading') {
+  <p role="status" i18n="@@catalog.loading">Loading catalog…</p>
+} @else if (status() === 'error') {
+  <p role="alert" class="app-error" i18n="@@view.failure">Could not load the route catalog.</p>
+  <button matButton type="button" (click)="load()" i18n="@@catalog.retry">Reload</button>
+} @else if (!options().length) {
+  <p role="status" i18n="@@view.empty">Add a route in Edit to choose a flight.</p>
+  <a matButton="filled" routerLink="/edit" i18n="@@view.openEdit">Open Edit</a>
+} @else {
+  <mat-expansion-panel [expanded]="expanded()" (expandedChange)="setExpanded($event)">
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon>route</mat-icon>
+        <ng-container i18n="@@view.choose">Choose a route</ng-container>
+      </mat-panel-title>
+    </mat-expansion-panel-header>
+    <form [formGroup]="form">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@catalog.airline">Airline</mat-label>
+        <mat-select formControlName="airline" panelClass="app-floating-panel">
+          <mat-select-trigger>
+            @if (company(); as current) {
+              {{ current.icaoCode }} · {{ current.name }}
+            } @else {
+              <ng-container i18n="@@dispatch.allAirlines">All airlines</ng-container>
+            }
+          </mat-select-trigger>
+          <mat-option value="" i18n="@@dispatch.allAirlines">All airlines</mat-option>
+          @for (airline of airlines(); track airline.id) {
+            <mat-option [value]="airline.id">{{ airline.icaoCode }} · {{ airline.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@catalog.network">Network</mat-label>
+        <mat-select formControlName="network" panelClass="app-floating-panel">
+          <mat-select-trigger>
+            @if (currentNetwork(); as network) {
+              {{ network.name }}
+            } @else {
+              <ng-container i18n="@@dispatch.allNetworks">All networks</ng-container>
+            }
+          </mat-select-trigger>
+          <mat-option value="" i18n="@@dispatch.allNetworks">All networks</mat-option>
+          @for (entry of networks(); track entry.network.id) {
+            <mat-option [value]="entry.network.id">
+              {{ entry.airline.icaoCode }} · {{ entry.network.name }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@view.base">Base (optional)</mat-label>
+        <mat-select formControlName="base" panelClass="app-floating-panel">
+          <mat-option value="" i18n="@@view.any">Any base</mat-option>
+          @for (base of bases(); track base) {
+            <mat-option [value]="base">{{ base }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (fleet()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.type">Aircraft type</mat-label>
+          <mat-select formControlName="typeId" panelClass="app-floating-panel">
+            <mat-select-trigger>
+              @if (selectedType(); as model) {
+                {{ model.icaoCode }} · {{ model.name }}
+              } @else {
+                <ng-container i18n="@@dispatch.allTypes">All aircraft types</ng-container>
+              }
+            </mat-select-trigger>
+            <mat-option value="" i18n="@@dispatch.allTypes">All aircraft types</mat-option>
+            @for (model of types(); track model.id) {
+              <mat-option [value]="model.id">{{ model.icaoCode }} · {{ model.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="aircraft" appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@catalog.registration">Registration</mat-label>
+          <mat-select formControlName="airframeId" panelClass="app-floating-panel">
+            <mat-option value="" i18n="@@dispatch.allAircraft">All registrations</mat-option>
+            @for (item of choices(); track item.airframe.id) {
+              <mat-option [value]="item.airframe.id">
+                {{ item.airframe.registration }} · {{ item.type.icaoCode }} · {{ item.type.name }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <span class="route" i18n="@@dispatch.error">Fleet unavailable. You can still plan this flight.</span>
+      }
+      <mat-form-field class="route" appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@view.route">Route</mat-label>
+        <mat-icon matIconPrefix>search</mat-icon>
+        <input
+          #query
+          matInput
+          formControlName="route"
+          [matAutocomplete]="routes"
+          placeholder="Airport, ICAO/IATA code or flight number"
+          i18n-placeholder="@@view.search"
+          (focus)="query.select()"
+        />
+        @if (form.controls.route.value) {
+          <button
+            type="button"
+            matIconButton
+            matIconSuffix
+            aria-label="Clear search"
+            i18n-aria-label="@@catalog.clearSearch"
+            (click)="form.controls.route.reset(); query.focus()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+        <mat-autocomplete
+          #routes="matAutocomplete"
+          class="app-floating-panel"
+          [displayWith]="displayRoute"
+          (optionSelected)="setExpanded(false)"
+        >
+          @for (item of matches(); track item.route.id) {
+            <mat-option [value]="item">
+              {{ item.airline.icaoCode }} · {{ item.network.name }} · {{ item.label }}
+            </mat-option>
+          } @empty {
+            <mat-option disabled i18n="@@catalog.noResults">No matching entries.</mat-option>
+          }
+        </mat-autocomplete>
+      </mat-form-field>
+      <div class="actions">
+        <button matButton type="button" (click)="reset()">
+          <mat-icon>restart_alt</mat-icon>
+          <ng-container i18n="@@view.reset">Reset</ng-container>
+        </button>
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="!!selected() || !randomOptions().length"
+          (click)="randomize()"
+        >
+          <mat-icon>shuffle</mat-icon>
+          <ng-container i18n="@@view.random">Random</ng-container>
+        </button>
+      </div>
+    </form>
+  </mat-expansion-panel>
+  @if (selected(); as item) {
+    <app-route-card
+      [item]="item"
+      [base]="form.controls.base.value"
+      [canSwap]="!!reverseRoute()"
+      (swap)="swap()"
+    />
+    <app-dispatch-panel
+      [flight]="item"
+      [fleetAvailable]="!!fleet()"
+      [aircraft]="chosen()"
+      [type]="selectedType()"
+      [choices]="choices()"
+      (aircraftSelected)="form.controls.airframeId.setValue($event)"
+    />
+  }
+}

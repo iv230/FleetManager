@@ -58,8 +58,8 @@ de développement ne réouvrent pas inutilement les mêmes sujets.
                                      avec type et immatriculation
 
   SimBrief                           Identifiant Saved Airframe associé
-                                     à chaque avion, intégration
-                                     ultérieure
+                                     à chaque avion et lien de
+                                     préparation dans le navigateur
 
   efbX                               Pas d'intégration V1 ; seulement
                                      conserver une architecture qui ne
@@ -82,7 +82,7 @@ de contrats sans publication externe. Express sert l’API HTTP locale.
 Les imports nommés de `zod/mini` fournissent les contrôles à l’exécution
 et les types TypeScript inférés en limitant le code embarqué dans Angular.
 
-La page **Consultation** s’ouvre par défaut. **Édition** est une route
+La page **Dispatch** s’ouvre par défaut. **Édition** est une route
 distincte. L’onglet **Hello World** reste temporaire. La roue crantée
 ouvre les paramètres sans quitter la page active.
 

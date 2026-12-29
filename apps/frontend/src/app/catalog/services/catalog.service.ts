@@ -1,6 +1,11 @@
 import { HttpClient, type HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catalogIdSchema, type Catalog, type CatalogInput } from '@fleet-manager/contracts';
+import {
+  catalogIdSchema,
+  type Catalog,
+  type CatalogFiles,
+  type CatalogInput,
+} from '@fleet-manager/contracts';
 import { defer, map, type Observable } from 'rxjs';
 
 type Item<K extends keyof Catalog> = Catalog[K]['items'][number];
@@ -8,7 +13,7 @@ type Item<K extends keyof Catalog> = Catalog[K]['items'][number];
 interface Resource<K extends keyof Catalog> {
   path: string;
   item: { parse(value: unknown): Item<K> };
-  document: { parse(value: unknown): Catalog[K] };
+  file: { parse(value: unknown): CatalogFiles[K] };
 }
 
 function expectNoContent(response: HttpResponse<unknown>): void {
@@ -56,15 +61,15 @@ export abstract class CatalogService<K extends keyof Catalog> {
     );
   }
 
-  exportJson(): Observable<Catalog[K]> {
+  exportJson(): Observable<CatalogFiles[K]> {
     return this.http
       .get<unknown>(`${this.resource.path}/export`)
-      .pipe(map((value) => this.resource.document.parse(value)));
+      .pipe(map((value) => this.resource.file.parse(value)));
   }
 
   importJson(value: unknown): Observable<void> {
     return defer(() => {
-      const document = this.resource.document.parse(value);
+      const document = this.resource.file.parse(value);
       return this.http.put(`${this.resource.path}/import`, document, { observe: 'response' });
     }).pipe(map(expectNoContent));
   }

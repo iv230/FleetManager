@@ -50,13 +50,12 @@ test('five independent collections support CRUD and versioned round trips', asyn
     const updated = { ...body, ...patch };
     assert.deepEqual(await request(itemPath, 'PUT', updated), { id, ...updated });
     const document = await request(`${path}/export`);
-    assert.deepEqual(document, {
-      schemaVersion: ['airlines', 'routes'].includes(entity) ? 2 : 1,
-      entity,
-      items: [{ ...updated, id }],
-    });
+    assert.equal(document.schemaVersion, 3);
+    assert.equal(document.entity, entity);
+    assert.equal(document.items.length, 1);
+    assert.ok(!('id' in document.items[0]));
     await request(`${path}/import`, 'PUT', document, 204);
-    assert.deepEqual(await request(path), document.items);
+    assert.deepEqual(await request(path), [{ ...updated, id }]);
     return id;
   }
   await request('airports', 'GET', undefined, 404);
@@ -131,7 +130,7 @@ test('references, fleet restrictions and return pairs stay consistent across wri
 test('imports add new items only after full validation and keep a backup', async (t) => {
   const { request, create, data } = await setup(t);
   const first = await create('aircraft-types', firstType);
-  const original = await request('aircraft-types/export');
+  const original = { schemaVersion: 1, entity: 'aircraftTypes', items: [first] };
   for (const patch of [
     { entity: 'routes' },
     { schemaVersion: 2 },
@@ -145,7 +144,7 @@ test('imports add new items only after full validation and keep a backup', async
     { ...original, items: [first, { ...secondType, id: first.id }] },
     409,
   );
-  assert.deepEqual(await request('aircraft-types/export'), original);
+  assert.deepEqual(await request('aircraft-types'), original.items);
   const merged = { ...original, items: [first, { ...secondType, id: 'second' }] };
   await request('aircraft-types/import', 'PUT', { ...merged, items: merged.items.slice(1) }, 204);
   await request('aircraft-types/import', 'PUT', merged, 204);
@@ -161,7 +160,7 @@ test('imports add new items only after full validation and keep a backup', async
     },
     409,
   );
-  assert.deepEqual(await request('aircraft-types/export'), merged);
+  assert.deepEqual(await request('aircraft-types'), merged.items);
   assert.deepEqual(
     JSON.parse(await readFile(join(data, 'aircraft-types.json.bak'), 'utf8')),
     original,
@@ -295,4 +294,120 @@ test('migrates legacy references in memory, backing up v1 only when saved', asyn
   await request('airlines/afr', 'PUT', { ...airline, baseIcaos: ['LFMN', 'LFPG'] });
   assert.equal(await readFile(`${file}.bak`, 'utf8'), original);
   assert.equal(JSON.parse(await readFile(file, 'utf8')).schemaVersion, 2);
+});
+
+test('portable files resolve local references across installations and can be imported twice', async (t) => {
+  const source = await setup(t);
+  const target = await setup(t);
+  const company = await source.create('airlines', airline);
+  const plane = await source.create('aircraft-types', type);
+  const network = await source.create('networks', {
+    airlineId: company.id,
+    name: 'VIP',
+    aircraftTypeIds: [plane.id],
+  });
+  const frame = await source.create('airframes', {
+    airlineId: company.id,
+    aircraftTypeId: plane.id,
+    registration: 'F-TEST',
+    simBriefAirframeId: '0042',
+  });
+  const flight = {
+    networkId: network.id,
+    departureIcao: 'LFMN',
+    arrivalIcao: 'LFPG',
+    flightNumber: '012',
+    aircraftTypeIds: [plane.id],
+    routePairId: 'AFR-LFMN-LFPG',
+  };
+  await source.create('routes', flight);
+  await source.create('routes', {
+    ...flight,
+    departureIcao: 'LFPG',
+    arrivalIcao: 'LFMN',
+    flightNumber: '013',
+  });
+
+  for (const path of ['airlines', 'aircraft-types', 'networks', 'airframes', 'routes']) {
+    const file = await source.request(`${path}/export`);
+    for (const id of [company.id, plane.id, network.id, frame.id])
+      assert.ok(!JSON.stringify(file).includes(id));
+    await target.request(`${path}/import`, 'PUT', file, 204);
+    const added = await target.request(path);
+    await target.request(`${path}/import`, 'PUT', file, 204);
+    assert.deepEqual(await target.request(path), added);
+    assert.deepEqual(await target.request(`${path}/export`), file);
+  }
+
+  const [localAirline] = await target.request('airlines');
+  const [localType] = await target.request('aircraft-types');
+  const [localNetwork] = await target.request('networks');
+  const [localFrame] = await target.request('airframes');
+  assert.notEqual(localAirline.id, company.id);
+  assert.notEqual(localType.id, plane.id);
+  assert.notEqual(localFrame.id, frame.id);
+  assert.equal(localFrame.airlineId, localAirline.id);
+  assert.equal(localFrame.aircraftTypeId, localType.id);
+  assert.equal(localFrame.simBriefAirframeId, '0042');
+  assert.deepEqual(localNetwork.aircraftTypeIds, [localType.id]);
+  assert.equal((await target.request('routes'))[0].networkId, localNetwork.id);
+});
+
+test('airframe imports use ICAO even with custom labels and roll back the whole file on conflicts', async (t) => {
+  const { create, request } = await setup(t);
+  const company = await create('airlines', { ...airline, name: 'My airline' });
+  const plane = await create('aircraft-types', { ...type, name: 'Fenix' });
+  const frame = { airlineIcao: 'AFR', aircraftTypeIcao: 'A320', registration: 'F-TEST' };
+  const upload = (items: object[], status: number) =>
+    request('airframes/import', 'PUT', { schemaVersion: 3, entity: 'airframes', items }, status);
+  const unknown = await upload(
+    [frame, { ...frame, registration: 'F-FAIL', airlineIcao: 'XYZ' }],
+    409,
+  );
+  assert.match(unknown.error, /F-FAIL.*XYZ/);
+  assert.match((await upload([{ ...frame, aircraftTypeIcao: 'A321' }], 409)).error, /F-TEST.*A321/);
+  await upload([{ ...frame, airlineId: company.id }], 400);
+  assert.deepEqual(await request('airframes'), []);
+  await upload([frame], 204);
+  const [saved] = await request('airframes');
+  assert.equal(saved.airlineId, company.id);
+  assert.equal(saved.aircraftTypeId, plane.id);
+  const conflict = await upload(
+    [
+      { ...frame, registration: 'F-NEW' },
+      { ...frame, simBriefAirframeId: '42' },
+    ],
+    409,
+  );
+  assert.match(conflict.error, /F-TEST/);
+  assert.deepEqual(await request('airframes'), [saved]);
+});
+
+test('route imports resolve network names within the airline and enforce type restrictions', async (t) => {
+  const { create, request } = await setup(t);
+  const company = await create('airlines', airline);
+  const other = await create('airlines', { ...airline, icaoCode: 'TVF' });
+  const plane = await create('aircraft-types', type);
+  await create('networks', { airlineId: other.id, name: 'VIP', aircraftTypeIds: [plane.id] });
+  const network = await create('networks', {
+    airlineId: company.id,
+    name: 'VIP',
+    aircraftTypeIds: [],
+  });
+  const flight = {
+    airlineIcao: 'AFR',
+    networkName: 'vip',
+    departureIcao: 'LFMN',
+    arrivalIcao: 'LFPG',
+    flightNumber: '042',
+  };
+  const upload = (item: object, status: number) =>
+    request('routes/import', 'PUT', { schemaVersion: 3, entity: 'routes', items: [item] }, status);
+  assert.match((await upload({ ...flight, aircraftTypeIcaos: ['A320'] }, 409)).error, /A320.*vip/);
+  assert.match((await upload({ ...flight, networkName: 'Cargo' }, 409)).error, /Cargo/);
+  await upload(flight, 204);
+  await upload(flight, 204);
+  const routes = await request('routes');
+  assert.equal(routes.length, 1);
+  assert.equal(routes[0].networkId, network.id);
 });

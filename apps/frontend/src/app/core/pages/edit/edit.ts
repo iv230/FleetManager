@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { CatalogError } from '../../../catalog/components/catalog-error/catalog-error';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,7 +9,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CatalogTable } from '../../../catalog/components/catalog-table/catalog-table';
 import { catalogResources as resources } from '@fleet-manager/contracts';
 import { forkJoin } from 'rxjs';
-import { failure, parseImport, section, type Lists, type Section } from '../../../catalog/catalog';
+import {
+  failure,
+  type CatalogFailure,
+  parseImport,
+  section,
+  type Lists,
+  type Section,
+} from '../../../catalog/catalog';
 import {
   CatalogDialog,
   type DialogData,
@@ -56,7 +64,14 @@ const types = {
 @Component({
   selector: 'app-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatExpansionModule, MatIconModule, CatalogTable, MatTooltipModule],
+  imports: [
+    CatalogError,
+    MatButtonModule,
+    MatExpansionModule,
+    MatIconModule,
+    CatalogTable,
+    MatTooltipModule,
+  ],
   templateUrl: './edit.html',
   styleUrl: './edit.scss',
 })
@@ -159,7 +174,7 @@ export class Edit {
   });
 
   protected readonly loading = signal(true);
-  protected readonly error = signal('');
+  protected readonly error = signal<CatalogFailure | null>(null);
 
   constructor() {
     this.reload();
@@ -182,7 +197,7 @@ export class Edit {
 
   protected reload(groups: Section[] = this.sections): void {
     this.loading.set(true);
-    this.error.set('');
+    this.error.set(null);
 
     forkJoin(groups.map((group) => group.list()))
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -257,9 +272,13 @@ export class Edit {
 
     if (!file) return;
 
-    const invalid = () =>
+    this.error.set(null);
+    const invalid = (error?: unknown) =>
       this.error.set(
-        $localize`:@@catalog.badFile:Select a valid JSON export for this section (5 MiB maximum).`,
+        failure(
+          error,
+          $localize`:@@catalog.badFile:Select a valid JSON export for this section (5 MiB maximum).`,
+        ),
       );
 
     if (file.size > maxImportSize) {
@@ -285,8 +304,8 @@ export class Edit {
           .subscribe((saved) => {
             if (saved) this.reload([group]);
           });
-      } catch {
-        invalid();
+      } catch (error) {
+        invalid(error);
       }
     };
 

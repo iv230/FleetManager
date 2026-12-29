@@ -44,6 +44,10 @@ header {
   }
 
   .company {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
     margin-left: auto;
     text-align: right;
 
@@ -51,6 +55,46 @@ header {
       display: block;
     }
   }
+}
+
+.flag {
+  width: 1.24em;
+  aspect-ratio: 3 / 2;
+  margin-right: 0.22em;
+  vertical-align: -0.06em;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #ffffff38;
+}
+
+.logo {
+  box-sizing: border-box;
+  width: clamp(36px, 5.7cqw, 48px);
+  aspect-ratio: 1;
+  flex: none;
+  padding: 6px;
+  border-radius: 10px;
+  background: white;
+  object-fit: contain;
+}
+
+.codes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 22px;
+}
+
+.iata {
+  font:
+    600 clamp(11px, 1.8cqw, 14px)/1.5 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.09em;
+  padding-inline: 0.45em;
+  color: #76e3ef;
+  background: #76e3ef1a;
+  border-radius: 4px;
 }
 
 span {
@@ -64,7 +108,7 @@ span {
   gap: 2cqw;
   align-items: flex-start;
 
-  > div:not(.path) {
+  .airport {
     width: 30%;
   }
 
@@ -134,14 +178,25 @@ footer {
       )
     );
   }
+}
 
-  button[matButton] {
-    margin-left: auto;
-    @include mat.button-overrides(
-      (
-        outlined-disabled-label-text-color: #a4b8cb,
-        outlined-disabled-outline-color: #57778d,
-      )
-    );
+@container (max-width: 480px) {
+  .codes {
+    flex-direction: column;
+    min-height: 41px;
+  }
+
+  .path {
+    margin-top: 40px;
+  }
+}
+
+@media (max-height: 800px) {
+  article {
+    padding-block: 20px;
+  }
+
+  .sector {
+    padding-block: 24px;
   }
 }

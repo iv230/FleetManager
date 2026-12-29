@@ -11,7 +11,7 @@ APPDATA="$(mktemp -d)" pnpm --filter @fleet-manager/backend dev
 ```
 
 Dans un autre terminal, créer une compagnie sans base, puis vérifier
-qu’elle figure dans l’export avec son identifiant généré.
+qu’elle figure dans l’export avec son code ICAO.
 
 ```bash
 curl -i http://127.0.0.1:3000/api/airlines \
@@ -75,33 +75,56 @@ le tableau des deux objets, aller en premier. Un conflit rejette les deux.
 
 ## Import et export
 
-`airlines` et `routes` utilisent `schemaVersion: 2`. Les autres collections
-restent en version 1. Exemple de document pour `PUT /api/airlines/import`.
+Les cinq exports utilisent `schemaVersion: 3`. Chaque document contient
+une seule collection. Les UUID des lignes et les clés étrangères locales
+restent sur la machine. Voici un fichier accepté par `PUT /api/airframes/import`
+si les codes `AFR` et `A320` existent dans les référentiels locaux.
 
 ```json
 {
-  "schemaVersion": 2,
-  "entity": "airlines",
+  "schemaVersion": 3,
+  "entity": "airframes",
   "items": [
-    { "id": "afr", "icaoCode": "AFR", "name": "Air France", "baseIcaos": ["LFMN"] }
+    {
+      "registration": "F-TEST",
+      "airlineIcao": "AFR",
+      "aircraftTypeIcao": "A320",
+      "simBriefAirframeId": "0042"
+    }
   ]
 }
 ```
 
-L’import ajoute les nouveaux identifiants. Une entrée identique avec le
-même identifiant est ignorée. Un tableau vide ne modifie rien. Un même
-identifiant avec des valeurs différentes ou une violation d’unicité
-annule tout le lot (409). Pour les routes, l’import bloque également un
-doublon de réseau, départ, arrivée et numéro sous un autre identifiant.
-Aucune entrée existante n’est remplacée ou supprimée. Les identifiants sont
-conservés. Ils contiennent 1 à 128 lettres ASCII, chiffres, tirets ou
-traits de soulignement. Les mots `import` et `export` sont réservés,
-quelle que soit la casse.
+| Collection | Champs de chaque élément en version 3 | Clé de rapprochement |
+| --- | --- | --- |
+| `airlines` | `icaoCode`, `name`, `baseIcaos[]` | Code ICAO |
+| `aircraftTypes` | `icaoCode`, `name` | Code ICAO |
+| `networks` | `airlineIcao`, `name`, `aircraftTypeIcaos[]` | Compagnie et nom du réseau |
+| `airframes` | `airlineIcao`, `aircraftTypeIcao`, `registration`, `simBriefAirframeId?` | Immatriculation |
+| `routes` | `airlineIcao`, `networkName`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIcaos[]?`, `routePairId?` | Réseau, départ, arrivée et numéro de vol |
 
-Sur une installation vide, importer dans l’ordre du tableau des ressources
-pour satisfaire les [références](DATA_MODEL.md). Chaque requête est indépendante.
-Le serveur vérifie la cohérence du catalogue avant et après la modification
-en mémoire. Un conflit laisse les fichiers de données inchangés.
+Le suffixe `?` indique un champ facultatif. La recherche d’un réseau ou
+d’une immatriculation ignore la casse. Les noms commerciaux des compagnies
+et des types peuvent varier entre utilisateurs sans empêcher le rattachement
+d’un avion. Le profil SimBrief et la clé de paire de vols sont conservés.
+
+Sur une installation vide, importer dans l’ordre du tableau. Si les
+références nécessaires existent déjà, importer uniquement la collection
+souhaitée. Le serveur attribue un UUID local aux nouvelles entrées.
+Il ignore les entrées identiques. Une même clé avec des valeurs différentes,
+une référence inconnue ou un type interdit sur le réseau annule tout le
+fichier (409). Les données déjà présentes restent intactes. Chaque requête
+est indépendante. Un tableau vide ne modifie rien.
+
+### Compatibilité avec les anciens exports
+
+Le serveur accepte aussi les documents locaux en version 2 pour `airlines`
+et `routes`, en version 1 pour `aircraftTypes`, `networks` et `airframes`.
+Ces fichiers conservent leurs identifiants et suivent les règles de fusion
+par identifiant. Un même identifiant avec des valeurs différentes ou un
+secteur déjà présent sous un autre identifiant provoque un conflit.
+Un UUID étranger seul ne permet pas de retrouver un code ICAO. Mettre à
+jour l’installation d’origine et refaire l’export avant de le partager.
 
 ## Conversion des fichiers locaux de la première démo
 
@@ -119,6 +142,8 @@ reconstituer les codes et ne sont pas acceptés à l’import.
 
 Les erreurs contiennent un champ `error`. Les erreurs de schéma peuvent
 aussi contenir `issues` avec le chemin et le message de chaque anomalie.
+Le composant `CatalogError` affiche le détail au survol ou au clic sur
+le message traduit. Il présente jusqu’à cinq erreurs de validation à la fois.
 
 | HTTP | Cause |
 | --- | --- |

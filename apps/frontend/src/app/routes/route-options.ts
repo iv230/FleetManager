@@ -13,9 +13,14 @@ function normalize(text: string): string {
     .trim();
 }
 
+function airport(icao: string) {
+  const [name = '', city = '', iata = '', country = ''] = airports[icao] ?? [];
+  return { icao, name, city, iata, country };
+}
+
 export interface RouteOption {
-  departureName: string;
-  arrivalName: string;
+  departure: ReturnType<typeof airport>;
+  arrival: ReturnType<typeof airport>;
   searchText: string;
   label: string;
   airline: Airline;
@@ -42,16 +47,16 @@ export function routeOptions(
       airline.baseIcaos.includes(code),
     );
 
-    const departure = airports[route.departureIcao] ?? [];
-    const arrival = airports[route.arrivalIcao] ?? [];
-    const departureName = departure[0] ?? '';
-    const arrivalName = arrival[0] ?? '';
-    const from = [route.departureIcao, departureName].filter(Boolean).join(' ');
-    const to = [route.arrivalIcao, arrivalName].filter(Boolean).join(' ');
+    const departure = airport(route.departureIcao);
+    const arrival = airport(route.arrivalIcao);
+    const from = [departure.icao, departure.name].filter(Boolean).join(' ');
+    const to = [arrival.icao, arrival.name].filter(Boolean).join(' ');
     const label = `${route.flightNumber} · ${from} → ${to}`;
-    const searchText = normalize([label, departure[1], arrival[1]].join(' '));
+    const searchText = normalize(
+      [label, departure.city, arrival.city, departure.iata, arrival.iata].join(' '),
+    );
 
-    return [{ airline, network, route, bases, departureName, arrivalName, label, searchText }];
+    return [{ airline, network, route, bases, departure, arrival, label, searchText }];
   });
 }
 

@@ -127,9 +127,25 @@ describe('Catalog editing', () => {
     submit.click();
     const put = http.expectOne({ method: 'PUT', url: '/api/airlines/afr' });
     expect(put.request.body).toEqual({ icaoCode: 'AFR', name: 'New name', baseIcaos: [] });
-    put.flush({ error: 'Conflict' }, { status: 409, statusText: 'Conflict' });
+    put.flush(
+      { error: 'Duplicate airlines.icaoCode: AFR' },
+      { status: 409, statusText: 'Conflict' },
+    );
     await fixture.whenStable();
     expect(modal.querySelector('[role=alert]')?.textContent).toContain('Conflict');
+    const toggle = modal.querySelector<HTMLButtonElement>('[role=alert] button');
+    if (!toggle) throw new Error('Missing error details button');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    await fixture.whenStable();
+    expect(modal.querySelector('[role=alert]')?.textContent).toContain(
+      'Duplicate airlines.icaoCode: AFR',
+    );
+    toggle.click();
+    await fixture.whenStable();
+    expect(modal.querySelector('[role=alert]')?.textContent).not.toContain(
+      'Duplicate airlines.icaoCode: AFR',
+    );
     expect(inputs.item(1).value).toBe('New name');
     expect(submit.disabled).toBe(false);
   });

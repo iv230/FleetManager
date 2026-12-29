@@ -67,26 +67,64 @@ et leur compilation. Le package `contracts` est leur dépendance commune.
 
 Le composant racine `App` assemble `Toolbar` et le `RouterOutlet`
 dans un panneau Angular Material. Les liens de `mat-tab-nav-bar`
-suivent l’état du routeur. Les chemins `/view` et `/edit` affichent les
-deux écrans parents. Le chemin vide et les chemins inconnus redirigent
-vers `/view`. Les pages de consultation et d’édition sont chargées à la demande avec `loadComponent`.
+suivent l’état du routeur. Les chemins `/dispatch` et `/edit` affichent les
+deux écrans parents. Le chemin vide, l’ancien chemin `/view` et les chemins inconnus
+redirigent vers `/dispatch`. Les pages Dispatch et Édition sont chargées à la demande avec `loadComponent`.
 Le troisième onglet utilise `loadComponent` pour charger la démonstration
 temporaire et son formulaire ICAO uniquement à l’ouverture de `/hello-world`.
 
-À chaque ouverture, `View` lit les compagnies, les réseaux et les routes en parallèle
+À chaque ouverture, `Dispatch` lit les compagnies, les réseaux, les routes, les avions et leurs types en parallèle
 avec `forkJoin`. La fonction `routeOptions` de `app/routes/` associe chaque secteur
 à son réseau, à sa compagnie et aux bases desservies. Le formulaire de la page
-filtre ces options en mémoire. Le composant `RouteCard` affiche le résultat
-sans requête supplémentaire. La sélection reste locale à la page.
+filtre ces options en mémoire. Chaque liste applique les critères des autres champs.
+Une immatriculation détermine la compagnie et le type affichés sans écrire ces valeurs
+dans les contrôles correspondants. La recherche textuelle limite les propositions de routes
+et le tirage aléatoire. Le composant `RouteCard` affiche le résultat
+sans requête supplémentaire. La page enregistre les identifiants de compagnie, réseau,
+route, type et avion, le code de base, la recherche libre et l’état du volet dans
+`localStorage` sous la clé `fleet-manager.dispatch`. Les versions compilées
+française et anglaise partagent cette origine. Comme pour les volets d’Édition,
+la mémoire est limitée à cette origine, qui peut changer au redémarrage de Tauri.
+
+La restauration attend le chargement du catalogue. Elle retrouve le secteur choisi
+puis vérifie la compatibilité des filtres mémorisés avec le catalogue actuel. La page
+recalcule les avions compatibles et le lien SimBrief. Elle ne stocke ni copie
+du catalogue ni URL. Si le stockage est inaccessible, le formulaire reste
+utilisable. La réinitialisation supprime la clé.
 
 Le fichier `app/routes/data/airport-names.json` est une ressource statique de consultation.
 Il provient du fichier [airports.csv d’OurAirports](https://ourairports.com/data/) publié
 dans le domaine public. Pour le régénérer, conserver les lignes dont `icao_code`
-correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est
-un tableau contenant le nom (`name`) puis la commune (`municipality`) si celle-ci est
-renseignée et absente du nom, sans distinction de casse. Formater avec Prettier.
-La ressource est livrée avec la page de consultation. Elle ne modifie ni les données
-utilisateur ni leur validation et ne nécessite aucune requête externe.
+correspond à `^[A-Z]{4}$`, indexer par ce code et trier les clés. Chaque valeur est un tableau de
+quatre chaînes `[name, municipality, iata_code, iso_country]`. Laisser une
+chaîne vide pour un champ absent, une commune déjà présente dans le nom
+(sans distinction de casse) ou un territoire sans drapeau. Formater avec
+Prettier. La recherche inclut l’IATA. Le stockage, les filtres de base et
+la transmission à SimBrief utilisent toujours les codes ICAO.
+
+Le fichier `app/routes/data/airline-brands.json` associe un code ICAO de
+compagnie à un tableau `[pays, logo?]`. Le pays est un code ISO à deux
+lettres. Le chemin du logo est relatif au répertoire local `airlines/`.
+Ces données sont indépendantes des bases et des libellés choisis dans Édition.
+
+- Le catalogue [Soaring Symbols](https://soaringsymbols.org/) fournit le
+  pays et les images de marque. Privilégier `icon.svg` puis `logo.svg`.
+  Pour un code partagé, retenir la marque principale. TVF utilise le
+  logo Transavia avec le pays FR, EZS et EJU celui d’easyJet avec CH et AT.
+- Le [répertoire de la FAA](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+  complète les pays manquants après conversion en codes ISO. Pour BER,
+  réattribué, conserver uniquement le pays du nouvel opérateur.
+- Les images PNG de BCS, CCM, CRL, FBU, HOP et REU dans `src/assets/airlines`
+  proviennent du répertoire [FlightAware](https://www.flightaware.com/images/airline_logos/90p/CCM.png)
+  (fichiers nommés selon le code ICAO). Les logos servent à identifier
+  les compagnies et restent la propriété de leurs titulaires.
+
+La compilation Angular copie les drapeaux SVG 3:2 de
+[country-flag-icons](https://www.npmjs.com/package/country-flag-icons),
+les logos et les notices dans chaque version linguistique. Le carton
+utilise des chemins relatifs à la langue active. Le nom du pays vient
+de `Intl.DisplayNames` dans cette langue. Aucune requête externe ni
+police emoji n’est nécessaire. Une donnée absente est omise.
 
 Dans Édition, les fichiers de `app/catalog/data/` associent les codes ICAO
 aux noms proposés par le formulaire. Ce sont des suggestions hors ligne,
@@ -167,7 +205,7 @@ La valeur saisie et le résultat lu restent indépendants.
 | --- | --- |
 | Composant racine | `app.ts` et fichiers associés |
 | Routes Angular | `app.routes.ts` |
-| Consultation et édition | `core/pages/view/` et `core/pages/edit/` |
+| Dispatch et édition | `core/pages/dispatch/` et `core/pages/edit/` |
 | Paramètres | `core/components/settings-popover/` |
 | Préférences | `core/services/settings.service.ts` |
 | Barre d’outils | `core/components/toolbar/` |
@@ -203,7 +241,7 @@ importer avec les contrats partagés. Les erreurs de validation et les
 erreurs HTTP remontent à l’abonné. La suppression et l’import émettent
 une valeur `void` à réception du statut 204.
 
-Les futurs pseudo-modules `routes/` et `simbrief/` se placeront à côté
+Les pseudo-modules `routes/` et `simbrief/` se trouvent à côté
 de `hello-world/`. Créer les sous-dossiers comme `models/`, `guards/`
 et `resolvers/` uniquement lorsqu’ils contiennent du code.
 
@@ -283,7 +321,6 @@ apps/backend/src/
   infrastructure/
     persistence/
       json/
-    simbrief/
   config/
   app.ts
   server.ts
@@ -293,8 +330,6 @@ apps/backend/src/
     système de fichiers.
 -   `api` adapte les requêtes HTTP aux cas d'utilisation.
 -   `infrastructure/persistence/json` implémente la persistance JSON.
--   `infrastructure/simbrief` contiendra l'adaptateur SimBrief lorsqu'il
-    sera développé.
 -   `config` centralise la résolution des chemins et la configuration
     locale.
 
@@ -347,6 +382,14 @@ Il n'y a pas de base de données, ni de couche ORM, ni de serveur de
 données externe.
 
 ### Import et export JSON
+
+Les contrats distinguent le document local (`document`), le format
+d’échange v3 (`portable`) et les formats acceptés à l’import (`file`).
+Le backend traduit les références dans `catalog-exchange.ts`. À l’import,
+la résolution des codes ICAO et des réseaux se fait sous le même verrou
+que la validation et la sauvegarde. Aucun identifiant local n’est déduit
+côté Angular. Les formats acceptés et les clés de rapprochement figurent
+dans [l’API du catalogue](CATALOG_API.md#import-et-export).
 
 L'application propose l'import et l'export en masse des données des
 entités gérées par CRUD.
@@ -511,15 +554,35 @@ La persistance couvre les préférences, le test ICAO et le catalogue. La signat
 automatiques restent hors du périmètre
 de cette démo.
 
-## 7. Intégrations futures
+## 7. Intégrations
 
 ### SimBrief
 
-Chaque avion pourra référencer un Saved Airframe SimBrief via son
-identifiant. Depuis une route, l'application pourra préparer une URL de
-planification avec les informations pertinentes. Les paramètres exacts
-devront être vérifiés dans la documentation SimBrief au moment de
-l'implémentation.
+Le composant Angular `simbrief/components/dispatch-panel` reçoit le vol, le type et l’avion
+choisis dans le formulaire unique de Dispatch. Sans immatriculation, il propose les mêmes
+avions compatibles que le panneau principal. L’événement `aircraftSelected` met à jour
+le contrôle `airframeId` du parent. La mini-carte remplace alors la liste et le lien
+SimBrief reflète la sélection. Si le chargement des avions ou des types échoue, l’utilisateur
+peut toujours préparer un vol sans avion. La fonction `routes/compatible-aircraft`
+filtre la flotte sans dépendre de SimBrief.
+
+`simbrief/dispatch-url.ts` construit un lien vers
+`https://dispatch.simbrief.com/options/custom` avec `URLSearchParams`.
+Les paramètres `airline`, `fltnum`, `orig` et `dest` suivent le
+[guide de redirection](https://forum.navigraph.com/t/dispatch-redirect-guide/5299).
+Le préfixe ICAO de la compagnie est retiré du numéro s’il est déjà présent.
+Le paramètre `route` est réservé à un itinéraire détaillé, absent du catalogue.
+Avec un type seul, `type` contient son code ICAO et `reg` est omis.
+Avec un avion, `reg` contient son immatriculation et `type` son
+[Internal ID](https://forum.navigraph.com/t/directly-call-dispatch-url-and-set-specific-aircraft/7315)
+ou, à défaut, le type ICAO. Aucun appel de génération ni authentification dans l’application.
+
+La navigation de la fenêtre Tauri reste limitée à l’origine locale.
+Pour une demande de nouvelle fenêtre, `apps/desktop/src/dispatch.rs` accepte
+uniquement le préfixe HTTPS exact de cette page de planification avec sa requête.
+`ShellExecuteW` ouvre ce lien dans le navigateur par défaut, sans interpréteur
+de commandes. La création d’une seconde fenêtre WebView2 reste refusée.
+Les liaisons Windows utilisent `windows-sys`, déjà présent dans le verrou Cargo.
 
 ### efbX
 

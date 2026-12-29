@@ -46,9 +46,19 @@ export class CatalogStore {
     );
   }
 
+  async snapshot(): Promise<Catalog> {
+    return {
+      airlines: await this.read('airlines'),
+      aircraftTypes: await this.read('aircraftTypes'),
+      networks: await this.read('networks'),
+      airframes: await this.read('airframes'),
+      routes: await this.read('routes'),
+    };
+  }
+
   update<K extends keyof Catalog>(
     key: K,
-    change: (document: Catalog[K]) => undefined | boolean,
+    change: (document: Catalog[K], catalog: Catalog) => undefined | boolean,
   ): Promise<void> {
     const write = this.pending.then(() => this.commit(key, change));
     this.pending = write.catch(() => undefined);
@@ -57,7 +67,7 @@ export class CatalogStore {
 
   private async commit<K extends keyof Catalog>(
     key: K,
-    change: (document: Catalog[K]) => undefined | boolean,
+    change: (document: Catalog[K], catalog: Catalog) => undefined | boolean,
   ) {
     await mkdir(this.directory, { recursive: true });
     // Cover the complete read-validate-replace cycle across desktop instances.
@@ -67,18 +77,11 @@ export class CatalogStore {
       throw error;
     });
     try {
-      const catalog: Catalog = {
-        airlines: await this.read('airlines'),
-        aircraftTypes: await this.read('aircraftTypes'),
-        networks: await this.read('networks'),
-        airframes: await this.read('airframes'),
-        routes: await this.read('routes'),
-      };
-
+      const catalog = await this.snapshot();
       validateCatalog(catalog);
 
       // Preserve the last backup if the import contained no new rows.
-      if (change(catalog[key]) === false) return;
+      if (change(catalog[key], catalog) === false) return;
 
       // Ensure every export fits the import limit.
       if (Buffer.byteLength(JSON.stringify(catalog[key])) > maxDocumentBytes)

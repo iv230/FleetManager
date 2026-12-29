@@ -34,6 +34,17 @@ Les icônes de transfert de chaque volet donnent accès à l’[import et à l�
 L’import ajoute les nouveautés, ignore les entrées identiques et annule
 toute l’opération en cas de conflit. Il conserve les entrées absentes du fichier.
 
+Pour partager une flotte, mettre à jour les deux installations puis **refaire
+l’export depuis l’installation d’origine**. Les nouveaux fichiers utilisent
+les codes ICAO des compagnies et des types. Si ces deux références existent
+déjà sur la cible, seul le fichier des avions est nécessaire. Sinon, importer
+d’abord les compagnies et les types manquants. Pour les routes, ajouter
+aussi les réseaux avant l’import.
+
+En cas d’erreur, survoler le message pour voir le détail ou cliquer dessus
+pour le garder affiché et le copier. Les anciens fichiers restent utilisables
+avec leurs identifiants locaux d’origine.
+
 **Pour les essais antérieurs de la MR 4**, conserver `data/airports.json`
 avec les autres fichiers. Il permet de convertir les anciennes références
 en codes ICAO. L’application le laisse intact.
@@ -49,24 +60,75 @@ n’est nécessaire sur le poste de test.
 
 ### Navigation et préférences
 
-L’application s’ouvre sur **Consultation** (`View`). Choisissez la compagnie, le réseau puis la route.
+L’application s’ouvre sur **Dispatch** (`/dispatch`). Dans un même panneau, choisissez
+la compagnie, le réseau, la base, le type d’avion, l’immatriculation ou la route dans l’ordre souhaité.
+Par exemple, une immatriculation affiche sa compagnie et son type et limite les routes disponibles.
+Effacer cette immatriculation libère les critères déduits et conserve ceux que vous avez choisis.
+À l’inverse, choisissez une route puis rouvrez le panneau pour voir les avions compatibles.
 Une base facultative limite la liste aux vols qui en partent ou qui y arrivent.
 Sans filtre, les vols entre deux escales restent disponibles.
 
-Dans **Route**, recherchez un numéro de vol, un code ICAO, le nom d’un aéroport ou sa ville.
+Dans **Route**, recherchez un numéro de vol, un code ICAO ou IATA, le nom d’un aéroport ou sa ville.
 Les termes peuvent être combinés sans tenir compte des majuscules ni des accents.
 Par exemple, `nice heathrow` affiche les vols entre les deux aéroports dans les deux sens.
 Sélectionnez une proposition au clic ou au clavier. **Aléatoire** tient compte de la recherche.
 Les noms proviennent d’un extrait local du [répertoire OurAirports](https://ourairports.com/data/).
-Un code absent de cet extrait reste utilisable et s’affiche seul.
+La fiche affiche le code ICAO en grand et le code IATA à côté de **Départ**
+ou **Arrivée** quand il est connu. Par exemple, `NCE LHR` permet de rechercher
+un vol entre Nice et Londres Heathrow. Le lien SimBrief conserve les codes ICAO.
+
+Le drapeau accompagne le nom de l’aéroport. Survolez-le pour lire le nom
+du pays ou du territoire. En haut à droite, le drapeau et le logo sont
+liés au code ICAO de la compagnie. L’affichage fonctionne hors ligne.
+Un code absent du référentiel reste utilisable, sans image de remplacement.
 
 **Aléatoire** tire une route parmi celles qui respectent vos choix et complète les champs.
-Si aucune base n’est sélectionnée, le tirage indique la base de départ ou, à défaut,
-celle d’arrivée si elle existe. La sélection replie le panneau et affiche la fiche du vol.
+Pour une paire, seul le départ de la base sélectionnée est éligible. Sans base
+sélectionnée, le tirage part de la base de la compagnie si une seule extrémité est une base.
+Les vols sans paire restent disponibles dans leur sens enregistré. Pour choisir
+un retour, sélectionnez-le manuellement ou inversez le vol.
+Si vous avez choisi un type sans immatriculation, le tirage choisit aussi un avion
+compatible de ce type quand la flotte le permet. La sélection replie le panneau et affiche la fiche du vol.
 Si les deux vols partagent le même identifiant de paire, le bouton d’inversion
 affiche le secteur opposé avec son propre numéro de vol, sans modifier le catalogue.
 Rouvrez **Choisir une route** pour modifier vos choix ou cliquez sur **Réinitialiser** dans ce panneau
-pour repartir de zéro. Le bouton SimBrief est désactivé dans cette version.
+pour repartir de zéro.
+
+Dispatch mémorise la compagnie, le réseau, la base, la recherche ou le vol choisi,
+le type, l’immatriculation et l’état du panneau dans le stockage local de l’origine courante.
+Vous pouvez passer par **Édition** ou changer de langue et reprendre votre sélection.
+Au retour, les informations du vol et de l’avion sont relues dans le catalogue.
+Si l’avion n’est plus compatible, le vol reste sélectionné et le choix de l’avion
+redevient libre. **Réinitialiser** efface aussi la sélection mémorisée.
+
+**Préparer le vol dans SimBrief**
+
+Si aucune immatriculation n’est sélectionnée, la liste **Choisir dans SimBrief**
+sous la fiche permet de choisir un avion compatible, quand il en existe.
+Le choix met à jour le panneau du haut et la mini-carte remplace la liste.
+Vous pouvez aussi ouvrir **SimBrief** sans choisir d’avion.
+Pour changer ou effacer une immatriculation, rouvrez **Choisir une route**.
+La liste propose les immatriculations de la compagnie dont le type est autorisé
+sur le secteur ou, en l’absence de restriction, sur le réseau. En inversant
+le vol, un avion incompatible est désélectionné.
+
+SimBrief s’ouvre dans le navigateur par défaut sous Windows ou dans un nouvel
+onglet en développement. Connectez-vous à SimBrief si nécessaire. Vérifiez
+la compagnie, le numéro de vol, le départ et l’arrivée. Pour `AFR0259`,
+Fleet Manager transmet `AFR` et `0259` séparément. Le catalogue ne stocke
+pas les points de passage. Choisissez l’itinéraire et générez le vol dans SimBrief.
+
+- Sans sélection d’avion ni de type, choisissez le type directement dans SimBrief.
+- Avec un type seul, Fleet Manager transmet son code ICAO sans immatriculation.
+- Avec un avion, Fleet Manager transmet l’immatriculation et le code ICAO du type.
+- Pour charger une variante précise, ouvrez le profil dans **Saved Airframes**
+  et copiez son **Internal ID** complet (par exemple `123456_1582090020`)
+  dans **Édition → Avions → Identifiant de l’avion SimBrief**. Cet identifiant
+  remplace le type ICAO dans le lien. Si le profil est supprimé, corrigez ou
+  effacez l’identifiant local.
+
+Aucun identifiant pilote ni mot de passe n’est requis dans les paramètres de
+Fleet Manager. Les valeurs transmises au clic apparaissent dans l’URL du navigateur.
 
 L’onglet **Édition** (`Edit`) permet de gérer le catalogue. Le troisième onglet, **Hello World**, conserve les tests de
 l’API et du stockage local.
@@ -84,12 +146,12 @@ message d’erreur apparaît.
   (du navigateur en développement), avec l’anglais en dernier recours.
   Choisir **Français** ou **Anglais** pour forcer une langue.
   Un changement de langue effective recharge l’interface sur le même
-  onglet et rouvre les paramètres. Enregistrer toute saisie en cours
-  avant de changer de langue.
+  onglet et rouvre les paramètres. Enregistrer les modifications en cours dans les
+  formulaires d’Édition avant de changer de langue.
 
 Les préférences sont enregistrées dans `%APPDATA%\FleetManager\settings.json`.
 Pour les vérifier, changer de thème et de langue depuis **Édition**,
-puis fermer et relancer l’application. Elle revient sur **Consultation**
+puis fermer et relancer l’application. Elle revient sur **Dispatch**
 avec les préférences enregistrées. Si le fichier est invalide, le corriger
 ou le déplacer puis choisir **Réessayer** dans les paramètres.
 

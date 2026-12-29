@@ -1,6 +1,6 @@
 [package]
 name = "fleet-manager"
-version = "0.3.3"
+version = "0.4.6"
 edition = "2021"
 publish = false
 
@@ -8,6 +8,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6"] }
 
 [features]

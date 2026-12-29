@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { type Catalog, catalogResources } from '@fleet-manager/contracts';
+import { type Catalog, type CatalogFiles, catalogResources } from '@fleet-manager/contracts';
 import { defer, type Observable } from 'rxjs';
 import type { IcaoKind } from '../core/directives/icao-code.directive';
 import type { CatalogService } from './services/catalog.service';
@@ -29,7 +29,7 @@ export interface Section {
   list(): Observable<Row[]>;
   save(values: Values, id?: string): Observable<Row>;
   remove(id: string): Observable<void>;
-  exportJson(): Observable<Catalog[Key]>;
+  exportJson(): Observable<CatalogFiles[Key]>;
   importJson(value: unknown): Observable<void>;
 }
 
@@ -67,13 +67,37 @@ export function label(row: Row, lists: Lists): string {
   return `${company?.icaoCode ?? row.airlineId} · ${row.name}`;
 }
 
-export function failure(error: unknown): string {
-  if (error instanceof HttpErrorResponse && error.status === 409) {
-    return $localize`:@@catalog.conflict:Conflict. Check for duplicates, linked records or a locked catalog.`;
-  }
-  return $localize`:@@catalog.failure:Could not complete the operation. Check the catalog and try again.`;
+export interface CatalogFailure {
+  message: string;
+  detail: string;
 }
 
-export function parseImport(key: Key, content: string): Catalog[Key] {
-  return catalogResources[key].document.parse(JSON.parse(content));
+function details(error: unknown): string {
+  const body: unknown = error instanceof HttpErrorResponse ? error.error : error;
+  if (body instanceof SyntaxError) return body.message;
+  if (!body || typeof body !== 'object') return '';
+
+  const lines: string[] = [];
+  if ('error' in body && typeof body.error === 'string') lines.push(body.error);
+  if ('issues' in body && Array.isArray(body.issues)) {
+    for (const issue of body.issues.slice(0, 5)) {
+      if (issue && typeof issue.message === 'string' && Array.isArray(issue.path))
+        lines.push([issue.path.join('.'), issue.message].filter(Boolean).join(': '));
+    }
+    if (body.issues.length > 5) lines.push('…');
+  }
+  return lines.join('\n');
+}
+
+export function failure(error: unknown, fallback?: string): CatalogFailure {
+  const message =
+    error instanceof HttpErrorResponse && error.status === 409
+      ? $localize`:@@catalog.conflict:Conflict. Check for duplicates, linked records or a locked catalog.`
+      : (fallback ??
+        $localize`:@@catalog.failure:Could not complete the operation. Check the catalog and try again.`);
+  return { message, detail: details(error) };
+}
+
+export function parseImport(key: Key, content: string): CatalogFiles[Key] {
+  return catalogResources[key].file.parse(JSON.parse(content));
 }
