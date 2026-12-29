@@ -3,17 +3,12 @@ import { resolve } from 'node:path';
 import {
   catalogResources,
   defaultSettings,
-  helloPath,
-  helloResponseSchema,
-  icaoTestPath,
   settingsDocumentSchema,
   settingsPath,
-  type HelloResponse,
 } from '@fleet-manager/contracts';
 import express from 'express';
 import { jsonErrorHandler } from './api/middleware/json.ts';
 import { resolveSettings, settingsRouter } from './api/routes/settings.ts';
-import { icaoTestRouter } from './api/routes/icao-test.ts';
 import { dataDirectory } from './config/data-directory.ts';
 import { JsonStore } from './infrastructure/persistence/json/json-store.ts';
 
@@ -49,7 +44,7 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
     next();
   });
 
-  app.use([helloPath, icaoTestPath, settingsPath], (request, response, next) => {
+  app.use(settingsPath, (request, response, next) => {
     if (
       Object.keys(request.query).length ||
       (request.method !== 'PUT' &&
@@ -62,12 +57,6 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
     next();
   });
 
-  app.get(helloPath, (_request, response) => {
-    const greeting: HelloResponse = { message: 'Hello World!' };
-    response.set('Cache-Control', 'no-store').json(helloResponseSchema.parse(greeting));
-  });
-
-  app.use(icaoTestPath, icaoTestRouter(directory));
   app.use(settingsPath, settingsRouter(settings));
   const catalog = new CatalogStore(directory);
   app.use(catalogResources.airlines.path, airlinesRouter(catalog));

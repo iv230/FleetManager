@@ -32,7 +32,6 @@ export class Toolbar {
 
   protected readonly dispatchActive = isActive('/dispatch', this.router);
   protected readonly editActive = isActive('/edit', this.router);
-  protected readonly helloActive = isActive('/hello-world', this.router);
 
   protected readonly settingsOpen = signal(this.settingsService.consumeReopenRequest());
   protected readonly settingsBusy = this.settingsService.isBusy;

@@ -34,7 +34,7 @@ These development conventions apply to everyone working on the project, includin
 - Maintain light and dark themes.
 - Minimize custom CSS and avoid deep overrides of Material components.
 - Mark visible text with Angular i18n (`i18n` and related attributes). Use `group.message`
-  identifiers such as `@@icao.title` and `@@icao.readError`. Keep catalogs flat with identical keys
+  identifiers such as `@@catalog.name` and `@@catalog.save`. Keep catalogs flat with identical keys
   in each language.
 - Compile and package translations per locale. Do not add dynamic runtime translation.
 - Test visual changes in both themes.
@@ -66,7 +66,7 @@ Inject `FormBuilder` into a private `fb` field. Declare each control explicitly 
 private readonly fb = inject(FormBuilder).nonNullable;
 
 protected readonly form = this.fb.group({
-  icaoCode: this.fb.control('', [Validators.required, Validators.pattern(icaoInputPattern)]),
+  icaoCode: this.fb.control('', [Validators.required, Validators.pattern(/^[A-Z]{3}$/)]),
 });
 ```
 

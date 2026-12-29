@@ -106,7 +106,7 @@ Avoid creating empty folders for every kind of Angular component. Add `guards`, 
 - Check both light and dark themes after every significant UI change.
 - Keep visual hierarchy, spacing, colors and typography consistent.
 - Mark user-facing text with Angular i18n. Never leave hard-coded visible strings in templates.
-  Group identifiers by feature with a dot (`@@icao.title`, `@@icao.readError`) and keep catalogs
+  Group identifiers by feature with a dot (`@@catalog.name`, `@@catalog.save`) and keep catalogs
   flat.
 - Select, compile and package translation catalogs per locale. Do not add a dynamically loaded
   runtime translation service unless explicitly decided later.

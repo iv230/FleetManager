@@ -26,7 +26,7 @@ describe('Application navigation', () => {
 
   afterEach(() => http.verify());
 
-  it('starts on Dispatch and navigates to Edit through the second tab without loading the demo', async () => {
+  it('starts on Dispatch and navigates to Edit through the second tab', async () => {
     await router.navigateByUrl('/');
     TestBed.tick();
     for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
@@ -34,11 +34,7 @@ describe('Application navigation', () => {
     }
     await fixture.whenStable();
     const tabs = root.querySelectorAll<HTMLAnchorElement>('nav a');
-    expect(Array.from(tabs, (link) => link.textContent?.trim())).toEqual([
-      'Dispatch',
-      'Edit',
-      'Hello World',
-    ]);
+    expect(Array.from(tabs, (link) => link.textContent?.trim())).toEqual(['Dispatch', 'Edit']);
     expect(router.url).toBe('/dispatch');
     expect(root.querySelector('main h1')?.textContent).toBe('Dispatch');
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
@@ -55,8 +51,8 @@ describe('Application navigation', () => {
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('redirects existing View links to Dispatch', async () => {
-    await router.navigateByUrl('/view');
+  it.each(['/view', '/hello-world', '/unknown'])('redirects %s to Dispatch', async (path) => {
+    await router.navigateByUrl(path);
     TestBed.tick();
     for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
       http.expectOne(`/api/${resource}`).flush([]);
@@ -64,23 +60,5 @@ describe('Application navigation', () => {
     await fixture.whenStable();
     expect(router.url).toBe('/dispatch');
     expect(root.querySelector('nav a')?.getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('opens the demo directly and returns to Dispatch for an unknown route', async () => {
-    await router.navigateByUrl('/hello-world');
-    TestBed.tick();
-    http.expectOne('/api/hello').flush({ message: 'Test greeting' });
-    http.expectOne('/api/hello/icao').flush({ icaoCode: null });
-    await fixture.whenStable();
-    expect(root.querySelector('main h1')?.textContent).toBe('Test greeting');
-
-    await router.navigateByUrl('/unknown');
-    TestBed.tick();
-    for (const resource of ['airlines', 'networks', 'routes', 'airframes', 'aircraft-types']) {
-      http.expectOne(`/api/${resource}`).flush([]);
-    }
-    await fixture.whenStable();
-    expect(router.url).toBe('/dispatch');
-    expect(root.querySelector('main h1')?.textContent).toBe('Dispatch');
   });
 });

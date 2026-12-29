@@ -11,10 +11,5 @@ export const routes: Routes = [
     path: 'edit',
     loadComponent: () => import('./core/pages/edit/edit').then((module) => module.Edit),
   },
-  {
-    path: 'hello-world',
-    loadComponent: () =>
-      import('./hello-world/pages/hello-world/hello-world').then((module) => module.HelloWorld),
-  },
   { path: '**', redirectTo: 'dispatch' },
 ];

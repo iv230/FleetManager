@@ -5,17 +5,8 @@ import {
   airframeSchema,
   networkSchema,
   airlineSchema,
-  helloResponseSchema,
   routeSchema,
 } from '../src/index.ts';
-
-test('a greeting requires a non-empty message and no extra fields', () => {
-  const valid = { message: 'Hello World!' };
-  assert.deepEqual(helloResponseSchema.parse(valid), valid);
-  for (const invalid of [null, {}, { message: '' }, { message: 42 }, { ...valid, extra: true }]) {
-    assert.equal(helloResponseSchema.safeParse(invalid).success, false);
-  }
-});
 
 test('catalog models accept the documented fields and reject unexpected ones', () => {
   const airline = { id: 'b', icaoCode: 'AFR', name: 'Air France', baseIcaos: ['LFMN'] };

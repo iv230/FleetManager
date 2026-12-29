@@ -25,7 +25,7 @@ This record helps future development sessions avoid revisiting settled questions
 | efbX                       | No V1 integration. Keep future integration possible                                                       |
 | Import and export          | Mandatory bulk operations for managed entities, JSON only                                                 |
 | Target                     | Local Windows desktop application                                                                         |
-| Windows x64 demo           | Tauri 2, WebView2, bundled Node backend and NSIS installer                                                |
+| Windows x64 application    | Tauri 2, WebView2, bundled Node backend and NSIS installer                                                |
 
 ## Technical prototype choices
 
@@ -33,8 +33,8 @@ The prototype uses pnpm to link both applications to the contracts package witho
 externally. Express serves the local HTTP API. Named imports from `zod/mini` provide runtime checks
 and inferred TypeScript types while limiting the code bundled into Angular.
 
-**Dispatch** opens by default. **Edit** has its own route. The **Hello World** tab is temporary. The
-gear opens settings without leaving the active page.
+**Dispatch** opens by default. **Edit** has its own route. The gear opens settings without leaving
+the active page.
 
 `settings.json` stores the theme (system by default, light or dark) and language (automatic by
 default, French or English). Automatic language selection follows browser preferences and falls back

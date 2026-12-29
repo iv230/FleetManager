@@ -45,7 +45,7 @@ remain usable with their original local identifiers.
 **If you tested earlier builds of PR 4**, keep `data/airports.json` alongside the other files. The
 application uses it to convert old references to ICAO codes and leaves the file intact.
 
-## Test the Windows x64 demo
+## Test the Windows x64 application
 
 Run the `*-setup.exe` installer and open **Fleet Manager** from the Start menu. Installation applies
 only to the current user. The prototype is unsigned. If WebView2 is missing, the installer needs
@@ -120,9 +120,6 @@ and generate the flight in SimBrief.
 Fleet Manager settings require no pilot ID or password. Values sent when you click the button appear
 in the browser URL.
 
-The **Edit** tab manages the catalog. The third tab, **Hello World**, contains the API and local
-storage tests.
-
 The gear opens **Settings** in a fixed panel below the button in the upper right. Each selection
 saves automatically. Press Escape or click outside to close the panel and keep your choices. If a
 dropdown is open, Escape closes it first. If saving fails, the last saved settings are restored and
@@ -141,34 +138,18 @@ your saved preferences. If the file is invalid, fix or move it and choose **Try 
 
 ### Verify reads and writes
 
-1. Open **Hello World**. Check that the message appears and repeat the request.
-2. In **Local storage test**, enter `lf2`. The field should show `LF`. **Save and read back** stays
-   disabled and pressing Enter sends no request. Leave the field to display the error.
-3. Append `mn`. The field shows `LFMN` and the button becomes enabled. Choose **Save and read back**
-   or press Enter. The result should show `LFMN`.
-4. Open `%APPDATA%\FleetManager` in File Explorer and check the contents of `demo-icao.json`.
-
-```json
-{
-  "schemaVersion": 1,
-  "icaoCode": "LFMN"
-}
-```
-
-5. Close the window and check that the Fleet Manager Node process stops. Restart the application and
-   open **Hello World**. The field is empty and the result still shows `LFMN`.
-6. To confirm that the value comes from disk, close the application, replace `LFMN` with `LFKJ` in
-   the file and restart. Open **Hello World** and verify that the result shows `LFKJ`.
-
-The test checks only the code format. It creates no airport. Each replacement keeps the previous
-version in `demo-icao.json.bak`. The backend refuses to replace invalid JSON. Close the application
-and fix or move the document before retrying.
+1. Open **Edit** and check that all five catalog panels load. On a fresh installation, empty tables
+   are expected.
+2. Open **Settings**, change the theme and wait for the change to save.
+3. Close the window and check that the Fleet Manager Node process stops. Restart Fleet Manager and
+   verify that **Dispatch** opens with the saved theme.
+4. Open **Edit** and check the catalog again. Restore your previous theme if desired.
 
 ## Develop in a browser
 
-The demo runs without MSFS or Tauri. On the Linux development VM, if `APPDATA` is unset, the backend
-uses `$XDG_CONFIG_HOME/FleetManager` or `~/.config/FleetManager`. Preferences and test files are
-created on the first save.
+The web application runs without MSFS or Tauri. On the Linux development VM, if `APPDATA` is unset,
+the backend uses `$XDG_CONFIG_HOME/FleetManager` or `~/.config/FleetManager`. Preferences and
+catalog files are created on the first save.
 
 Development prerequisites for this version of the repository include both tools below.
 
@@ -197,8 +178,8 @@ pnpm --filter @fleet-manager/frontend dev
 pnpm --filter @fleet-manager/frontend dev:fr
 ```
 
-In **Hello World**, stop the backend and repeat the check. Restart the backend and choose **Try
-again**. The API message stays in English in both builds.
+Stop the backend and navigate from **Edit** to **Dispatch**. Check that the catalog error appears.
+Restart the backend and choose **Reload** to retry.
 
 ### Checks
 
@@ -219,7 +200,7 @@ start the compiled API. For development, `pnpm dev` provides the web server and 
 
 Use a **Windows x64** machine with internet access and run the commands below in **PowerShell**. You
 can build the installer without Microsoft Flight Simulator. If you only want to install an existing
-build, skip to [Test the Windows x64 demo](#test-the-windows-x64-demo).
+build, skip to [Test the Windows x64 application](#test-the-windows-x64-application).
 
 ### 1. Set up the build machine once
 
@@ -330,8 +311,8 @@ with other tools.
 - Node.js and TypeScript backend with Express proposed for the local REST API.
 - Shared TypeScript contracts package with Zod schemas and inferred types.
 - Readable JSON files in `%APPDATA%/FleetManager/`.
-- Windows x64 demo with Tauri 2, WebView2 and a companion Node process, distributed through an NSIS
-  installer.
+- Windows x64 application with Tauri 2, WebView2 and a companion Node process, distributed through
+  an NSIS installer.
 
 ## Documentation
 
