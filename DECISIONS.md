@@ -1,116 +1,61 @@
-# Décisions et arbitrages
+# Decisions and open questions
 
-Ce fichier conserve les décisions prises afin que les futures sessions
-de développement ne réouvrent pas inutilement les mêmes sujets.
+This record helps future development sessions avoid revisiting settled questions unnecessarily.
 
-## Décisions confirmées
+## Confirmed decisions
 
-  ---------------------------------------------------------------------
-  Sujet                              Décision
-  ---------------------------------- ----------------------------------
-  Nom du projet                      Fleet Manager
+| Topic                      | Decision                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Project name               | Fleet Manager                                                                                             |
+| Purpose                    | Desktop application for managing fleets and routes in MSFS                                                |
+| Frontend                   | Angular 22                                                                                                |
+| Angular organization       | Standalone components, features under `app/`, screens in `pages/` and other components in `components/`   |
+| Angular services           | Private injection. Views access read-only signals and component methods                                   |
+| UI library                 | Angular Material only                                                                                     |
+| Themes                     | Consistent light and dark themes throughout the application                                               |
+| CSS                        | Limit custom CSS and favor Angular Material components and theming                                        |
+| Internationalization       | Angular i18n with `i18n` markers. Compile and package translations per locale without runtime translation |
+| Backend                    | Separate TypeScript project. Express and a local REST API proposed                                        |
+| Contracts                  | Shared TypeScript package for frontend and backend. Zod recommended                                       |
+| Persistence                | JSON files under `%APPDATA%`                                                                              |
+| Database                   | None                                                                                                      |
+| Airport network membership | Derived automatically from use by at least one route                                                      |
+| Aircraft                   | One record per aircraft with type and registration                                                        |
+| SimBrief                   | Saved Airframe ID per aircraft and a flight planning link that opens in the browser                       |
+| efbX                       | No V1 integration. Keep future integration possible                                                       |
+| Import and export          | Mandatory bulk operations for managed entities, JSON only                                                 |
+| Target                     | Local Windows desktop application                                                                         |
+| Windows x64 demo           | Tauri 2, WebView2, bundled Node backend and NSIS installer                                                |
 
-  Usage                              Application desktop de gestion de
-                                     flotte et de routes pour MSFS
+## Technical prototype choices
 
-  Frontend                           Angular 22
+The prototype uses pnpm to link both applications to the contracts package without publishing it
+externally. Express serves the local HTTP API. Named imports from `zod/mini` provide runtime checks
+and inferred TypeScript types while limiting the code bundled into Angular.
 
-  Style Angular                      Composants standalone,
-                                     pseudo-modules sous `app/`,
-                                     écrans dans `pages/` et autres
-                                     composants dans `components/`
+**Dispatch** opens by default. **Edit** has its own route. The **Hello World** tab is temporary. The
+gear opens settings without leaving the active page.
 
-  Services Angular                   Injection privée, signaux de
-                                     lecture et méthodes du composant
-                                     accessibles depuis la vue
+`settings.json` stores the theme (system by default, light or dark) and language (automatic by
+default, French or English). Automatic language selection follows browser preferences and falls back
+to English. When the effective language changes, only the UI reloads, using the corresponding
+compiled build on the same tab.
 
-  Bibliothèque UI                    Angular Material exclusivement
+Backend and contract tests use the Node.js test runner. The frontend uses the Angular runner with
+Vitest and jsdom. Biome checks TypeScript and Prettier handles formatting, including Angular
+templates and SCSS stylesheets.
 
-  Thèmes                             Thème clair et thème sombre,
-                                     cohérents dans toute l'application
+## Catalog
 
-  CSS                                Limiter le CSS custom ;
-                                     privilégier les composants et le
-                                     theming Angular Material
+- Bases and route endpoints use ICAO codes. Each network belongs to an airline and selects types
+  from a shared list.
+- A route references its airline through its network. Opposite sectors can share a `routePairId`.
+- Deletion is rejected if it would leave a dangling reference.
+- Each [JSON import](CATALOG_API.md) adds to one versioned collection after [model](DATA_MODEL.md)
+  validation. Storage keeps a backup and replaces each file atomically.
 
-  Internationalisation               Angular i18n avec marqueurs
-                                     `i18n`, traductions intégrées au
-                                     build/packaging par locale, pas de
-                                     traduction runtime
+## Open questions
 
-  Backend                            Projet TypeScript séparé du
-                                     frontend ; Express/API REST locale
-                                     envisagé
-
-  Contrats                           Package TypeScript partagé entre
-                                     frontend et backend ; Zod
-                                     recommandé
-
-  Persistance                        Fichiers JSON sous `%APPDATA%`
-
-  Base de données                    Aucune
-
-  Aéroport dans le réseau            Dérivé automatiquement de
-                                     l'utilisation dans au moins une
-                                     route
-
-  Avions                             Une entrée par avion individuel,
-                                     avec type et immatriculation
-
-  SimBrief                           Identifiant Saved Airframe associé
-                                     à chaque avion et lien de
-                                     préparation dans le navigateur
-
-  efbX                               Pas d'intégration V1 ; seulement
-                                     conserver une architecture qui ne
-                                     bloque pas une évolution future
-
-  Import/export                      Obligatoires en masse pour les
-                                     entités gérées, au format JSON
-                                     uniquement
-
-  Cible                              Application desktop Windows locale
-
-  Démo Windows x64                   Tauri 2 / WebView2, backend Node
-                                     embarqué et installateur NSIS
-  ---------------------------------------------------------------------
-
-## Choix du prototype technique
-
-Le prototype utilise pnpm pour relier les deux applications au package
-de contrats sans publication externe. Express sert l’API HTTP locale.
-Les imports nommés de `zod/mini` fournissent les contrôles à l’exécution
-et les types TypeScript inférés en limitant le code embarqué dans Angular.
-
-La page **Dispatch** s’ouvre par défaut. **Édition** est une route
-distincte. L’onglet **Hello World** reste temporaire. La roue crantée
-ouvre les paramètres sans quitter la page active.
-
-`settings.json` conserve le thème (système par défaut, clair ou sombre)
-et la langue (automatique par défaut, français ou anglais). La langue
-automatique suit les préférences du navigateur, avec repli sur l’anglais.
-Un changement de langue effective recharge uniquement l’interface sur
-le même onglet, à partir de la version compilée correspondante.
-
-Les tests du backend et des contrats utilisent le module de test de
-Node.js. Le frontend utilise le lanceur Angular avec Vitest et jsdom.
-Biome analyse le TypeScript et Prettier prend en charge le formatage,
-y compris les templates Angular et les feuilles de style SCSS.
-
-## Catalogue
-
-- Les bases et les extrémités des routes sont des codes ICAO. Chaque réseau appartient à
-  une compagnie et sélectionne ses types dans un référentiel commun.
-- Une route référence sa compagnie via son réseau. Deux secteurs
-  inverses peuvent partager un `routePairId`.
-- Une suppression qui laisserait une référence orpheline est refusée.
-- Chaque [import JSON](CATALOG_API.md) complète une seule collection
-  versionnée, après validation du [modèle](DATA_MODEL.md). Le stockage
-  conserve une sauvegarde et remplace chaque fichier de façon atomique.
-
-## À trancher
-
-- Validation sur Windows de l’installation, du lancement dans
-  WebView2 et de l’arrêt du processus Node compagnon.
-- Règles de numérotation des vols par compagnie.
-- Stratégie de migration des fichiers JSON si le schéma évolue.
+- Verify installation, WebView2 startup and companion Node process shutdown on Windows.
+- Define flight numbering rules per airline.
+- Choose a JSON file migration strategy for future schema changes.

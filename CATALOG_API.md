@@ -1,17 +1,17 @@
-# API locale du catalogue
+# Local catalog API
 
-## Essai sans Angular
+## Try the API without Angular
 
-Depuis la racine du dépôt, après installation des dépendances, lancer
-le backend avec un répertoire temporaire isolé sous Linux.
+After installing dependencies, run the backend from the repository root with an isolated temporary
+directory on Linux.
 
 ```bash
 pnpm --filter @fleet-manager/contracts build
 APPDATA="$(mktemp -d)" pnpm --filter @fleet-manager/backend dev
 ```
 
-Dans un autre terminal, créer une compagnie sans base, puis vérifier
-qu’elle figure dans l’export avec son code ICAO.
+In another terminal, create an airline without a base, then check that the export includes its ICAO
+code.
 
 ```bash
 curl -i http://127.0.0.1:3000/api/airlines \
@@ -21,41 +21,40 @@ curl -i http://127.0.0.1:3000/api/airlines \
 curl http://127.0.0.1:3000/api/airlines/export
 ```
 
-Une seconde création avec le même code renvoie 409. Les écritures exigent
-l’origine indiquée en développement ou celle du serveur local en mode
-Windows installé. Les requêtes ne prennent aucun paramètre de recherche.
+Creating another airline with the same code returns 409. Writes require the origin shown above in
+development or the local server's origin in the installed Windows application. Requests accept no
+query parameters.
 
-## Ressources
+## Resources
 
-| Chemin | Valeur de `entity` | Fichier dans `data/` |
-| --- | --- | --- |
-| `/api/airlines` | `airlines` | `airlines.json` |
+| Path                  | `entity` value  | File in `data/`       |
+| --------------------- | --------------- | --------------------- |
+| `/api/airlines`       | `airlines`      | `airlines.json`       |
 | `/api/aircraft-types` | `aircraftTypes` | `aircraft-types.json` |
-| `/api/networks` | `networks` | `networks.json` |
-| `/api/airframes` | `airframes` | `airframes.json` |
-| `/api/routes` | `routes` | `routes.json` |
+| `/api/networks`       | `networks`      | `networks.json`       |
+| `/api/airframes`      | `airframes`     | `airframes.json`      |
+| `/api/routes`         | `routes`        | `routes.json`         |
 
-Chaque ressource dispose de son propre routeur. Les opérations suivantes
-s’appliquent à chacun des chemins ci-dessus, représenté par `R`.
+Each resource has its own router. The following operations apply to each path above, represented by
+`R`.
 
-| Requête | Corps JSON | Résultat |
-| --- | --- | --- |
-| `GET R` | Aucun | 200, tableau, vide si le fichier est absent |
-| `GET R/:id` | Aucun | 200, objet |
-| `POST R` | Objet sans `id` | 201, objet avec UUID et en-tête `Location` |
-| `PUT R/:id` | Objet complet sans `id` | 200, objet remplacé avec le même identifiant |
-| `DELETE R/:id` | Aucun | 204, sans suppression en cascade |
-| `GET R/export` | Aucun | 200, document versionné |
-| `PUT R/import` | Document versionné | 204, ajout des nouvelles entrées |
+| Request        | JSON body                    | Result                                           |
+| -------------- | ---------------------------- | ------------------------------------------------ |
+| `GET R`        | None                         | 200, array, empty if the file is absent          |
+| `GET R/:id`    | None                         | 200, object                                      |
+| `POST R`       | Object without `id`          | 201, object with UUID and `Location` header      |
+| `PUT R/:id`    | Complete object without `id` | 200, replacement object with the same identifier |
+| `DELETE R/:id` | None                         | 204, no cascading deletion                       |
+| `GET R/export` | None                         | 200, versioned document                          |
+| `PUT R/import` | Versioned document           | 204, new entries added                           |
 
-Les corps utilisent `application/json` en UTF-8. La limite est de 64 Kio
-par écriture individuelle et de 5 Mio par import. Le serveur limite
-également la taille de chaque collection au format d’export à 5 Mio.
+Bodies use UTF-8 `application/json`. The limit is 64 KiB per individual write and 5 MiB per import.
+The server also limits each collection to 5 MiB in export format.
 
-## Création simultanée de deux secteurs
+## Creating two sectors together
 
-`POST /api/routes/pair` accepte les champs d’un secteur sans `id` avec
-`routePairId` et `returnFlightNumber` obligatoires. Exemple pour un réseau existant.
+`POST /api/routes/pair` accepts the fields of a sector without `id` and requires both `routePairId`
+and `returnFlightNumber`. This example uses an existing network.
 
 ```json
 {
@@ -68,17 +67,15 @@ par écriture individuelle et de 5 Mio par import. Le serveur limite
 }
 ```
 
-Le retour reprend le réseau et les éventuelles restrictions de types en
-inversant départ et arrivée. Le serveur attribue deux UUID, valide et
-enregistre les deux secteurs dans la même écriture, puis renvoie 201 avec
-le tableau des deux objets, aller en premier. Un conflit rejette les deux.
+The return sector uses the same network and any type restrictions, reversing the departure and
+arrival airports. The server assigns two UUIDs, validates and saves both sectors in a single write,
+then returns 201 with an array containing both objects, outbound first. A conflict rejects both.
 
-## Import et export
+## Import and export
 
-Les cinq exports utilisent `schemaVersion: 3`. Chaque document contient
-une seule collection. Les UUID des lignes et les clés étrangères locales
-restent sur la machine. Voici un fichier accepté par `PUT /api/airframes/import`
-si les codes `AFR` et `A320` existent dans les référentiels locaux.
+All five exports use `schemaVersion: 3`. Each document contains one collection. Row UUIDs and local
+foreign keys stay on the original machine. `PUT /api/airframes/import` accepts the following
+document if `AFR` and `A320` already exist in the local reference data.
 
 ```json
 {
@@ -95,69 +92,58 @@ si les codes `AFR` et `A320` existent dans les référentiels locaux.
 }
 ```
 
-| Collection | Champs de chaque élément en version 3 | Clé de rapprochement |
-| --- | --- | --- |
-| `airlines` | `icaoCode`, `name`, `baseIcaos[]` | Code ICAO |
-| `aircraftTypes` | `icaoCode`, `name` | Code ICAO |
-| `networks` | `airlineIcao`, `name`, `aircraftTypeIcaos[]` | Compagnie et nom du réseau |
-| `airframes` | `airlineIcao`, `aircraftTypeIcao`, `registration`, `simBriefAirframeId?` | Immatriculation |
-| `routes` | `airlineIcao`, `networkName`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIcaos[]?`, `routePairId?` | Réseau, départ, arrivée et numéro de vol |
+| Collection      | Fields per item in version 3                                                                                         | Matching key                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `airlines`      | `icaoCode`, `name`, `baseIcaos[]`                                                                                    | ICAO code                                     |
+| `aircraftTypes` | `icaoCode`, `name`                                                                                                   | ICAO code                                     |
+| `networks`      | `airlineIcao`, `name`, `aircraftTypeIcaos[]`                                                                         | Airline and network name                      |
+| `airframes`     | `airlineIcao`, `aircraftTypeIcao`, `registration`, `simBriefAirframeId?`                                             | Registration                                  |
+| `routes`        | `airlineIcao`, `networkName`, `departureIcao`, `arrivalIcao`, `flightNumber`, `aircraftTypeIcaos[]?`, `routePairId?` | Network, departure, arrival and flight number |
 
-Le suffixe `?` indique un champ facultatif. La recherche d’un réseau ou
-d’une immatriculation ignore la casse. Les noms commerciaux des compagnies
-et des types peuvent varier entre utilisateurs sans empêcher le rattachement
-d’un avion. Le profil SimBrief et la clé de paire de vols sont conservés.
+A trailing `?` marks an optional field. Network and registration matching is case-insensitive.
+Airline and aircraft type display names can differ between users without preventing an aircraft
+match. The SimBrief profile and flight pair key are preserved.
 
-Sur une installation vide, importer dans l’ordre du tableau. Si les
-références nécessaires existent déjà, importer uniquement la collection
-souhaitée. Le serveur attribue un UUID local aux nouvelles entrées.
-Il ignore les entrées identiques. Une même clé avec des valeurs différentes,
-une référence inconnue ou un type interdit sur le réseau annule tout le
-fichier (409). Les données déjà présentes restent intactes. Chaque requête
-est indépendante. Un tableau vide ne modifie rien.
+On an empty installation, import collections in table order. If the required references already
+exist, import only the desired collection. The server assigns a local UUID to new entries and skips
+identical entries. A matching key with different values, an unknown reference or a type disallowed
+on the network rejects the entire file (409). Existing data stays intact. Each request is
+independent. An empty array changes nothing.
 
-### Compatibilité avec les anciens exports
+### Compatibility with older exports
 
-Le serveur accepte aussi les documents locaux en version 2 pour `airlines`
-et `routes`, en version 1 pour `aircraftTypes`, `networks` et `airframes`.
-Ces fichiers conservent leurs identifiants et suivent les règles de fusion
-par identifiant. Un même identifiant avec des valeurs différentes ou un
-secteur déjà présent sous un autre identifiant provoque un conflit.
-Un UUID étranger seul ne permet pas de retrouver un code ICAO. Mettre à
-jour l’installation d’origine et refaire l’export avant de le partager.
+The server also accepts local version 2 documents for `airlines` and `routes` and version 1 for
+`aircraftTypes`, `networks` and `airframes`. These files retain their identifiers and follow
+ID-based merge rules. Reusing an identifier with different values or importing an existing sector
+under a different identifier causes a conflict. An external UUID alone cannot identify an ICAO code.
+Update the source installation and export again before sharing.
 
-## Conversion des fichiers locaux de la première démo
+## Converting local files from the first demo
 
-Pour les fichiers locaux `airlines.json` et `routes.json` en version 1,
-le backend résout les anciens identifiants avec `airports.json` à la lecture.
-Le premier changement de chaque collection convertie écrit la version 2
-et sauvegarde la version 1 en `.bak`. Une référence introuvable bloque
-la conversion sans écriture. L’ancien index reste intact et ne dispose
-plus d’endpoint HTTP. Pour obtenir un export compatible à partir des
-anciennes données locales, les réexporter depuis la nouvelle version.
-Les seuls exports v1 de compagnies et de routes ne suffisent pas à
-reconstituer les codes et ne sont pas acceptés à l’import.
+When reading local version 1 `airlines.json` and `routes.json` files, the backend resolves old
+identifiers through `airports.json`. The first change to each converted collection writes version 2
+and backs up version 1 as `.bak`. An unresolved reference blocks conversion without writing. The old
+index remains intact and no longer has an HTTP endpoint. Export the old local data again from the
+new version to obtain a compatible file. Version 1 airline and route exports alone lack the
+information needed to reconstruct the codes and cannot be imported.
 
-## Erreurs et récupération
+## Errors and recovery
 
-Les erreurs contiennent un champ `error`. Les erreurs de schéma peuvent
-aussi contenir `issues` avec le chemin et le message de chaque anomalie.
-Le composant `CatalogError` affiche le détail au survol ou au clic sur
-le message traduit. Il présente jusqu’à cinq erreurs de validation à la fois.
+Errors contain an `error` field. Schema errors may also include `issues` with a path and message for
+each problem. Hover over or click the translated message to see details in `CatalogError`. It shows
+up to five validation errors at a time.
 
-| HTTP | Cause |
-| --- | --- |
-| 400 | JSON, schéma, version, identifiant ou paramètres invalides |
-| 403 | Hôte ou origine refusé, origine absente sur une écriture |
-| 404 | Objet ou ressource introuvable |
-| 409 | Doublon, relation invalide, collection trop grande, catalogue verrouillé ou fichier invalide |
-| 413 / 415 | Corps trop volumineux ou format non pris en charge |
-| 500 | Erreur d’accès au stockage |
+| HTTP      | Cause                                                                                 |
+| --------- | ------------------------------------------------------------------------------------- |
+| 400       | Invalid JSON, schema, version, identifier or parameters                               |
+| 403       | Rejected host or origin, or missing origin on a write                                 |
+| 404       | Object or resource not found                                                          |
+| 409       | Duplicate, invalid relationship, oversized collection, locked catalog or invalid file |
+| 413 / 415 | Body too large or unsupported format                                                  |
+| 500       | Storage access error                                                                  |
 
-Les fichiers résident dans `%APPDATA%/FleetManager/data/` sous Windows.
-Chaque remplacement conserve la version précédente dans un fichier
-`.json.bak`. Une lecture vérifie le schéma de la collection demandée.
-Si un fichier est endommagé, arrêter les instances, conserver une copie
-du fichier et restaurer une version cohérente avant toute nouvelle écriture.
-Après un arrêt brutal, déplacer les éventuels fichiers résiduels
-`catalog.lock` ou `.json.tmp` uniquement après avoir fermé toutes les instances.
+On Windows, files reside in `%APPDATA%/FleetManager/data/`. Each replacement keeps the previous
+version in a `.json.bak` file. Reads validate the requested collection's schema. If a file is
+damaged, stop all instances, keep a copy of the file and restore a consistent version before writing
+again. After an unexpected shutdown, move any leftover `catalog.lock` or `.json.tmp` files only
+after closing all instances.

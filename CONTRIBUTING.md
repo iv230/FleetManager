@@ -1,86 +1,66 @@
-# Contribuer à Fleet Manager
+# Contributing to Fleet Manager
 
-Ce document décrit les conventions de développement du projet, y compris
-pour le travail délégué à un agent IA.
+These development conventions apply to everyone working on the project, including AI agents.
 
-## 1. Avant de commencer
+## 1. Before you start
 
--   Lire `AGENTS.md` et les documents pertinents.
--   Vérifier l'état du dépôt et les changements déjà présents.
--   Comprendre le comportement existant avant de le modifier.
--   Identifier les critères d'acceptation.
--   Si une règle métier n'est pas documentée, la signaler plutôt que
-    l'inventer.
+- Read `AGENTS.md` and the relevant documentation.
+- Check the repository state and any existing changes.
+- Understand the current behavior before changing it.
+- Identify acceptance criteria.
+- Flag undocumented business rules instead of inventing them.
 
-## 2. Organisation du code
+## 2. Code organization
 
--   Frontend et backend sont deux applications distinctes.
--   Les contrats communs résident dans `packages/contracts`.
--   Le frontend ne manipule pas le système de fichiers.
--   Le backend encapsule les règles métier et la persistance.
--   Le domaine ne doit pas dépendre du framework HTTP ou du framework
-    UI.
--   Chaque pseudo-module Angular est directement sous
-    `apps/frontend/src/app/<fonctionnalité>/`. Ne pas ajouter de niveau
-    `features/`. Ranger les écrans dans `pages/<nom>/`, les composants
-    secondaires dans `components/<nom>/` et les services dans `services/`.
-    Les fichiers du composant standalone et ses tests restent ensemble.
--   Angular Material est l'unique bibliothèque de composants UI.
--   Créer les dossiers et abstractions au moment où ils deviennent
-    utiles, pas par anticipation.
+- Keep the frontend and backend as separate applications.
+- Place shared contracts in `packages/contracts`.
+- Keep file system access out of the frontend.
+- Encapsulate business rules and persistence in the backend.
+- Keep the domain independent of the HTTP and UI frameworks.
+- Place Angular features directly under `apps/frontend/src/app/<feature>/`. Do not add a `features/`
+  layer. Put screens in `pages/<name>/`, child components in `components/<name>/` and services in
+  `services/`. Keep standalone component files and tests together.
+- Use Angular Material as the only UI component library.
+- Create folders and abstractions when you need them.
 
-## 3. Interface Angular
+## 3. Angular UI
 
--   Réserver le composant racine à la mise en page et à l’assemblage
-    des composants. Isoler la barre d’outils et chaque écran.
--   Confier tous les appels HTTP et la validation des réponses à des
-    services Angular injectables, même pour les démonstrations.
--   Dans un template multiligne, terminer la balise ouvrante avant le
-    retour à la ligne, indenter le contenu et placer la balise fermante
-    sur sa propre ligne. Exécuter `pnpm format` avant la revue.
--   Utiliser Angular Material pour les composants d'interface.
--   Maintenir une cohérence visuelle globale.
--   Utiliser le theming Material et ses tokens pour les couleurs et les
-    états.
--   Maintenir les thèmes clair et sombre.
--   Limiter le CSS custom et éviter les surcharges profondes des
-    composants Material.
--   Marquer les textes visibles avec Angular i18n (`i18n` et attributs
-    associés). Utiliser des identifiants au format `groupe.message`,
-    par exemple `@@icao.title` et `@@icao.readError`. Les catalogues
-    restent plats avec les mêmes clés dans chaque langue.
--   Les traductions sont compilées et packagées par locale ; ne pas
-    ajouter de traduction dynamique runtime.
--   Tester les changements visuels dans les deux thèmes.
+- Reserve the root component for layout and composition. Isolate the toolbar and each screen.
+- Delegate all HTTP requests and response validation to injectable Angular services, even in demos.
+- In multiline templates, finish the opening tag before the line break, indent the content and place
+  the closing tag on its own line. Run `pnpm format` before review.
+- Use Angular Material components and maintain visual consistency throughout the application.
+- Use Material theming and tokens for colors and states.
+- Maintain light and dark themes.
+- Minimize custom CSS and avoid deep overrides of Material components.
+- Mark visible text with Angular i18n (`i18n` and related attributes). Use `group.message`
+  identifiers such as `@@icao.title` and `@@icao.readError`. Keep catalogs flat with identical keys
+  in each language.
+- Compile and package translations per locale. Do not add dynamic runtime translation.
+- Test visual changes in both themes.
 
-Séparer par une ligne vide les étapes logiques des méthodes, y compris
-dans les boucles. Regrouper les déclarations, isoler les gardes et
-distinguer la préparation des valeurs de leur utilisation.
+Separate logical steps in methods with blank lines, including inside loops. Group declarations,
+isolate guards and separate value preparation from use.
 
-### Requêtes HTTP et RxJS
+### HTTP requests and RxJS
 
-Chaque méthode d’accès à l’API renvoie un `Observable<T>` qui émet la
-réponse validée. Le service peut utiliser `pipe()` pour valider la réponse,
-enchaîner des requêtes ou mettre à jour ses signaux. Le composant
-s’abonne et lie la durée de vie du flux à la sienne avec
-`takeUntilDestroyed`. Il peut lui aussi utiliser `pipe()`. Placer la
-gestion de la destruction après les opérateurs qui ouvrent d’autres flux.
+Each API method returns an `Observable<T>` that emits the validated response. A service can use
+`pipe()` to validate responses, chain requests or update signals. The component subscribes and ties
+the stream lifetime to its own with `takeUntilDestroyed`. It can also use `pipe()`. Place teardown
+after operators that open additional streams.
 
-Ne pas appeler `subscribe()` dans un service HTTP. Ne pas utiliser
-`Promise`, `async/await`, `firstValueFrom` ou `lastValueFrom` pour
-ces échanges. Au démarrage, retourner directement le flux à
-`provideAppInitializer`. Angular s’y abonne et attend sa fin.
+Never call `subscribe()` in an HTTP service. Avoid `Promise`, `async/await`, `firstValueFrom` and
+`lastValueFrom` for these exchanges. At startup, return the stream directly to
+`provideAppInitializer`. Angular subscribes and waits for completion.
 
-### Formulaires réactifs
+### Reactive forms
 
-Regrouper les champs dans un élément `<form [formGroup]="form">`.
-Pour une sauvegarde automatique, écouter `valueChanges` sur le groupe
-et vérifier sa validité. Utiliser `{ emitEvent: false }` lors d’une
-restauration pour éviter une nouvelle écriture.
+Group fields in a `<form [formGroup]="form">` element. For autosave, listen to the group's
+`valueChanges` and check validity. Use `{ emitEvent: false }` when restoring values to avoid another
+write.
 
-Injecter `FormBuilder` dans un champ privé `fb`. Dans `fb.group()`,
-déclarer chaque contrôle explicitement avec `this.fb.control()`.
-Utiliser `nonNullable` lorsque les champs ne peuvent pas valoir `null`.
+Inject `FormBuilder` into a private `fb` field. Declare each control explicitly with
+`this.fb.control()` inside `fb.group()`. Use `nonNullable` for fields that cannot be `null`.
 
 ```ts
 private readonly fb = inject(FormBuilder).nonNullable;
@@ -90,29 +70,22 @@ protected readonly form = this.fb.group({
 });
 ```
 
-Tout bouton qui valide un formulaire reste désactivé tant que ce
-formulaire n’est pas valide, y compris pendant une validation asynchrone.
-En Angular, tester `form.valid` pour exiger l’état `VALID`. Conserver
-les autres conditions de désactivation, par exemple une requête en cours.
-Réutiliser la même condition dans le gestionnaire de soumission pour
-couvrir aussi la touche Entrée et les soumissions programmatiques.
+Keep every submit button disabled until its form is valid, including during asynchronous validation.
+Check `form.valid` to require the Angular `VALID` state. Preserve any other disabling conditions,
+such as a pending request. Apply the same guard in the submit handler to cover Enter and
+programmatic submissions.
 
-Pour une validation explicite, traiter `ngSubmit` dans le composant.
-Séparer par une ligne vide les gardes, la validation et la transmission
-au service. Un exemple de saisie
-peut apparaître dans le champ vide au focus avec un `placeholder` traduit.
-Conserver un libellé et des messages de validation explicites.
+For explicit submission, handle `ngSubmit` in the component. Separate guards, validation and the
+service call with blank lines. A translated `placeholder` can show an example when an empty field
+receives focus. Keep labels and validation messages explicit.
 
-### Accès aux services depuis une vue
+### Accessing services from a view
 
-Injecter chaque service dans un champ `private readonly`. Le template
-et les liaisons `host` utilisent seulement les signaux et les méthodes
-du composant. Exposer les signaux de lecture avec `protected readonly`.
-Conserver les signaux modifiables dans le service et utiliser
-`asReadonly()` pour en partager la lecture.
+Inject each service into a `private readonly` field. Templates and `host` bindings use only
+component signals and methods. Expose read-only signals through `protected readonly` fields. Keep
+writable signals inside the service and share read access through `asReadonly()`.
 
-Exemple de composant qui relaie un signal de liste et une action de
-rafraîchissement, à titre illustratif.
+This component forwards a list signal and a refresh action.
 
 ```ts
 export class AirframeList {
@@ -134,84 +107,69 @@ export class AirframeList {
 <button matButton (click)="reload()" i18n="@@airframes.refresh">Refresh</button>
 ```
 
-Relayer le signal lui-même pour conserver les mises à jour. Affecter
-`this.airframeService.airframes()` au champ ne conserverait que la valeur
-au moment de l’initialisation. Ne jamais référencer un service, une
-ressource HTTP ou appeler `.set()` ou `.update()` dans le template.
+Forward the signal itself to retain updates. Assigning `this.airframeService.airframes()` to the
+field would capture only the initial value. Never reference a service or HTTP resource or call
+`.set()` or `.update()` in a template.
 
-## 4. Langue du projet
+## 4. Project language
 
--   Tout le code source est en anglais.
--   Noms de variables, fonctions, classes, interfaces, types,
-    propriétés, constantes, fichiers source et tests : anglais.
--   Commentaires, docstrings et messages techniques générés par le code
-    : anglais.
--   Messages de commit, noms de branches et descriptions de pull
-    requests : anglais.
--   Interactions techniques avec les outils de développement et les
-    agents : anglais.
--   Textes source de l'interface : anglais ; les autres langues sont
-    gérées par Angular i18n.
--   Documentation Markdown (`.md`) : français. Les exemples de code
-    qu'elle contient restent en anglais.
+Use English for all of the following.
+
+- Source code, including variables, functions, classes, interfaces, types, properties, constants,
+  source filenames and tests.
+- Comments, docstrings and technical messages generated by code.
+- Commit messages, branch names and pull request descriptions.
+- Technical interactions with development tools and agents.
+- Source UI text. Use Angular i18n for other languages.
+- Markdown documentation (`.md`) and embedded code examples.
 
 ## 5. TypeScript
 
--   Séparer deux membres de classe par une ligne vide dès que l’un
-    d’eux occupe plusieurs lignes. Regrouper les déclarations courtes
-    consécutives. La commande `pnpm lint` vérifie la séparation autour
-    des membres multilignes avec le compilateur TypeScript.
--   Éviter `any`. Si une exception est indispensable, la justifier et la
-    circonscrire.
--   Préférer `unknown` aux données non typées, puis valider.
--   Utiliser des types explicites aux frontières des modules et des API.
--   Ne pas dupliquer les contrats frontend/backend.
--   Éviter les conversions implicites de chaînes métier en nombres,
-    notamment pour les numéros de vol et codes.
+- Separate adjacent class members with a blank line whenever either spans multiple lines. Group
+  consecutive short declarations. `pnpm lint` checks spacing around multiline members using the
+  TypeScript compiler.
+- Avoid `any`. Justify and limit unavoidable exceptions.
+- Use `unknown` for untyped data, then validate it.
+- Use explicit types at module and API boundaries.
+- Never duplicate frontend and backend contracts.
+- Avoid implicit numeric conversion of domain strings, especially flight numbers and codes.
 
-## 6. API et erreurs
+## 6. API and errors
 
--   Valider toutes les entrées côté backend.
--   Utiliser des réponses d'erreur cohérentes et documentées.
--   Utiliser les codes HTTP de manière idiomatique.
--   Ne pas exposer les chemins internes ou les détails sensibles du
-    système dans les erreurs envoyées à l'UI.
--   Ne pas fournir d'endpoint d'accès arbitraire au système de fichiers.
+- Validate all inputs in the backend.
+- Use consistent, documented error responses.
+- Follow standard HTTP status code conventions.
+- Keep internal paths and sensitive system details out of errors sent to the UI.
+- Never provide an endpoint for arbitrary file system access.
 
-## 7. Persistance et import/export
+## 7. Persistence, import and export
 
--   Toute écriture passe par le service de persistance backend.
--   Valider avant d'écrire.
--   Préserver les données existantes en cas d'erreur.
--   Utiliser une écriture atomique et une sauvegarde adaptée.
--   Ne pas ajouter de base de données.
--   Les fonctionnalités d'import/export sont au format JSON uniquement.
--   Valider l'intégralité d'un fichier importé avant d'appliquer les
-    changements.
--   Le comportement fusion/remplacement doit être explicite.
--   En cas d'échec, ne pas appliquer de modification partielle.
--   Produire des exports documentés, lisibles et réimportables.
+- Route all writes through the backend persistence service.
+- Validate before writing.
+- Preserve existing data on failure.
+- Use atomic writes and appropriate backups.
+- Do not add a database.
+- Support JSON only for import and export.
+- Validate the entire imported file before applying changes.
+- Make merge or replacement behavior explicit.
+- Never apply partial changes on failure.
+- Produce documented, readable exports that can be imported again.
 
-## 8. Dépendances
+## 8. Dependencies
 
-Avant d'ajouter une dépendance : 1. Vérifier si la plateforme ou le
-projet couvre déjà le besoin. 2. Évaluer maintenance, taille, licence et
-compatibilité. 3. Expliquer pourquoi elle est nécessaire. 4. Éviter les
-bibliothèques redondantes, en particulier une deuxième bibliothèque UI
-ou i18n.
+Before adding a dependency, check whether the platform or project already covers the need. Evaluate
+maintenance, size, license and compatibility. Explain why the dependency is necessary. Avoid
+redundant libraries, especially a second UI or i18n library.
 
-## 9. Commits et changements
+## 9. Commits and changes
 
--   Préférer des changements petits, cohérents et faciles à relire.
--   Éviter les refactorisations opportunistes.
--   Un changement fonctionnel doit inclure ses tests pertinents.
--   Mettre à jour la documentation quand une décision, un contrat ou une
-    règle métier évolue.
--   Ne jamais modifier les données utilisateur réelles pour tester une
-    fonctionnalité.
+- Keep changes small, coherent and easy to review.
+- Avoid opportunistic refactoring.
+- Include relevant tests with functional changes.
+- Update documentation when decisions, contracts or business rules change.
+- Never test features by modifying real user data.
 
-## 10. Revue
+## 10. Review
 
-Une livraison doit préciser : - ce qui a changé ; - pourquoi ; - les
-fichiers ou modules concernés ; - les tests, lint et builds exécutés ; -
-les limites connues ; - les décisions qui nécessitent un arbitrage.
+Describe what changed and why, the affected files or modules, the tests, lint checks and builds
+performed, known limitations and any decisions requiring input.
