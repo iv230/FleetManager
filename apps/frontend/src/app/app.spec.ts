@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import config from '../../../desktop/tauri.conf.json';
 import { App } from './app';
 import { routes } from './app.routes';
 
@@ -49,6 +50,44 @@ describe('Application navigation', () => {
     expect(root.querySelectorAll('mat-expansion-panel')).toHaveLength(5);
     expect(root.querySelector('main h1')?.textContent).toBe('Edit');
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens About from the toolbar with the packaged version and local notices', async () => {
+    root.querySelector<HTMLButtonElement>('button[aria-label="About Fleet Manager"]')?.click();
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('app-about-dialog')?.textContent).toContain(
+          `v${config.version}`,
+        );
+      },
+      { timeout: 5000 },
+    );
+    const dialog = document.querySelector('app-about-dialog');
+    if (!dialog) throw new Error('Missing About dialog');
+
+    expect(dialog.querySelectorAll('mat-expansion-panel')).toHaveLength(4);
+    expect(Array.from(dialog.querySelectorAll('a'), (link) => link.href)).toEqual([
+      'https://github.com/iv230/FleetManager',
+      'https://github.com/iv230/FleetManager/issues/new',
+    ]);
+    http.expectNone(() => true);
+    dialog.querySelectorAll<HTMLElement>('mat-expansion-panel-header')[1]?.click();
+    await fixture.whenStable();
+    const button = dialog.querySelector<HTMLButtonElement>('mat-expansion-panel button');
+    button?.click();
+    http.expectOne('flags/LICENSE').flush('Local flag notice');
+    await fixture.whenStable();
+    expect(dialog.querySelector('pre')?.textContent).toBe('Local flag notice');
+    button?.click();
+    await fixture.whenStable();
+    expect(dialog.querySelector('pre')).toBeNull();
+    button?.click();
+    http.expectOne('flags/LICENSE').flush('<!doctype html><html></html>');
+    await fixture.whenStable();
+    expect(dialog.querySelector('[role=alert]')?.textContent).toContain('Could not load');
+    dialog.querySelector<HTMLButtonElement>('button[mat-dialog-close]')?.click();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(document.querySelector('app-about-dialog')).toBeNull());
   });
 
   it.each(['/view', '/hello-world', '/unknown'])('redirects %s to Dispatch', async (path) => {

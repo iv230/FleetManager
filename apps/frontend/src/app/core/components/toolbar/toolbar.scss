@@ -14,7 +14,7 @@ nav {
   );
 }
 
-button {
+button:first-of-type {
   margin-inline-start: auto;
 }
 
@@ -39,6 +39,11 @@ button {
 }
 
 @media (max-width: 400px) {
+  mat-toolbar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
   nav a {
     min-width: 0;
     padding-inline: 8px;

@@ -102,6 +102,25 @@
     "view.arrival": "Arrivée",
     "view.swap": "Inverser le départ et l’arrivée",
     "view.flight": "Vol",
-    "view.selectedBase": "Base"
+    "view.selectedBase": "Base",
+    "about.title": "À propos de Fleet Manager",
+    "about.preview": "Préversion",
+    "about.subtitle": "Gestion de flotte et de routes pour Microsoft Flight Simulator",
+    "about.author": "Auteur",
+    "about.version": "Version",
+    "about.platform": "Plateforme",
+    "about.data": "Sources de données",
+    "about.airports": "Les noms, les lieux et les codes des aéroports proviennent d’OurAirports (domaine public).",
+    "about.reference": "Les données sur les compagnies et les avions proviennent de Wikidata (CC0), de la FAA et d’Aviation Shop.",
+    "about.artwork": "Logos et drapeaux",
+    "about.marks": "Les logos de compagnies fournis par Soaring Symbols et FlightAware appartiennent à leurs propriétaires respectifs. Les drapeaux proviennent de country-flag-icons.",
+    "about.software": "Logiciels tiers",
+    "about.license": "Licence du projet",
+    "about.pending": "La licence de Fleet Manager reste à définir. Les notices des logiciels tiers s’appliquent à leurs composants respectifs.",
+    "about.disclaimer": "Fleet Manager est un projet indépendant, sans affiliation avec Microsoft, Asobo Studio, Navigraph ou les compagnies aériennes présentées dans l’application.",
+    "about.report": "Signaler un problème",
+    "about.close": "Fermer",
+    "about.error": "Impossible de charger cette notice.",
+    "about.loading": "Chargement de la notice…"
   }
 }
