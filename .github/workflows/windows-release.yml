@@ -3,37 +3,65 @@ name: Windows installer
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - '.github/workflows/windows-release.yml'
-      - 'scripts/windows-release*.mts'
   push:
-    tags:
-      - 'v*'
+    branches: ['**']
+
+# Serialize version allocation through publication, including back-to-back merges.
+concurrency:
+  group: windows-${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  queue: max
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  classify:
     if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      duplicate: ${{ steps.event.outputs.duplicate }}
+      release: ${{ steps.event.outputs.release }}
+    steps:
+      - name: Identify merged commits and avoid duplicate branch builds
+        id: event
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push ]]; then exit 0; fi
+          pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls")
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if jq -e 'any(.[]; .merged_at and .base.ref == "main" and .merge_commit_sha == env.GITHUB_SHA)' <<< "$pulls" >/dev/null; then
+              echo 'release=true' >> "$GITHUB_OUTPUT"
+            fi
+          elif jq -e 'any(.[];
+            .state == "open" and .head.repo.full_name == env.GITHUB_REPOSITORY
+            and .head.ref == env.GITHUB_REF_NAME and .head.sha == env.GITHUB_SHA
+          )' <<< "$pulls" >/dev/null; then
+            echo 'duplicate=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: classify
+    if: needs.classify.outputs.duplicate != 'true'
     runs-on: windows-2025
     timeout-minutes: 60
     outputs:
       version: ${{ steps.plan.outputs.version }}
-      prerelease: ${{ steps.plan.outputs.prerelease }}
+      artifact: ${{ steps.plan.outputs.artifact }}
     steps:
       - name: Keep repository line endings for Prettier
         run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.24.0'
           package-manager-cache: false
-      - name: Check release version
-        id: plan
-        run: node scripts/windows-release.mts
       - name: Install pinned pnpm
         run: npm.cmd install --global (node -p "require('./package.json').packageManager")
       - name: Install Rust for Windows x64
@@ -43,32 +71,43 @@ jobs:
       - run: pnpm.cmd install --frozen-lockfile
       - run: pnpm.cmd format:check
       - run: pnpm.cmd lint
+      - name: Set the desktop version for this build only
+        id: plan
+        env:
+          RELEASE: ${{ needs.classify.outputs.release == 'true' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git diff --exit-code HEAD -- pnpm-lock.yaml apps/desktop/Cargo.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node scripts/windows-release.mts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git add -- apps/desktop/Cargo.lock
       - run: pnpm.cmd test
       - run: cargo fmt --manifest-path apps/desktop/Cargo.toml --check
       - name: Build Windows x64 NSIS installer
         run: pnpm.cmd desktop
       - name: Check that the build preserved both lockfiles
-        run: git diff --exit-code HEAD -- pnpm-lock.yaml apps/desktop/Cargo.lock
+        run: git diff --exit-code -- pnpm-lock.yaml apps/desktop/Cargo.lock
       - name: Verify packaged installer
         id: installer
         run: node scripts/windows-release.mts installer
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: FleetManager-${{ steps.plan.outputs.version }}-x64
+          name: ${{ steps.plan.outputs.artifact }}
           path: ${{ steps.installer.outputs.path }}
           if-no-files-found: error
           compression-level: 0
 
   publish:
-    needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: [classify, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: FleetManager-${{ needs.build.outputs.version }}-x64
+          name: ${{ needs.build.outputs.artifact }}
           path: installer
       - name: Publish the verified installer
         shell: bash
@@ -76,17 +115,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
-          PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = "v$VERSION"
-          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           file="installer/Fleet Manager_${VERSION}_x64-setup.exe"
           test -f "$file" && test -s "$file" || exit 1
-          flags=()
-          case "$PRERELEASE" in
-            true) flags+=(--prerelease --latest=false) ;;
-            false) ;;
-            *) exit 1 ;;
-          esac
-          gh release create "$GITHUB_REF_NAME" "$file" --verify-tag --generate-notes "${flags[@]}"
+          tag="v$VERSION"
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+            jq -r --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref) | .object.sha')
+          if [[ -n "$existing" ]]; then
+            test "$existing" = "$GITHUB_SHA"
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$(basename "$file")"; then
+              echo "Release $tag already contains the installer."
+              exit 0
+            fi
+          fi
+          gh release create "$tag" "$file" --target "$GITHUB_SHA" --generate-notes
