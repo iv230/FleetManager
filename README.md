@@ -3,6 +3,7 @@
 Fleet Manager is a Windows desktop application for managing airlines, networks, aircraft and routes
 for Microsoft Flight Simulator.
 
+[GitHub Actions](#build-and-release-with-github-actions) ·
 [Build the Windows installer](#build-the-windows-installer) ·
 [Develop in a browser](#develop-in-a-browser)
 
@@ -201,6 +202,58 @@ Restart the backend and choose **Reload** to retry.
 The build outputs the server to `apps/backend/dist` and both UIs to
 `apps/frontend/dist/frontend/browser/{en,fr}`. Run `pnpm --filter @fleet-manager/backend start` to
 start the compiled API. For development, `pnpm dev` provides the web server and HTTP proxy.
+
+## Build and release with GitHub Actions
+
+The [Windows installer workflow](.github/workflows/windows-release.yml) runs on Windows x64. You can
+start it from a browser on Linux or Windows. No local Windows tools or personal access token are
+required.
+
+### Download a test build without publishing
+
+1. After the workflow has landed on the default branch, open **Actions → Windows installer → Run
+   workflow** on GitHub with repository write access.
+2. Select the branch to test and click **Run workflow**. The selected branch must contain the
+   workflow.
+3. Open the successful run. Under **Artifacts**, download `FleetManager-<version>-x64`, extract the
+   ZIP and run the file ending in `-setup.exe`.
+4. Follow [Test the Windows x64 application](#test-the-windows-x64-application). This is an unsigned
+   build.
+
+Manual runs never create tags or releases, even when dispatched on a tag. Pull requests changing the
+workflow or its release scripts also build an artifact without publishing.
+
+### Publish a beta or stable release
+
+1. Set the same version without the leading `v` in `apps/desktop/tauri.conf.json` and the
+   `[package]` section of `apps/desktop/Cargo.toml`. Run
+   `cargo update --manifest-path apps/desktop/Cargo.toml --workspace` to refresh
+   `apps/desktop/Cargo.lock`. Review and commit the three version files together.
+2. Merge the reviewed changes. Test the installer from a manual run and verify the version under
+   **About Fleet Manager**.
+3. From the tested commit, push **one new tag** matching the version. Pushing this tag publishes the
+   release automatically after the checks pass.
+
+| Desktop version | Tag             | GitHub result                   |
+| --------------- | --------------- | ------------------------------- |
+| `0.5.0-beta.1`  | `v0.5.0-beta.1` | Prerelease, never marked Latest |
+| `0.5.0`         | `v0.5.0`        | Regular release                 |
+
+For example, to publish the first beta from the tested commit, run the following commands.
+
+```sh
+git tag v0.5.0-beta.1
+git push origin refs/tags/v0.5.0-beta.1
+```
+
+The build checks the version, installs dependencies from the frozen pnpm lockfile, runs formatting,
+lint and tests, then runs `pnpm desktop`. It verifies both lockfiles and requires exactly one
+nonempty NSIS installer with the expected version and architecture. The separate publication job
+alone has write access. It checks that the tag still points to the built commit, generates release
+notes and attaches the installer.
+
+If a check fails, inspect the failed step in **Actions**. Retry transient failures on the same
+commit. For a corrected build, use a new version and tag. Do not move an existing release tag.
 
 ## Build the Windows installer
 

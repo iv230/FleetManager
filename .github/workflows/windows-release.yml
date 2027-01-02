@@ -1,0 +1,92 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-release.yml'
+      - 'scripts/windows-release*.mts'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: windows-2025
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - name: Keep repository line endings for Prettier
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Check release version
+        id: plan
+        run: node scripts/windows-release.mts
+      - name: Install pinned pnpm
+        run: npm.cmd install --global (node -p "require('./package.json').packageManager")
+      - name: Install Rust for Windows x64
+        run: rustup toolchain install 1.101.0-x86_64-pc-windows-msvc --profile minimal --component rustfmt
+      - name: Select the pinned Rust toolchain for this checkout
+        run: rustup override set 1.101.0-x86_64-pc-windows-msvc
+      - run: pnpm.cmd install --frozen-lockfile
+      - run: pnpm.cmd format:check
+      - run: pnpm.cmd lint
+      - run: pnpm.cmd test
+      - run: cargo fmt --manifest-path apps/desktop/Cargo.toml --check
+      - name: Build Windows x64 NSIS installer
+        run: pnpm.cmd desktop
+      - name: Check that the build preserved both lockfiles
+        run: git diff --exit-code HEAD -- pnpm-lock.yaml apps/desktop/Cargo.lock
+      - name: Verify packaged installer
+        id: installer
+        run: node scripts/windows-release.mts installer
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: FleetManager-${{ steps.plan.outputs.version }}-x64
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: FleetManager-${{ needs.build.outputs.version }}-x64
+          path: installer
+      - name: Publish the verified installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          file="installer/Fleet Manager_${VERSION}_x64-setup.exe"
+          test -f "$file" && test -s "$file" || exit 1
+          flags=()
+          case "$PRERELEASE" in
+            true) flags+=(--prerelease --latest=false) ;;
+            false) ;;
+            *) exit 1 ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" "$file" --verify-tag --generate-notes "${flags[@]}"
