@@ -7,8 +7,17 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CatalogTable } from '../../../catalog/components/catalog-table/catalog-table';
-import { catalogResources as resources } from '@fleet-manager/contracts';
-import { forkJoin } from 'rxjs';
+import { CatalogTransferService } from '../../../catalog/services/catalog-transfer.service';
+import {
+  TransferDialog,
+  type TransferData,
+} from '../../../catalog/components/transfer-dialog/transfer-dialog';
+import {
+  catalogFileSchema,
+  catalogLimit,
+  catalogResources as resources,
+} from '@fleet-manager/contracts';
+import { forkJoin, type Observable } from 'rxjs';
 import {
   failure,
   type CatalogFailure,
@@ -76,6 +85,7 @@ const types = {
   styleUrl: './edit.scss',
 })
 export class Edit {
+  private readonly transfers = inject(CatalogTransferService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly airlines = inject(AirlineService);
@@ -240,32 +250,50 @@ export class Edit {
       });
   }
 
-  protected download(group: Section): void {
-    group
-      .exportJson()
+  protected restore(): void {
+    this.transfers
+      .snapshots()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (documentValue) => {
-          const link = document.createElement('a');
-          const options = { type: 'application/json' };
-          const readable = new Blob([JSON.stringify(documentValue, null, 2)], options);
-
-          // Keep the downloaded file within the server's import limit.
-          link.href = URL.createObjectURL(
-            readable.size <= maxImportSize
-              ? readable
-              : new Blob([JSON.stringify(documentValue)], options),
-          );
-
-          link.download = `${group.key}.json`;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        },
+        next: (snapshots) => this.transfer({ snapshots }),
         error: (error: unknown) => this.error.set(failure(error)),
       });
   }
 
-  protected upload(group: Section, input: HTMLInputElement): void {
+  private transfer(data: TransferData): void {
+    this.dialog
+      .open<TransferDialog, TransferData, boolean>(TransferDialog, { data, width: '480px' })
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((saved) => {
+        if (saved) this.reload();
+      });
+  }
+
+  protected download(group?: Section): void {
+    const stream: Observable<unknown> = group ? group.exportJson() : this.transfers.exportJson();
+    stream.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (documentValue) => {
+        const link = document.createElement('a');
+        const options = { type: 'application/json' };
+        const readable = new Blob([JSON.stringify(documentValue, null, 2)], options);
+
+        // Keep the downloaded file within the server's import limit.
+        link.href = URL.createObjectURL(
+          readable.size <= (group ? maxImportSize : catalogLimit)
+            ? readable
+            : new Blob([JSON.stringify(documentValue)], options),
+        );
+
+        link.download = `${group?.key ?? 'catalog'}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      },
+      error: (error: unknown) => this.error.set(failure(error)),
+    });
+  }
+
+  protected upload(group: Section | null, input: HTMLInputElement): void {
     const file = input.files?.[0];
 
     input.value = '';
@@ -277,11 +305,13 @@ export class Edit {
       this.error.set(
         failure(
           error,
-          $localize`:@@catalog.badFile:Select a valid JSON export for this section (5 MiB maximum).`,
+          group
+            ? $localize`:@@catalog.badFile:Select a valid JSON export for this section (5 MiB maximum).`
+            : $localize`:@@catalog.badCatalog:Select a complete catalog JSON export (26 MiB maximum).`,
         ),
       );
 
-    if (file.size > maxImportSize) {
+    if (file.size > (group ? maxImportSize : catalogLimit)) {
       invalid();
       return;
     }
@@ -292,6 +322,10 @@ export class Edit {
       if (this.destroyRef.destroyed) return;
 
       try {
+        if (!group) {
+          this.transfer({ file: catalogFileSchema.parse(JSON.parse(String(reader.result))) });
+          return;
+        }
         const document = parseImport(group.key, String(reader.result));
 
         this.dialog

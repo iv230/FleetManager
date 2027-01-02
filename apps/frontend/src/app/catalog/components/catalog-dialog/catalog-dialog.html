@@ -15,7 +15,9 @@
   </h2>
   <mat-dialog-content>
     @if (action === 'delete') {
-      <p i18n="@@catalog.confirmDelete">Delete {{ identity }}? This action cannot be undone.</p>
+      <p i18n="@@catalog.confirmDelete">
+        Delete {{ identity }}? The catalog will be backed up before deletion.
+      </p>
     }
     @for (field of fields; track field.key) {
       <mat-form-field

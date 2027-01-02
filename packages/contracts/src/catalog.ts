@@ -172,3 +172,32 @@ export type CatalogFiles = {
 export type PortableCatalog = {
   [K in keyof typeof catalogResources]: Infer<(typeof catalogResources)[K]['portable']>;
 };
+
+export const catalogPath = '/api/catalog';
+export const catalogLimit = 26 * 1024 * 1024;
+export const catalogFileSchema = strictObject({
+  schemaVersion: literal(1),
+  entity: literal('catalog'),
+  airlines: catalogResources.airlines.portable,
+  aircraftTypes: catalogResources.aircraftTypes.portable,
+  networks: catalogResources.networks.portable,
+  airframes: catalogResources.airframes.portable,
+  routes: catalogResources.routes.portable,
+});
+export type CatalogFile = Infer<typeof catalogFileSchema>;
+
+export const snapshotIdSchema = string().check(regex(/^\d{13}$/));
+export const snapshotListSchema = array(snapshotIdSchema);
+export const restoreSchema = strictObject({ id: snapshotIdSchema });
+export const catalogKeys = Object.keys(catalogResources) as (keyof Catalog)[];
+export const catalogSnapshotSchema = strictObject({
+  schemaVersion: literal(1),
+  digest: string(),
+  catalog: strictObject({
+    airlines: catalogResources.airlines.document,
+    aircraftTypes: catalogResources.aircraftTypes.document,
+    networks: catalogResources.networks.document,
+    airframes: catalogResources.airframes.document,
+    routes: catalogResources.routes.document,
+  }),
+});

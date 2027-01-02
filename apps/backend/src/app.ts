@@ -1,7 +1,9 @@
+import { catalogRouter } from './api/routes/catalog.ts';
 import type { Server } from 'node:http';
 import { resolve } from 'node:path';
 import {
   catalogResources,
+  catalogPath,
   defaultSettings,
   settingsDocumentSchema,
   settingsPath,
@@ -59,6 +61,7 @@ export function startServer(port: number, webRoot?: string, directory = dataDire
 
   app.use(settingsPath, settingsRouter(settings));
   const catalog = new CatalogStore(directory);
+  app.use(catalogPath, catalogRouter(catalog));
   app.use(catalogResources.airlines.path, airlinesRouter(catalog));
   app.use(catalogResources.aircraftTypes.path, aircraftTypesRouter(catalog));
   app.use(catalogResources.networks.path, networksRouter(catalog));

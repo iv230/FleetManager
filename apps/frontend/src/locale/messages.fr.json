@@ -33,7 +33,7 @@
     "catalog.edit": "Modifier",
     "catalog.create": "Créer",
     "catalog.import": "Importer le JSON",
-    "catalog.confirmDelete": "Supprimer {$INTERPOLATION} ? Cette action est irréversible.",
+    "catalog.confirmDelete": "Supprimer {$INTERPOLATION} ? Le catalogue sera sauvegardé avant la suppression.",
     "catalog.legacy": "Ce fichier utilise des identifiants locaux. Pour échanger des données entre installations, refaites l’export après avoir mis à jour l’application d’origine.",
     "catalog.confirmImport": "Le fichier contient {$INTERPOLATION} éléments. Seuls les nouveaux éléments seront ajoutés. Les éléments identiques sont ignorés. Un conflit annule tout l’import.",
     "catalog.none": "Aucune option disponible",
@@ -121,6 +121,17 @@
     "about.report": "Signaler un problème",
     "about.close": "Fermer",
     "about.error": "Impossible de charger cette notice.",
-    "about.loading": "Chargement de la notice…"
+    "about.loading": "Chargement de la notice…",
+    "catalog.importAll": "Importer le catalogue",
+    "catalog.exportAll": "Exporter le catalogue",
+    "catalog.restore": "Restaurer une sauvegarde",
+    "catalog.backupDate": "Date de la sauvegarde",
+    "catalog.mergeAll": "Ajouter les éléments",
+    "catalog.restoreFailed": "Impossible de restaurer cette sauvegarde. Consultez les détails ou choisissez une autre sauvegarde.",
+    "catalog.fullMerge": "Le fichier contient {$INTERPOLATION} entrées réparties dans cinq collections. Seules les nouvelles entrées seront ajoutées. Les entrées identiques seront ignorées. Tout conflit annulera l’import.",
+    "catalog.replace": "La restauration remplacera les cinq collections. Les modifications effectuées depuis cette sauvegarde seront perdues.",
+    "catalog.noBackups": "Aucune sauvegarde disponible. Fleet Manager conserve les 20 dernières sauvegardes, créées avant chaque modification du catalogue.",
+    "catalog.safety": "Le catalogue actuel sera sauvegardé avant toute modification. Les paramètres resteront inchangés.",
+    "catalog.badCatalog": "Sélectionnez un export JSON du catalogue complet (26 Mio maximum)."
   }
 }

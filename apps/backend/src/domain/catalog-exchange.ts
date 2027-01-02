@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import type { Catalog, CatalogInput, PortableCatalog } from '@fleet-manager/contracts';
-import { CatalogConflict, networkKey, sectorKey } from './catalog.ts';
+import {
+  catalogFileSchema,
+  catalogKeys,
+  type CatalogFile,
+  type Catalog,
+  type CatalogInput,
+  type PortableCatalog,
+} from '@fleet-manager/contracts';
+import { CatalogConflict, networkKey, sectorKey, validateCatalog } from './catalog.ts';
 
 type ExchangeFile = PortableCatalog[keyof PortableCatalog];
 
@@ -189,4 +196,30 @@ export function importPortable(catalog: Catalog, file: ExchangeFile): boolean {
       );
     }
   }
+}
+
+export function exportAll(catalog: Catalog): CatalogFile {
+  validateCatalog(catalog);
+  return catalogFileSchema.parse({
+    schemaVersion: 1,
+    entity: 'catalog',
+    airlines: exportCatalog(catalog, 'airlines'),
+    aircraftTypes: exportCatalog(catalog, 'aircraftTypes'),
+    networks: exportCatalog(catalog, 'networks'),
+    airframes: exportCatalog(catalog, 'airframes'),
+    routes: exportCatalog(catalog, 'routes'),
+  });
+}
+
+export function mergeCatalog(target: Catalog, file: CatalogFile): void {
+  // A complete transfer must resolve independently of any local references.
+  const isolated = structuredClone(target);
+  for (const key of catalogKeys) isolated[key].items = [];
+  for (const key of catalogKeys) {
+    importPortable(isolated, file[key]);
+    if (isolated[key].items.length !== file[key].items.length)
+      throw new CatalogConflict(`Duplicate entry in ${key}`);
+  }
+  validateCatalog(isolated);
+  for (const key of catalogKeys) importPortable(target, file[key]);
 }

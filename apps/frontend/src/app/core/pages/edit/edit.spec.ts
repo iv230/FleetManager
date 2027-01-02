@@ -166,4 +166,30 @@ describe('Catalog editing', () => {
     await fixture.whenStable();
     expect(root.textContent).not.toContain('Air France');
   });
+
+  it('requires an explicit backup choice, confirms replacement and reloads all five lists', async () => {
+    const id = '1798776000000';
+    root.querySelector<HTMLButtonElement>('header button:last-child')?.click();
+    http.expectOne('/api/catalog/snapshots').flush([id]);
+    await fixture.whenStable();
+    const modal = document.querySelector('mat-dialog-container');
+    expect(modal?.textContent).toContain('replaces all five collections');
+    const submit = modal?.querySelector<HTMLButtonElement>('button[type=submit]');
+    expect(submit?.disabled).toBe(true);
+    modal?.querySelector<HTMLElement>('mat-select')?.click();
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('mat-option')?.click();
+    await fixture.whenStable();
+    http.expectNone('/api/catalog/restore');
+    expect(submit?.disabled).toBe(false);
+    submit?.click();
+    const request = http.expectOne({ method: 'POST', url: '/api/catalog/restore' });
+    expect(request.request.body).toEqual({ id });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
+    for (const key of ['airlines', 'aircraft-types', 'networks', 'airframes', 'routes'])
+      http.expectOne(`/api/${key}`).flush([]);
+    await fixture.whenStable();
+    expect(root.textContent).not.toContain('Air France');
+  });
 });

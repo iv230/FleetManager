@@ -35,6 +35,20 @@ the transfer icons in each panel to [import and export JSON](CATALOG_API.md). Im
 entries, skips identical entries and cancels the entire operation on conflict. It preserves entries
 missing from the imported file.
 
+### Transfer or restore the entire catalog
+
+Use **Edit → Export catalog** to download `catalog.json`. On the other installation, choose
+**Import catalog**, select the file and review the entry count before clicking **Add entries**.
+The five collections merge together. Existing entries stay in place, identical entries are skipped
+and any conflict cancels the whole import. Settings and saved selections stay local.
+
+To undo a deletion, edit or import, choose **Edit → Restore backup**. Pick a local date and time
+from the newest-first list and confirm. This replaces all five collections. Fleet Manager backs
+up the current state first, so you can also undo a restore. It keeps the latest 20 snapshots in
+`%APPDATA%/FleetManager/data/snapshots/`. Keep a portable export elsewhere for long-term storage.
+
+See the [complete catalog format and recovery procedure](CATALOG_API.md#complete-catalog).
+
 To share a fleet, update both installations and **export again from the original installation**. New
 files use airline and aircraft type ICAO codes. If both references already exist on the destination
 machine, you only need the airframes file. Otherwise, import missing airlines and types first. For

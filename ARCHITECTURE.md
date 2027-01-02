@@ -329,6 +329,14 @@ Each entity type has its own file. Operations that modify several files must val
 before writing and provide a consistent backup mechanism to reduce the risk of partially applied
 changes.
 
+Catalog reads and writes share the same queue and exclusive lock. Before changes,
+`CatalogBackups` captures the validated local documents in `data/snapshots/`. The
+[portable catalog and restore endpoints](CATALOG_API.md#complete-catalog) share the same
+commit path. For multi-file writes, the backend stages original bytes and markers for absent
+files, then renames the staging directory to `rollback/` before replacing any file.
+Renaming it back commits the change. Failure triggers rollback. A remaining journal is replayed
+under the lock before the next read or write. Individual file backups remain available.
+
 Internal IDs must remain stable and independent of business identifiers such as ICAO codes,
 registrations and flight numbers.
 
