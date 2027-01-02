@@ -328,6 +328,31 @@ test('portable files resolve local references across installations and can be im
     flightNumber: '013',
   });
 
+  const full = await source.request('catalog/export');
+  const other = await setup(t);
+  const local = await other.create('airlines', airline);
+  await other.request('catalog/import', 'PUT', full, 204);
+  assert.deepEqual(await other.request('catalog/export'), full);
+  assert.equal((await other.request('airframes'))[0].airlineId, local.id);
+  const history = await other.request('catalog/snapshots');
+  await other.request('catalog/import', 'PUT', full, 204);
+  assert.deepEqual(await other.request('catalog/snapshots'), history);
+  const invalid = structuredClone(full);
+  invalid.airlines.items = [];
+  await other.request('catalog/import', 'PUT', invalid, 409);
+  await other.request('catalog/import', 'PUT', { ...full, settings: {} }, 400);
+  const conflict = structuredClone(full);
+  conflict.airlines.items.push({ ...airline, icaoCode: 'TVF' });
+  conflict.airframes.items[0].simBriefAirframeId = 'different';
+  await other.request('catalog/import', 'PUT', conflict, 409);
+  assert.deepEqual(await other.request('catalog/export'), full);
+  await other.request('catalog/restore', 'POST', { id: history[0] }, 204);
+  assert.deepEqual(await other.request('airlines'), [local]);
+  assert.deepEqual(await other.request('routes'), []);
+  const [undo] = await other.request('catalog/snapshots');
+  await other.request('catalog/restore', 'POST', { id: undo }, 204);
+  assert.deepEqual(await other.request('catalog/export'), full);
+
   for (const path of ['airlines', 'aircraft-types', 'networks', 'airframes', 'routes']) {
     const file = await source.request(`${path}/export`);
     for (const id of [company.id, plane.id, network.id, frame.id])
@@ -410,4 +435,60 @@ test('route imports resolve network names within the airline and enforce type re
   const routes = await request('routes');
   assert.equal(routes.length, 1);
   assert.equal(routes[0].networkId, network.id);
+});
+
+test('restore after deletion preserves IDs, rejects corrupt backups and bounds retention', async (t) => {
+  const { request, create, data } = await setup(t);
+  const saved = await create('airlines', airline);
+  await request(`airlines/${saved.id}`, 'DELETE', undefined, 204);
+  const [id, older] = await request('catalog/snapshots');
+  await request('catalog/restore', 'POST', { id: '../airlines' }, 400);
+  await request('catalog/restore', 'POST', { id }, 204);
+  assert.deepEqual(await request('airlines'), [saved]);
+  const path = join(data, 'snapshots', `${older}.json`);
+  await writeFile(path, 'broken');
+  await request('catalog/restore', 'POST', { id: older }, 409);
+  assert.deepEqual(await request('airlines'), [saved]);
+  for (let i = 0; i < 20; i++)
+    await request(`airlines/${saved.id}`, 'PUT', { ...airline, name: `Name ${i}` });
+  const list = await request('catalog/snapshots');
+  assert.equal(list.length, 20);
+  assert.ok(!list.includes(id));
+  assert.deepEqual(list, [...list].sort().reverse());
+});
+
+test('a later write failure rolls back both import and restore, including absent files', async (t) => {
+  const { request, data } = await setup(t);
+  const source = await setup(t);
+  await source.create('airlines', airline);
+  await source.create('aircraft-types', type);
+  const file = await source.request('catalog/export');
+  const empty = await request('catalog/export');
+  const blocked = join(data, 'aircraft-types.json.tmp');
+  await writeFile(blocked, 'busy');
+  await request('catalog/import', 'PUT', file, 500);
+  assert.deepEqual(await request('catalog/export'), empty);
+  await assert.rejects(readFile(join(data, 'airlines.json')), { code: 'ENOENT' });
+  await rm(blocked);
+  await request('catalog/import', 'PUT', file, 204);
+  const [id] = await request('catalog/snapshots');
+  await writeFile(blocked, 'busy');
+  await request('catalog/restore', 'POST', { id }, 500);
+  assert.deepEqual(await request('catalog/export'), file);
+});
+
+test('first read after interruption recovers original bytes before serving data', async (t) => {
+  const { request, data, create } = await setup(t);
+  const saved = await create('airlines', airline);
+  const path = join(data, 'airlines.json');
+  const previous = await readFile(path);
+  const pending = join(data, 'rollback');
+  await mkdir(pending);
+  await writeFile(join(pending, 'airlines.json'), previous);
+  await mkdir(join(pending, 'routes.json.missing'));
+  await writeFile(join(data, 'routes.json'), 'partial');
+  await writeFile(path, 'partial');
+  assert.deepEqual(await request('airlines'), [saved]);
+  assert.deepEqual(await readFile(path), previous);
+  assert.deepEqual(await request('routes'), []);
 });

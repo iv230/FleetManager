@@ -51,8 +51,8 @@ templates and SCSS stylesheets.
   from a shared list.
 - A route references its airline through its network. Opposite sectors can share a `routePairId`.
 - Deletion is rejected if it would leave a dangling reference.
-- Each [JSON import](CATALOG_API.md) adds to one versioned collection after [model](DATA_MODEL.md)
-  validation. Storage keeps a backup and replaces each file atomically.
+- [JSON imports](CATALOG_API.md) merge one collection or all five together. Restoring a local
+  snapshot replaces the entire catalog. Both operations preserve preferences.
 
 ## Open questions
 

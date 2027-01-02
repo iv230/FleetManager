@@ -35,6 +35,20 @@ the transfer icons in each panel to [import and export JSON](CATALOG_API.md). Im
 entries, skips identical entries and cancels the entire operation on conflict. It preserves entries
 missing from the imported file.
 
+### Transfer or restore the entire catalog
+
+Use **Edit → Export catalog** to download `catalog.json`. On the other installation, choose
+**Import catalog**, select the file and review the entry count before clicking **Add entries**.
+The five collections merge together. Existing entries stay in place, identical entries are skipped
+and any conflict cancels the whole import. Settings and saved selections stay local.
+
+To undo a deletion, edit or import, choose **Edit → Restore backup**. Pick a local date and time
+from the newest-first list and confirm. This replaces all five collections. Fleet Manager backs
+up the current state first, so you can also undo a restore. It keeps the latest 20 snapshots in
+`%APPDATA%/FleetManager/data/snapshots/`. Keep a portable export elsewhere for long-term storage.
+
+See the [complete catalog format and recovery procedure](CATALOG_API.md#complete-catalog).
+
 To share a fleet, update both installations and **export again from the original installation**. New
 files use airline and aircraft type ICAO codes. If both references already exist on the destination
 machine, you only need the airframes file. Otherwise, import missing airlines and types first. For
@@ -209,51 +223,39 @@ The [Windows installer workflow](.github/workflows/windows-release.yml) runs on 
 start it from a browser on Linux or Windows. No local Windows tools or personal access token are
 required.
 
-### Download a test build without publishing
+### Test a pull request
 
-1. After the workflow has landed on the default branch, open **Actions → Windows installer → Run
-   workflow** on GitHub with repository write access.
-2. Select the branch to test and click **Run workflow**. The selected branch must contain the
-   workflow.
-3. Open the successful run. Under **Artifacts**, download `FleetManager-<version>-x64`, extract the
-   ZIP and run the file ending in `-setup.exe`.
-4. Follow [Test the Windows x64 application](#test-the-windows-x64-application). This is an unsigned
-   build.
+Open the pull request’s **Checks** tab, follow **Windows installer** to the run summary and
+download `FleetManager-PR<number>-<version>-x64` under **Artifacts**. Extract the ZIP and run
+the unsigned `-setup.exe`. Check the beta version under **About Fleet Manager**. Test builds
+share the installed application's data and settings. Export the catalog before testing.
 
-Manual runs never create tags or releases, even when dispatched on a tag. Pull requests changing the
-workflow or its release scripts also build an artifact without publishing.
+The workflow checks each pushed branch tip, including documentation changes. Opening, reopening
+or updating a pull request checks the proposed merge. When the same commit is already covered by
+an open pull request, the branch run skips the duplicate Windows build. For an on-demand beta,
+open **Actions → Windows installer → Run workflow** and select a branch.
 
-### Publish a beta or stable release
+The Windows job installs frozen dependencies, checks formatting and lint, runs tests, builds the
+desktop application and verifies both lockfiles and the x64 installer. Pull requests, direct
+pushes and manual builds produce beta artifacts only. They never publish a GitHub release.
+Pushing a tag does not trigger this workflow.
 
-1. Set the same version without the leading `v` in `apps/desktop/tauri.conf.json` and the
-   `[package]` section of `apps/desktop/Cargo.toml`. Run
-   `cargo update --manifest-path apps/desktop/Cargo.toml --workspace` to refresh
-   `apps/desktop/Cargo.lock`. Review and commit the three version files together.
-2. Merge the reviewed changes. Test the installer from a manual run and verify the version under
-   **About Fleet Manager**.
-3. From the tested commit, push **one new tag** matching the version. Pushing this tag publishes the
-   release automatically after the checks pass.
+### Automatic patch releases
 
-| Desktop version | Tag             | GitHub result                   |
-| --------------- | --------------- | ------------------------------- |
-| `0.5.0-beta.1`  | `v0.5.0-beta.1` | Prerelease, never marked Latest |
-| `0.5.0`         | `v0.5.0`        | Regular release                 |
+When GitHub confirms the pushed commit is the merge of a pull request into `main`, the workflow
+rebuilds that commit and runs the same checks. Only the publication job has write access.
+It creates a stable GitHub release with a matching tag on the merge commit, generated notes and
+the verified installer. Main branch runs queue to avoid allocating the same patch twice.
 
-For example, to publish the first beta from the tested commit, run the following commands.
+The desktop version in Tauri, Cargo and Cargo.lock sets the baseline. CI increments the largest
+stable patch in that major and minor series, starting at the baseline. For example, with baseline
+`0.4.7` and no later tags, run 42 produces `0.4.8-beta.42`. The next successful merge publishes
+`v0.4.8`, then the following one publishes `v0.4.9`. A beta does not reserve a version.
 
-```sh
-git tag v0.5.0-beta.1
-git push origin refs/tags/v0.5.0-beta.1
-```
-
-The build checks the version, installs dependencies from the frozen pnpm lockfile, runs formatting,
-lint and tests, then runs `pnpm desktop`. It verifies both lockfiles and requires exactly one
-nonempty NSIS installer with the expected version and architecture. The separate publication job
-alone has write access. It checks that the tag still points to the built commit, generates release
-notes and attaches the installer.
-
-If a check fails, inspect the failed step in **Actions**. Retry transient failures on the same
-commit. For a corrected build, use a new version and tag. Do not move an existing release tag.
+CI applies the version only in its checkout. Local builds use the checked-in baseline. To
+reproduce a published version in a clean checkout of its tag, set the three desktop versions
+to the tag without the leading `v` before building. Retry transient failures in **Actions** on
+the original run. An already published commit keeps its tag and installer.
 
 ## Build the Windows installer
 

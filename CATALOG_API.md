@@ -127,6 +127,46 @@ index remains intact and no longer has an HTTP endpoint. Export the old local da
 new version to obtain a compatible file. Version 1 airline and route exports alone lack the
 information needed to reconstruct the codes and cannot be imported.
 
+## Complete catalog
+
+`GET /api/catalog/export` returns the portable `catalog.json` document. Version 1 embeds five
+complete v3 exports with their existing item schemas and business keys. All five are required.
+An empty catalog looks like this.
+
+```json
+{
+  "schemaVersion": 1,
+  "entity": "catalog",
+  "airlines": { "schemaVersion": 3, "entity": "airlines", "items": [] },
+  "aircraftTypes": { "schemaVersion": 3, "entity": "aircraftTypes", "items": [] },
+  "networks": { "schemaVersion": 3, "entity": "networks", "items": [] },
+  "airframes": { "schemaVersion": 3, "entity": "airframes", "items": [] },
+  "routes": { "schemaVersion": 3, "entity": "routes", "items": [] }
+}
+```
+
+`PUT /api/catalog/import` accepts this document up to 26 MiB, with up to 5 MiB of compact JSON
+per collection. All references must resolve inside the file. The server checks for duplicate keys
+and invalid pairs or restrictions, then merges in dependency order, preserving existing local IDs.
+It assigns new IDs only for new records. Route pair labels, type restrictions and SimBrief airframe
+IDs travel with the data. A conflict rejects the entire operation. Success returns 204, including
+an identical reimport. Settings, selections and snapshots are excluded.
+
+### Local snapshots
+
+Before a create, edit, deletion, import or restore changes data, the server saves a dated version 1
+snapshot of all five local documents, including their IDs and a SHA-256 integrity check. An
+unchanged catalog skips this step. The server retains the newest 20 files under
+`%APPDATA%/FleetManager/data/snapshots/`, retrying failed cleanup on subsequent saves.
+A failed write may leave an extra recovery point. Use a portable export for sharing.
+
+- `GET /api/catalog/snapshots` lists IDs newest first as 13-digit Unix millisecond strings.
+- `POST /api/catalog/restore` accepts a JSON body such as `{"id":"1798776000000"}` and returns
+  204. Only choose an ID returned by the list. Restore validates the digest, schema and links,
+  then replaces the entire catalog after saving the current state. Missing snapshots return 404.
+  A damaged snapshot returns 409. Choose another backup. If the current data itself is invalid,
+  the server refuses to overwrite it.
+
 ## Errors and recovery
 
 Errors contain an `error` field. Schema errors may also include `issues` with a path and message for
@@ -147,3 +187,7 @@ version in a `.json.bak` file. Reads validate the requested collection's schema.
 damaged, stop all instances, keep a copy of the file and restore a consistent version before writing
 again. After an unexpected shutdown, move any leftover `catalog.lock` or `.json.tmp` files only
 after closing all instances.
+
+Leave the `rollback/` directory in place. Once the lock is clear, the backend uses it to undo
+an interrupted multi-file change before serving data. If recovery fails, check free space and
+file permissions, then retry. Keep a copy of the entire data directory before manual repairs.

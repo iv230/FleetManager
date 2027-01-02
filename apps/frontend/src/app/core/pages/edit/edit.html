@@ -1,4 +1,25 @@
-<h1 i18n="@@edit.title">Edit</h1>
+<header>
+  <h1 i18n="@@edit.title">Edit</h1>
+  <input
+    #catalogFile
+    hidden
+    type="file"
+    accept=".json,application/json"
+    (change)="upload(null, catalogFile)"
+  />
+  <button matButton type="button" [disabled]="loading()" (click)="download()">
+    <mat-icon>download</mat-icon>
+    <ng-container i18n="@@catalog.exportAll">Export catalog</ng-container>
+  </button>
+  <button matButton type="button" [disabled]="loading()" (click)="catalogFile.click()">
+    <mat-icon>upload</mat-icon>
+    <ng-container i18n="@@catalog.importAll">Import catalog</ng-container>
+  </button>
+  <button matButton type="button" [disabled]="loading()" (click)="restore()">
+    <mat-icon>restore</mat-icon>
+    <ng-container i18n="@@catalog.restore">Restore backup</ng-container>
+  </button>
+</header>
 
 @if (error(); as problem) {
   <app-catalog-error [error]="problem" />

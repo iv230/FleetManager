@@ -13,3 +13,13 @@
     )
   );
 }
+
+header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  h1 {
+    margin: 0 auto 0 0;
+  }
+}

@@ -16,7 +16,7 @@ interface Resource<K extends keyof Catalog> {
   file: { parse(value: unknown): CatalogFiles[K] };
 }
 
-function expectNoContent(response: HttpResponse<unknown>): void {
+export function expectNoContent(response: HttpResponse<unknown>): void {
   if (response.status !== 204 || response.body !== null) {
     throw new Error('Expected an empty 204 response');
   }
